@@ -3,8 +3,7 @@
   functions = "netlify/functions"
 
 [functions]
-  external_node_modules = ["@resvg/resvg-js"]
-  included_files = ["netlify/functions/fonts/*"]
+  included_files = ["netlify/functions/fonts/*", "netlify/functions/vendor/*"]
 
 [[redirects]]
   from = "/*"

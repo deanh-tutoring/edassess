@@ -1166,8 +1166,27 @@ function cwSvg(c, groups) {
   y += 8; const H = y + 14;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><rect width="' + W + '" height="' + H + '" fill="#f3f8f5"/><rect width="' + W + '" height="72" fill="#0B8F47"/><text x="' + pad + '" y="45" font-size="26" font-weight="600" fill="#fff">' + xe(clip(c.name, 46)) + '</text><text x="' + (W - pad) + '" y="44" text-anchor="end" font-size="15" fill="#d9f3e4">Preview of the classwork page</text>' + body + '</svg>';
 }
+/* The picture engine ships inside the repo (netlify/functions/vendor), so no install step is needed on deploy. */
+let _resvg = null;
+function loadResvg(path, fs) {
+  if (_resvg) return _resvg;
+  const roots = [__dirname, path.join(process.env.LAMBDA_TASK_ROOT || '/var/task', 'netlify', 'functions'), path.join(process.cwd(), 'netlify', 'functions')];
+  const file = 'resvg-linux-x64-gnu.node';
+  for (const r of roots) {
+    const p = path.join(r, 'vendor', file);
+    try {
+      if (!fs.existsSync(p)) continue;
+      const m = { exports: {} }; process.dlopen(m, p);
+      _resvg = class extends m.exports.Resvg { constructor(svg, opt) { super(svg, JSON.stringify(opt)); } };
+      return _resvg;
+    } catch (e) { /* try the next place */ }
+  }
+  try { _resvg = require('@resvg/resvg-js').Resvg; return _resvg; } catch (e) { /* fall through */ }
+  throw new Error('the picture engine was not deployed');
+}
 async function cwPng(c) {
-  const { Resvg } = require('@resvg/resvg-js'); const path = require('path'), fs = require('fs');
+  const path = require('path'), fs = require('fs');
+  const Resvg = loadResvg(path, fs);
   const svg = cwSvg(c, await cwGroups(c));
   const dirs = [path.join(__dirname, 'fonts'), path.join(process.env.LAMBDA_TASK_ROOT || '/var/task', 'netlify', 'functions', 'fonts'), path.join(process.cwd(), 'netlify', 'functions', 'fonts'), path.join(__dirname, 'netlify', 'functions', 'fonts')];
   const dir = dirs.find((d) => { try { return fs.existsSync(path.join(d, 'Inter-Regular.otf')); } catch (e) { return false; } });

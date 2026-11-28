@@ -4,6 +4,15 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.5.2 (2026-11-28)
+
+### Fixed
+- `Cannot find module '@resvg/resvg-js'`. When the site is deployed without an install step, npm packages are not available to functions, so the classwork picture failed. The picture engine (a small native build of resvg) now lives in `netlify/functions/vendor` and is loaded directly, and the Inter fonts are in `netlify/functions/fonts`. Neither needs `npm install`.
+- The scheduled sweep no longer imports `@netlify/functions`. It is now `collab-sweep.mjs`, which declares its own schedule, so it works with no packages at all. The `@resvg/resvg-js` and `@netlify/functions` dependencies are removed.
+
+### Notes
+- The bundled engine is the Linux x64 build, which is what Netlify runs. Use the 2.5.1 behavior of the form card to confirm: it shows "showing on the form" once the picture works.
+
 ## 2.5.1 (2026-11-28)
 
 ### Fixed

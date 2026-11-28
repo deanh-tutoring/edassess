@@ -15996,9 +15996,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.5.1',date:'November 28, 2026',items:[
-'The teacher form card now says whether the classwork picture is showing on the form, and if it is not, why.',
-'The picture is more reliable to set up on existing forms.']};
+const REL={v:'2.5.2',date:'November 28, 2026',items:[
+'The classwork picture on the teacher form no longer depends on an install step during deploy. Everything it needs ships with the site.',
+'The one-minute background sweep also needs no extra packages now.']};
 const K='ea-wn-seen';
 function seen(){try{return localStorage.getItem(K)===REL.v;}catch(e){return true;}}
 function mark(){try{localStorage.setItem(K,REL.v);}catch(e){}}
@@ -16024,7 +16024,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.5.1';let shown=false;
+const BUILD='2.5.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
