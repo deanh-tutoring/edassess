@@ -15489,7 +15489,7 @@ function formCard(c,owner,two,has){
   if(!owner||!has||!two)return '';const f=c.tform;
   const connect=`<span class="cb-hint">If Google asks again, allow forms. </span>`;
   if(!f||!f.on)return `<div class="cb-card"><b>Teacher form</b><div class="cb-hint">For co-teachers who do not have EdAssess. EdAssess makes a Google Form in your Google account. They fill it in to post a material, with or without files, or to move existing Teacher collaboration files to the student folder. Their name is typed in the form and no email is collected by EdAssess.</div><div class="cb-add">${btn('form','Create teacher form','','btn-primary',`cbForm('${esc(c.id)}',true)`)}</div></div>`;
-  return `<div class="cb-card"><b>Teacher form</b><div class="cb-hint">Share this link with co-teachers who do not use EdAssess. It already contains the teacher key, so they only fill in their name and what they want to do. Submissions are handled on the server within about a minute.</div><div class="cb-add"><input class="form-control" readonly value="${esc(f.link||'')}" onclick="this.select()"><button class="btn btn-secondary btn-sm cb-b" onclick="navigator.clipboard.writeText('${esc(f.link||'')}');toast('Link copied.','success')">Copy link</button></div><div class="cb-hint">Teacher key: <b>${esc(f.key||'')}</b>. Anyone with the link can post, so share it only with teachers. If it spreads, make a new key and the old link stops working.</div><div class="cb-add"><button class="btn btn-secondary btn-sm cb-b" onclick="cbForm('${esc(c.id)}',true,true)">New key</button><button class="btn btn-ghost btn-sm cb-b" onclick="cbForm('${esc(c.id)}',false)">Turn off</button></div></div>`}
+  return `<div class="cb-card"><b>Teacher form</b><div class="cb-hint">Share this link with co-teachers who do not use EdAssess. It already contains the teacher key, so they only fill in their name and what they want to do. Submissions are handled on the server within about a minute.</div><div class="cb-add"><input class="form-control" readonly value="${esc(f.link||'')}" onclick="this.select()"><button class="btn btn-secondary btn-sm cb-b" onclick="navigator.clipboard.writeText('${esc(f.link||'')}');toast('Link copied.','success')">Copy link</button></div><div class="cb-hint">Teacher key: <b>${esc(f.key||'')}</b>. Anyone with the link can post, so share it only with teachers. If it spreads, make a new key and the old link stops working.</div><div class="cb-hint">${f.img?'Classwork picture: showing on the form.':f.imgErr?'Classwork picture: not showing yet ('+esc(f.imgErr)+'). It is retried every minute.':'Classwork picture: being added, usually within a minute.'}</div><div class="cb-add"><button class="btn btn-secondary btn-sm cb-b" onclick="cbForm('${esc(c.id)}',true,true)">New key</button><button class="btn btn-ghost btn-sm cb-b" onclick="cbForm('${esc(c.id)}',false)">Turn off</button></div></div>`}
 function extCard(c,col,owner,two,has){
   if(!owner||!has)return '';
   if(two)return `<div class="cb-card"><b>Co-teacher link</b><div class="cb-hint">Anyone with this link can add and edit files, even if they do not use EdAssess. Nobody is added by email. When someone adds a file, you get your own copy and theirs is removed, so only your name stays on the files in Drive. This happens on the server within about a minute (and every 10 seconds while this tab is open), so nobody has to be signed in.</div><div class="cb-add"><input class="form-control" readonly value="${esc(col.folderUrl)}" onclick="this.select()"><button class="btn btn-secondary btn-sm cb-b" onclick="navigator.clipboard.writeText('${esc(col.folderUrl)}');toast('Link copied.','success')">Copy link</button></div></div>`;
@@ -15533,8 +15533,9 @@ setInterval(()=>{if(!document.hidden)autoSync()},60000);
 async function serverPoll(force){
   try{if(CB.sp||(!force&&document.hidden)||typeof FXC==='undefined'||FXC.tab!=='collab')return;
     const c=(APP.classes||[]).find(x=>x.id===FXC.open);if(!c||!sep(c)||(CB.spAt&&Date.now()-CB.spAt<5000))return;
-    CB.sp=1;CB.spAt=Date.now();const r=await apiPost({action:'collabAdopt',classId:c.id});
-    if(r&&r.ok&&r.collab&&r.changed){c.collab=r.collab;paint()}}catch(x){}CB.sp=''}
+    CB.sp=1;CB.spAt=Date.now();const r=await apiPost({action:'collabAdopt',classId:c.id,origin:location.origin});
+    if(r&&r.ok&&r.form&&JSON.stringify(r.form)!==JSON.stringify(c.tform)){c.tform=r.form;CB.shown=''}
+    if(r&&r.ok&&r.collab&&(r.changed||CB.shown==='')){c.collab=r.collab;paint()}}catch(x){}CB.sp=''}
 setInterval(serverPoll,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){CB.last=0;autoSync()}});
 window.addEventListener('focus',()=>{CB.last=0;autoSync()});
@@ -15553,7 +15554,7 @@ window.cbGoogle=async(silent)=>{if(CB.busy)return;CB.busy=1;CB.last=Date.now();c
 window.cbForm=async(id,on,rotate)=>{const c=cls(id);if(!c)return;
   if(on===false&&!confirm('Turn off the teacher form? The old link will stop working.'))return;
   CB.pend.form='Working...';paint();
-  try{let r=await apiPost({action:'collabForm',classId:id,on,rotate:!!rotate});
+  try{let r=await apiPost({action:'collabForm',classId:id,on,rotate:!!rotate,origin:location.origin});
     if(r&&r.needScope){await cbFormConsent();r=await apiPost({action:'collabForm',classId:id,on,rotate:!!rotate})}
     if(!r||!r.ok)throw new Error((r&&r.error)||'Could not change the teacher form.');
     c.tform=r.form;msg(c,on===false?'The teacher form is off.':rotate?'A new key is ready. Share the new link.':'The teacher form is ready. Copy the link below.')}catch(e){msg(c,e.message,true)}
@@ -15995,9 +15996,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.5.0',date:'November 28, 2026',items:[
-'The teacher form now opens with a picture of the current classwork page, kept up to date as classwork changes, so co-teachers can see where their post will land.',
-'The form description links to both the teacher folder and the student folder.']};
+const REL={v:'2.5.1',date:'November 28, 2026',items:[
+'The teacher form card now says whether the classwork picture is showing on the form, and if it is not, why.',
+'The picture is more reliable to set up on existing forms.']};
 const K='ea-wn-seen';
 function seen(){try{return localStorage.getItem(K)===REL.v;}catch(e){return true;}}
 function mark(){try{localStorage.setItem(K,REL.v);}catch(e){}}
@@ -16023,7 +16024,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.5.0';let shown=false;
+const BUILD='2.5.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

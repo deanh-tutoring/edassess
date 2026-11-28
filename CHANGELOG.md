@@ -4,6 +4,13 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.5.1 (2026-11-28)
+
+### Fixed
+- The classwork picture did not show on some forms, and the cause was hidden. The form card now reports "showing on the form", or the exact reason it is not, and the server retries every minute.
+- The site address used to fetch the picture now comes from the owner's browser when the server does not know it, so forms made before 2.5.0 can get the picture.
+- The picture engine now looks for its font files in every place Netlify may put them, and checks that it can draw before asking Google to fetch the image.
+
 ## 2.5.0 (2026-11-28)
 
 ### Added

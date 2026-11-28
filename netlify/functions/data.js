@@ -1090,7 +1090,7 @@ async function formBuild(c, tok, key) {
   c.tform.link = formLink(c.tform); return c.tform;
 }
 const formLink = (fm) => fm && fm.url ? fm.url + (fm.url.includes('?') ? '&' : '?') + 'usp=pp_url&entry.' + parseInt(fm.qids.key, 16) + '=' + encodeURIComponent(fm.key) : '';
-const formPub = (fm) => fm ? { on: true, link: formLink(fm), key: fm.key } : null;
+const formPub = (fm) => fm ? { on: true, link: formLink(fm), key: fm.key, img: !!(fm.imgId && fm.imgSig && !fm.imgErr), imgErr: fm.imgErr || '' } : null;
 async function formRefreshChoices(c, tok) {
   const fm = c.tform; if (!fm || !fm.id) return false;
   const ch = formChoices(c), sig = ch.opts.join('|'); fm.map = ch.map; if (sig === fm.sig) return false;
@@ -1167,9 +1167,12 @@ function cwSvg(c, groups) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><rect width="' + W + '" height="' + H + '" fill="#f3f8f5"/><rect width="' + W + '" height="72" fill="#0B8F47"/><text x="' + pad + '" y="45" font-size="26" font-weight="600" fill="#fff">' + xe(clip(c.name, 46)) + '</text><text x="' + (W - pad) + '" y="44" text-anchor="end" font-size="15" fill="#d9f3e4">Preview of the classwork page</text>' + body + '</svg>';
 }
 async function cwPng(c) {
-  const { Resvg } = require('@resvg/resvg-js'); const path = require('path');
+  const { Resvg } = require('@resvg/resvg-js'); const path = require('path'), fs = require('fs');
   const svg = cwSvg(c, await cwGroups(c));
-  const r = new Resvg(svg, { font: { loadSystemFonts: false, fontFiles: [path.join(__dirname, 'fonts', 'Inter-Regular.otf'), path.join(__dirname, 'fonts', 'Inter-SemiBold.otf')], defaultFontFamily: 'Inter' }, fitTo: { mode: 'width', value: 880 } });
+  const dirs = [path.join(__dirname, 'fonts'), path.join(process.env.LAMBDA_TASK_ROOT || '/var/task', 'netlify', 'functions', 'fonts'), path.join(process.cwd(), 'netlify', 'functions', 'fonts'), path.join(__dirname, 'netlify', 'functions', 'fonts')];
+  const dir = dirs.find((d) => { try { return fs.existsSync(path.join(d, 'Inter-Regular.otf')); } catch (e) { return false; } });
+  if (!dir) throw new Error('font files were not deployed');
+  const r = new Resvg(svg, { font: { loadSystemFonts: false, fontFiles: [path.join(dir, 'Inter-Regular.otf'), path.join(dir, 'Inter-SemiBold.otf')], defaultFontFamily: 'Inter' }, fitTo: { mode: 'width', value: 880 } });
   return r.render().asPng();
 }
 async function cwPreview(id, key) {
@@ -1189,20 +1192,23 @@ async function formExtras(c, tok) {
   const col = c.collab || {}; if (!col.folderId || !col.studentFolderId) return false;
   const desc = formDesc(c);
   if (fm.descSig !== desc) { await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ updateFormInfo: { info: { description: desc }, updateMask: 'description' } }] }) }); fm.descSig = desc; ch = true; }
-  const base = (fm.base || process.env.URL || '').replace(/\/$/, ''); if (!/^https:\/\//.test(base)) return ch;
-  const sig = cwSig(c, await cwGroups(c)); if (fm.imgSig === sig) return ch;
-  const uri = base + '/.netlify/functions/classwork-preview?c=' + encodeURIComponent(c.id) + '&t=' + cwKey(c.id) + '&v=' + sig;
-  const img = { image: { sourceUri: uri, altText: 'Preview of the classwork page for ' + c.name } };
-  const title = 'Current classwork page', description = 'This is how the classwork page looks right now. Your post will appear here.';
-  if (!fm.imgId) {
-    const u = await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ createItem: { item: { title, description, imageItem: img }, location: { index: 0 } } }] }) });
-    fm.imgId = u.replies && u.replies[0] && u.replies[0].createItem && u.replies[0].createItem.itemId; if (!fm.imgId) return ch;
-  } else {
-    const g = await fapi(tok, 'forms/' + fm.id); const idx = (g.items || []).findIndex((it) => it.itemId === fm.imgId);
-    if (idx < 0) { delete fm.imgId; return ch; }
-    await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ updateItem: { item: { itemId: fm.imgId, title, description, imageItem: img }, location: { index: idx }, updateMask: 'title,description,imageItem' } }] }) });
-  }
-  fm.imgSig = sig; return true;
+  const base = (fm.base || process.env.URL || '').replace(/\/$/, '');
+  if (!/^https:\/\//.test(base)) { if (fm.imgErr !== 'site address unknown') { fm.imgErr = 'site address unknown'; ch = true; } return ch; }
+  const sig = cwSig(c, await cwGroups(c)); if (fm.imgSig === sig && !fm.imgErr) return ch;
+  try {
+    await cwPng(c);                                                              // make sure the picture engine works here
+    const uri = base + '/.netlify/functions/classwork-preview?c=' + encodeURIComponent(c.id) + '&t=' + cwKey(c.id) + '&v=' + sig;
+    const img = { image: { sourceUri: uri, altText: 'Preview of the classwork page for ' + c.name } };
+    const title = 'Current classwork page', description = 'This is how the classwork page looks right now. Your post will appear here.';
+    let g = await fapi(tok, 'forms/' + fm.id), idx = fm.imgId ? (g.items || []).findIndex((it) => it.itemId === fm.imgId) : -1;
+    if (idx < 0) {
+      const u = await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ createItem: { item: { title, description, imageItem: img }, location: { index: 0 } } }] }) });
+      fm.imgId = u.replies && u.replies[0] && u.replies[0].createItem && u.replies[0].createItem.itemId;
+    } else {
+      await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ updateItem: { item: { itemId: fm.imgId, title, description, imageItem: img }, location: { index: idx }, updateMask: 'title,description,imageItem' } }] }) });
+    }
+    fm.imgSig = sig; fm.imgErr = ''; return true;
+  } catch (e) { const m = String(e && e.message || e).slice(0, 160); if (fm.imgErr !== m) { fm.imgErr = m; ch = true; } return ch; }
 }
 const swInflight = new Set();
 /* one pass for one class: take ownership of co-teacher files, refresh the file list, place live materials for students */
@@ -1369,8 +1375,9 @@ async function classAction(body, user) {
   }
   if (a === 'collabAdopt') {
     if (!c.collab || !sepFolders(c)) return reply(200, { ok: true, collab: c.collab || null, changed: 0 });
+    if (c.tform && !c.tform.base && /^https:\/\/[\w.-]{1,120}$/.test(String(body.origin || ''))) { c.tform.base = body.origin; await saveClass(c); }
     let ch = 0; try { ch = (await driveSweep(c)) || 0; } catch (e) { /* ignore */ }
-    return reply(200, { ok: true, changed: ch, collab: c.collab });
+    return reply(200, { ok: true, changed: ch, collab: c.collab, form: c.tform && (lc(user.username) === ownerOf(c)) ? formPub(c.tform) : undefined });
   }
   if (a === 'collabCreate') {
     const kind = DMIME[body.kind] ? body.kind : null; if (!kind) return bad('Choose Doc, Slides or Sheet.');
