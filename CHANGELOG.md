@@ -4,6 +4,15 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.5.0 (2026-11-28)
+
+### Added
+- The teacher form starts with a picture of the current classwork page: the class name, each topic and the materials and assignments under it, so a co-teacher can see where a post will land before sending it. It is redrawn whenever classwork changes. Existing forms get the picture on the next minute's sweep.
+- The form description now includes links to the teacher folder (open to edit) and the student folder (view only). Google Forms turns the addresses into clickable links.
+
+### Technical
+- A new function, `classwork-preview`, draws the picture as an SVG and converts it to a PNG with `@resvg/resvg-js`, using the Inter font files in `netlify/functions/fonts`. Its address contains a key made with the site secret, so the picture cannot be opened without it. `netlify.toml` includes the fonts and keeps the native module external. The picture is a clean drawing of the classwork list, not a literal browser screenshot.
+
 ## 2.4.0 (2026-11-27)
 
 ### Added

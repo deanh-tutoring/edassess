@@ -1080,7 +1080,7 @@ async function formBuild(c, tok, key) {
     T('Topic', false, false, 'Optional. Matches a classwork topic.'),
     T('Links, one per line', false, true, 'Optional web links to include.')
   ];
-  const reqs = [{ updateFormInfo: { info: { description: 'Post to ' + c.name + ' or move files to the student folder. Nothing here needs an EdAssess account.' }, updateMask: 'description' } }]
+  const reqs = [{ updateFormInfo: { info: { description: formDesc(c) }, updateMask: 'description' } }]
     .concat(items.map((it, i) => ({ createItem: { item: it.item, location: { index: i } } })));
   const u = await fapi(tok, 'forms/' + f.formId + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: reqs, includeFormInResponse: true }) });
   const its = (u.form && u.form.items) || [];
@@ -1131,6 +1131,79 @@ async function formProcess(c, tok) {
   const ks = Object.keys(fm.done); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach((k) => delete fm.done[k]);
   return n;
 }
+
+/* ───── Picture of the classwork page, shown at the top of the teacher form ─────
+   Drawn on the server as an SVG and turned into a PNG. The address contains a key that only the server can make,
+   so only the form (and people who hold the form) can open it. Google Forms fetches the picture when it is set. */
+const cwKey = (id) => crypto.createHmac('sha256', secret()).update('cwprev:' + id).digest('hex').slice(0, 24);
+const xe = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])).replace(/[\u0000-\u001f]/g, ' ');
+const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+async function cwGroups(c) {
+  const rows = [];
+  (c.materials || []).filter(matLive).forEach((m) => rows.push({ k: 'm', t: m.title, topic: m.topic || '', at: m.at }));
+  try { (await allAsgs()).filter((a) => (a.classIds || []).includes(c.id) && asgLive(a)).forEach((a) => rows.push({ k: 'a', t: a.title || 'Assessment', topic: a.topic || '', at: a.createdAt })); } catch (e) { /* materials only */ }
+  rows.sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
+  const order = ['', ...(c.topics || [])], g = new Map(order.map((t) => [t, []]));
+  rows.forEach((r) => { if (!g.has(r.topic)) g.set(r.topic, []); g.get(r.topic).push(r); });
+  return [...g.entries()].filter(([, v]) => v.length || false).map(([topic, items]) => ({ topic, items }));
+}
+const cwSig = (c, groups) => crypto.createHash('sha1').update(JSON.stringify([c.name, groups.map((g) => [g.topic, g.items.map((i) => i.k + i.t)])])).digest('hex').slice(0, 12);
+function cwSvg(c, groups) {
+  const W = 880, pad = 28; let y = 0, body = '', shown = 0, more = 0; const MAX = 14;
+  y = 96; body += '<text x="' + pad + '" y="' + (y + 6) + '" font-size="15" font-weight="600" fill="#5a6b62">CLASSWORK</text>'; y += 30;
+  if (!groups.length) { body += '<rect x="' + pad + '" y="' + y + '" width="' + (W - pad * 2) + '" height="70" rx="12" fill="#fff" stroke="#d7e3dc" stroke-dasharray="6 5"/><text x="' + W / 2 + '" y="' + (y + 41) + '" text-anchor="middle" font-size="16" fill="#5a6b62">Nothing posted yet. Your first post will appear here.</text>'; y += 90; }
+  for (const g of groups) {
+    if (shown >= MAX) { more += g.items.length; continue; }
+    body += '<text x="' + pad + '" y="' + (y + 18) + '" font-size="20" font-weight="600" fill="#0e1d16">' + xe(clip(g.topic || 'No topic', 50)) + '</text><rect x="' + pad + '" y="' + (y + 28) + '" width="' + (W - pad * 2) + '" height="2" fill="#0B8F47"/>'; y += 44;
+    for (const it of g.items) {
+      if (shown >= MAX) { more++; continue; } shown++;
+      const icon = it.k === 'a' ? '<circle cx="' + (pad + 30) + '" cy="' + (y + 26) + '" r="16" fill="#0B8F47"/><path d="M' + (pad + 22) + ' ' + (y + 26) + ' l6 6 l11 -12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : '<circle cx="' + (pad + 30) + '" cy="' + (y + 26) + '" r="16" fill="#3d5a80"/><rect x="' + (pad + 23) + '" y="' + (y + 19) + '" width="14" height="2.5" fill="#fff"/><rect x="' + (pad + 23) + '" y="' + (y + 25) + '" width="14" height="2.5" fill="#fff"/><rect x="' + (pad + 23) + '" y="' + (y + 31) + '" width="9" height="2.5" fill="#fff"/>';
+      body += '<rect x="' + pad + '" y="' + y + '" width="' + (W - pad * 2) + '" height="52" rx="12" fill="#fff" stroke="#d7e3dc"/>' + icon + '<text x="' + (pad + 62) + '" y="' + (y + 32) + '" font-size="17" fill="#14231c">' + xe(clip(it.t, 62)) + '</text><text x="' + (W - pad - 16) + '" y="' + (y + 32) + '" text-anchor="end" font-size="14" fill="#5a6b62">' + (it.k === 'a' ? 'Assignment' : 'Material') + '</text>'; y += 62;
+    }
+    y += 10;
+  }
+  if (more) { body += '<text x="' + pad + '" y="' + (y + 12) + '" font-size="15" fill="#5a6b62">+ ' + more + ' more on the classwork page</text>'; y += 34; }
+  y += 8; const H = y + 14;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><rect width="' + W + '" height="' + H + '" fill="#f3f8f5"/><rect width="' + W + '" height="72" fill="#0B8F47"/><text x="' + pad + '" y="45" font-size="26" font-weight="600" fill="#fff">' + xe(clip(c.name, 46)) + '</text><text x="' + (W - pad) + '" y="44" text-anchor="end" font-size="15" fill="#d9f3e4">Preview of the classwork page</text>' + body + '</svg>';
+}
+async function cwPng(c) {
+  const { Resvg } = require('@resvg/resvg-js'); const path = require('path');
+  const svg = cwSvg(c, await cwGroups(c));
+  const r = new Resvg(svg, { font: { loadSystemFonts: false, fontFiles: [path.join(__dirname, 'fonts', 'Inter-Regular.otf'), path.join(__dirname, 'fonts', 'Inter-SemiBold.otf')], defaultFontFamily: 'Inter' }, fitTo: { mode: 'width', value: 880 } });
+  return r.render().asPng();
+}
+async function cwPreview(id, key) {
+  if (!okId(id) || !key || String(key) !== cwKey(id)) return null;
+  const c = await getJ(C_PREFIX + id); if (!c) return null;
+  return cwPng(c);
+}
+exports.cwPreview = cwPreview;
+const FOLDER_URL = (id) => 'https://drive.google.com/drive/folders/' + id;
+function formDesc(c) {
+  const col = c.collab || {};
+  return 'Post to ' + c.name + ' or move files to the student folder. Nothing here needs an EdAssess account.\n\nTeacher folder (open to edit): ' + FOLDER_URL(col.folderId) + '\nStudent folder (view only): ' + FOLDER_URL(col.studentFolderId);
+}
+/* keep the form's description (with both folder links) and the classwork picture current */
+async function formExtras(c, tok) {
+  const fm = c.tform; if (!fm || !fm.id) return false; let ch = false;
+  const col = c.collab || {}; if (!col.folderId || !col.studentFolderId) return false;
+  const desc = formDesc(c);
+  if (fm.descSig !== desc) { await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ updateFormInfo: { info: { description: desc }, updateMask: 'description' } }] }) }); fm.descSig = desc; ch = true; }
+  const base = (fm.base || process.env.URL || '').replace(/\/$/, ''); if (!/^https:\/\//.test(base)) return ch;
+  const sig = cwSig(c, await cwGroups(c)); if (fm.imgSig === sig) return ch;
+  const uri = base + '/.netlify/functions/classwork-preview?c=' + encodeURIComponent(c.id) + '&t=' + cwKey(c.id) + '&v=' + sig;
+  const img = { image: { sourceUri: uri, altText: 'Preview of the classwork page for ' + c.name } };
+  const title = 'Current classwork page', description = 'This is how the classwork page looks right now. Your post will appear here.';
+  if (!fm.imgId) {
+    const u = await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ createItem: { item: { title, description, imageItem: img }, location: { index: 0 } } }] }) });
+    fm.imgId = u.replies && u.replies[0] && u.replies[0].createItem && u.replies[0].createItem.itemId; if (!fm.imgId) return ch;
+  } else {
+    const g = await fapi(tok, 'forms/' + fm.id); const idx = (g.items || []).findIndex((it) => it.itemId === fm.imgId);
+    if (idx < 0) { delete fm.imgId; return ch; }
+    await fapi(tok, 'forms/' + fm.id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ updateItem: { item: { itemId: fm.imgId, title, description, imageItem: img }, location: { index: idx }, updateMask: 'title,description,imageItem' } }] }) });
+  }
+  fm.imgSig = sig; return true;
+}
 const swInflight = new Set();
 /* one pass for one class: take ownership of co-teacher files, refresh the file list, place live materials for students */
 async function driveSweep(c) {
@@ -1146,6 +1219,7 @@ async function driveSweep(c) {
     ch += mergeFolders(col, p, ownerOf(c), await ownerNameOf(c));
     if (c.tform) {
       try { if (await formRefreshChoices(c, tok)) ch++; } catch (e) { /* retry */ }
+      try { if (await formExtras(c, tok)) ch++; } catch (e) { /* retry */ }
       try { ch += await formProcess(c, tok); } catch (e) { /* retry */ }
     }
     for (const m of (c.materials || []).filter((x) => x.pendingPlace && matLive(x))) { if (await placeMaterial(c, m, tok)) ch++; }
@@ -1286,7 +1360,7 @@ async function classAction(body, user) {
     const tok = await ownerTok(c); if (!tok) return bad('Sign in with Google once first.');
     try {
       if (c.tform && body.rotate) { c.tform.key = crypto.randomBytes(5).toString('hex'); c.tform.link = formLink(c.tform); }
-      else if (!c.tform) { await formBuild(c, tok, crypto.randomBytes(5).toString('hex')); }
+      else if (!c.tform) { await formBuild(c, tok, crypto.randomBytes(5).toString('hex')); if (/^https:\/\/[\w.-]{1,120}$/.test(String(body.origin || ''))) c.tform.base = body.origin; try { await formExtras(c, tok); } catch (e) { /* the sweep retries */ } }
     } catch (e) {
       if (e.status === 403 || e.status === 401) return reply(200, { ok: false, needScope: true, error: 'Google needs your permission to create forms. Choose Allow forms and try again.' });
       return bad('Google Forms said: ' + e.message);

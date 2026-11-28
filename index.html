@@ -15995,9 +15995,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.4.0',date:'November 27, 2026',items:[
-'Co-teachers who do not have EdAssess can use a Google Form. The class owner creates it from the Files tab. Through the form they can post a material, with or without files, or move existing Teacher collaboration files to the student folder.',
-'Materials posted through the form show the name typed in the form. No email is collected.']};
+const REL={v:'2.5.0',date:'November 28, 2026',items:[
+'The teacher form now opens with a picture of the current classwork page, kept up to date as classwork changes, so co-teachers can see where their post will land.',
+'The form description links to both the teacher folder and the student folder.']};
 const K='ea-wn-seen';
 function seen(){try{return localStorage.getItem(K)===REL.v;}catch(e){return true;}}
 function mark(){try{localStorage.setItem(K,REL.v);}catch(e){}}
@@ -16023,7 +16023,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.4.0';let shown=false;
+const BUILD='2.5.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

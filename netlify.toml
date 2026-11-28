@@ -2,6 +2,10 @@
   publish = "."
   functions = "netlify/functions"
 
+[functions]
+  external_node_modules = ["@resvg/resvg-js"]
+  included_files = ["netlify/functions/fonts/*"]
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
