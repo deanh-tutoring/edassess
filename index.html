@@ -1773,6 +1773,7 @@ label,.form-label,th,.badge,.type-chip,.btn{font-weight:700}
 .rub-lv-tools{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12px;color:var(--muted)}
 .rub-lvl{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.rub-lvl b{min-width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;flex:none}
 .rub-lvl textarea{flex:1;font-size:13px;resize:vertical;white-space:pre-wrap}
+.rub-opt{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.rub-opt-p{width:72px;flex:none}.rub-opt-l{flex:1;min-width:120px}.rub-opt-b{flex:2;min-width:160px}
 .fxr-card.rub-k-deduct{border-left:5px solid var(--rust)!important}.fxr-card.rub-k-bonus{border-left:5px solid var(--sage)!important}.fxr-card.rub-k-check{border-left:5px solid var(--gold)!important}
 .rub-g{margin-top:12px}
 .rub-gt{font-size:20px;font-weight:800;color:var(--accent)}.rub-sp{flex:1}
@@ -14043,6 +14044,10 @@ const lib=()=>{try{return JSON.parse(localStorage.getItem('ea_rublib_v1'))||{}}c
 const libSet=o=>{try{localStorage.setItem('ea_rublib_v1',JSON.stringify(o))}catch(e){}};
 function H(ref){return fxRubHolder(ref);}
 function maxOf(r){return +r.maxPoints||0;}
+function optsOf(r){return Array.isArray(r.opts)&&r.opts.length?r.opts:null;}
+function optMax(r){const o=optsOf(r);return o?Math.max.apply(null,o.map(x=>+x.pts||0)):0;}
+function optFor(r,s,qKey,ri,v){const o=optsOf(r);if(!o||v===undefined)return null;const pk=s.rubricPicks&&s.rubricPicks[qKey]&&s.rubricPicks[qKey][ri];return o.find(x=>x.id===pk&&+x.pts===+v)||o.find(x=>+x.pts===+v)||null;}
+const nid=()=>'o'+Math.random().toString(36).slice(2,8);
 function totalOf(R){return R.filter(r=>!r.kind||r.kind==='std'||r.kind==='check').reduce((n,r)=>n+maxOf(r),0);}
 function tplSelect(ref){
   const l=lib(),ln=Object.keys(l);
@@ -14063,15 +14068,28 @@ window.rubExport=function(ref){const h=H(ref);const j=JSON.stringify({items:h.ru
 window.rubImport=function(ref){const j=prompt('Paste rubric JSON');if(!j)return;try{const o=JSON.parse(j);if(!Array.isArray(o.items))throw 0;const h=H(ref);h.rubric=(h.rubric||[]).concat(o.items);['rubricGuide','rubricModel','rubricBank'].forEach(k=>{if(o[k]&&!h[k])h[k]=o[k];});if(o.rubricHalf)h.rubricHalf=true;save();fxRubDraw(ref);}catch(e){toast('That is not a valid rubric.','error');}};
 window.rubClearAll=function(ref){if(!confirm('Remove every criterion from this rubric?'))return;H(ref).rubric=[];save();fxRubDraw(ref);};
 window.rubField=function(ref,k,v){H(ref)[k]=v;save();};
-window.rubKind=function(ref,ri,k){const r=H(ref).rubric[ri];r.kind=k==='std'?undefined:k;if(k==='deduct'&&!r.penalty)r.penalty=1;if(k==='check'){r.maxPoints=Math.max(.5,+r.maxPoints||1);delete r.levels;}save();fxRubDraw(ref);};
+window.rubKind=function(ref,ri,k){const r=H(ref).rubric[ri];r.kind=k==='std'?undefined:k;if(k==='deduct'&&!r.penalty)r.penalty=1;if(k==='check'||k==='deduct'){delete r.opts;}if(k==='check'){r.maxPoints=Math.max(.5,+r.maxPoints||1);delete r.levels;}save();fxRubDraw(ref);};
 window.rubPen=function(ref,ri,v){const r=H(ref).rubric[ri];r.penalty=Math.max(.5,parseFloat(v)||1);save();};
 window.rubAutoLabel=function(ref,ri){const r=H(ref).rubric[ri],ks=keys(r.maxPoints,H(ref).rubricHalf);r.levels=r.levels||{};
   const n=ks.length;ks.forEach((p,i)=>{const lab=n===2?['Meets','Does not meet'][i]:n<=5?LABELS.slice(0,n-1).concat(['No evidence'])[i]:LABELS[Math.min(4,Math.round(i/(n-1)*4))];if(!r.levels[p])r.levels[p]=lab+'\n';});save();fxRubDraw(ref);};
 window.rubLevelsOpen={};
+function optsHtml(ref,ri,r,half){
+  const o=r.opts||[];
+  return `<details class="rub-lv" open><summary>Custom buttons</summary>
+   <div class="rub-lv-tools"><span>Each button is one choice while grading. Several buttons can share the same point value.</span></div>
+   ${o.map((x,i)=>`<div class="rub-opt"><input class="form-control rub-opt-p" type="number" min="0" step="${half?.5:1}" value="${+x.pts||0}" aria-label="Points" oninput="rubOptSet('${ref}',${ri},${i},'pts',this.value)"><input class="form-control rub-opt-l" value="${E(x.label||'')}" placeholder="Button label" oninput="rubOptSet('${ref}',${ri},${i},'label',this.value)"><input class="form-control rub-opt-b" value="${E(x.body||'')}" placeholder="Detail shown to the student (optional)" oninput="rubOptSet('${ref}',${ri},${i},'body',this.value)"><button type="button" class="btn btn-ghost btn-sm" title="Remove button" onclick="rubOptDel('${ref}',${ri},${i})">✕</button></div>`).join('')}
+   <div class="rub-lv-tools"><button type="button" class="btn btn-secondary btn-sm" onclick="rubOptAdd('${ref}',${ri})">Add button</button><button type="button" class="btn btn-ghost btn-sm" onclick="rubOptsOff('${ref}',${ri})">Back to one button per point</button></div></details>`;
+}
+window.rubOptsOn=function(ref,ri){const h=H(ref),r=h.rubric[ri],ks=keys(r.maxPoints,h.rubricHalf);r.opts=ks.map(p=>{const L=lvTitle(r.levels&&r.levels[p]);return{id:nid(),pts:p,label:L.h||'',body:L.b||''};});save();fxRubDraw(ref);};
+window.rubOptsOff=function(ref,ri){const r=H(ref).rubric[ri];delete r.opts;save();fxRubDraw(ref);};
+window.rubOptAdd=function(ref,ri){const r=H(ref).rubric[ri];r.opts=r.opts||[];const last=r.opts[r.opts.length-1];r.opts.push({id:nid(),pts:last?+last.pts:0,label:'',body:''});save();fxRubDraw(ref);};
+window.rubOptDel=function(ref,ri,i){const r=H(ref).rubric[ri];r.opts.splice(i,1);if(!r.opts.length)delete r.opts;else r.maxPoints=Math.max(.5,optMax(r));save();fxRubDraw(ref);};
+window.rubOptSet=function(ref,ri,i,k,v){const r=H(ref).rubric[ri],x=r.opts[i];if(!x)return;if(k==='pts'){x.pts=Math.max(0,parseFloat(v)||0);r.maxPoints=Math.max(.5,optMax(r));}else x[k]=v;save();};
 function levelsHtml(ref,ri,r,half){
+  if(optsOf(r))return optsHtml(ref,ri,r,half);
   const ks=keys(r.maxPoints,half),open=window.rubLevelsOpen[ref+':'+ri]||(r.levels&&Object.values(r.levels).some(Boolean));
   return `<details class="rub-lv" ${open?'open':''} ontoggle="rubLevelsOpen['${ref}:${ri}']=this.open"><summary>Performance levels</summary>
-   <div class="rub-lv-tools"><button type="button" class="btn btn-ghost btn-sm" onclick="rubAutoLabel('${ref}',${ri})">Add level titles</button><span>The first line is the level title. Add as many lines as you need below it.</span></div>
+   <div class="rub-lv-tools"><button type="button" class="btn btn-ghost btn-sm" onclick="rubAutoLabel('${ref}',${ri})">Add level titles</button><button type="button" class="btn btn-ghost btn-sm" onclick="rubOptsOn('${ref}',${ri})">Use custom buttons</button><span>The first line is the level title. Add as many lines as you need below it.</span></div>
    ${ks.map(p=>`<div class="rub-lvl"><b>${p}</b><textarea class="form-control" rows="2" placeholder="${p===+r.maxPoints?'Full credit looks like':p===0?'No credit when':'Partial credit when'}" oninput="fxRubLevel('${ref}',${ri},${p},this.value)">${E((r.levels&&r.levels[p])||'')}</textarea></div>`).join('')}</details>`;
 }
 window.fxRubEditor=fxRubEditor=function(ref){
@@ -14122,6 +14140,8 @@ function crit(q,s,qKey,sid,r,ri,opts){opts=opts||{};
   if(k==='check'){body=`<label class="rub-chk"><input type="checkbox" ${v>0?'checked':''} onchange="rubPick('${sid}','${qKey}',${ri},this.checked?${max}:0)"><span>Met</span></label>`;}
   else if(k==='deduct'){const pen=+r.penalty||1,n=v?Math.round(-v/pen*100)/100:0;
     body=`<div class="rub-step"><button type="button" onclick="rubDeduct('${sid}','${qKey}',${ri},-1)" aria-label="Fewer">−</button><output data-n>${n}</output><button type="button" onclick="rubDeduct('${sid}','${qKey}',${ri},1)" aria-label="More">+</button><span>occurrence${n===1?'':'s'} at −${pen} each</span></div>`;}
+  else if(optsOf(r)){const cur=optFor(r,s,qKey,ri,v);
+    body=`<div class="rub-tiles">${r.opts.map(x=>`<button type="button" class="rub-tile${cur&&cur.id===x.id?' on':''}" data-o="${E(x.id)}" data-p="${+x.pts}" onclick="rubPickOpt('${sid}','${qKey}',${ri},'${E(x.id)}')"><b>${+x.pts}</b>${x.label?`<strong>${E(x.label)}</strong>`:''}${x.body?`<span>${E(x.body)}</span>`:''}</button>`).join('')}</div>`;}
   else{const ks=keys(max,half);
     body=`<div class="rub-tiles">${ks.map(p=>{const L=lvTitle(r.levels&&r.levels[p]);return `<button type="button" class="rub-tile${v===p?' on':''}" data-p="${p}" onclick="rubPick('${sid}','${qKey}',${ri},${p})"><b>${p}</b>${L.h?`<strong>${E(L.h)}</strong>`:''}${L.b?`<span>${E(L.b)}</span>`:''}</button>`;}).join('')}</div>
     <div class="rub-custom"><label>Custom points</label><input class="rub-num" type="number" min="0" max="${max}" step="${step}" value="${v===undefined?'':v}" placeholder="0 to ${max}" oninput="rubPick('${sid}','${qKey}',${ri},this.value,true)"></div>`;}
@@ -14144,7 +14164,7 @@ function paint(sid,qKey){
   const {s,t,q}=ctx(sid,qKey);if(!s||!q)return;
   const root=document.querySelector(`.rub-g[data-sid="${sid}"][data-k="${qKey}"]`);if(!root)return;
   q.rubric.forEach((r,ri)=>{const c=root.querySelector(`.rub-c[data-ri="${ri}"]`);if(!c)return;const v=val(s,qKey,ri),k=r.kind||'std',max=maxOf(r);
-    c.querySelectorAll('.rub-tile').forEach(b=>b.classList.toggle('on',v!==undefined&&+b.dataset.p===+v));
+    const cur=optFor(r,s,qKey,ri,v);c.querySelectorAll('.rub-tile').forEach(b=>b.classList.toggle('on',b.dataset.o?!!cur&&b.dataset.o===cur.id:v!==undefined&&+b.dataset.p===+v));
     const num=c.querySelector('.rub-num');if(num&&document.activeElement!==num)num.value=v===undefined?'':v;
     const ck=c.querySelector('.rub-chk input');if(ck)ck.checked=v>0;
     const o=c.querySelector('[data-n]');if(o){const pen=+r.penalty||1,n=v?Math.round(-v/pen*100)/100:0;o.textContent=n;}
@@ -14160,15 +14180,20 @@ function write(sid,qKey,ri,v){const {s}=ctx(sid,qKey);if(!s)return;s.rubricScore
   const q=ctx(sid,qKey).q;if(q){let g=0;while(sumOf(s,qKey)<-1e-9&&g++<50){const d=q.rubric.findIndex((r,i)=>r.kind==='deduct'&&(val(s,qKey,i)||0)<0);if(d<0)break;s.rubricScores[qKey][d]=Math.min(0,(val(s,qKey,d)||0)+(+q.rubric[d].penalty||1));}}
   commit(sid,qKey);}
 window.rubPick=function(sid,qKey,ri,v,typed){const {s,q}=ctx(sid,qKey);if(!s||!q)return;const r=q.rubric[ri],max=maxOf(r);
-  if(typed){if(v===''){write(sid,qKey,ri,undefined);return;}let n=parseFloat(v);if(isNaN(n))return;n=Math.max(0,Math.min(max,fxRound(n,q.rubricHalf)));write(sid,qKey,ri,n);return;}
+  if(typed){if(s.rubricPicks&&s.rubricPicks[qKey])delete s.rubricPicks[qKey][ri];if(v===''){write(sid,qKey,ri,undefined);return;}let n=parseFloat(v);if(isNaN(n))return;n=Math.max(0,Math.min(max,fxRound(n,q.rubricHalf)));write(sid,qKey,ri,n);return;}
   v=+v;const cur=val(s,qKey,ri);if(cur===v&&(r.kind||'std')!=='check')write(sid,qKey,ri,undefined);else write(sid,qKey,ri,v);};
+window.rubPickOpt=function(sid,qKey,ri,id){const {s,q}=ctx(sid,qKey);if(!s||!q)return;const r=q.rubric[ri],x=(r.opts||[]).find(o=>o.id===id);if(!x)return;
+  s.rubricPicks=s.rubricPicks||{};s.rubricPicks[qKey]=s.rubricPicks[qKey]||{};
+  const cur=optFor(r,s,qKey,ri,val(s,qKey,ri));
+  if(cur&&cur.id===id){delete s.rubricPicks[qKey][ri];write(sid,qKey,ri,undefined);return;}
+  s.rubricPicks[qKey][ri]=id;write(sid,qKey,ri,+x.pts);};
 window.rubDeduct=function(sid,qKey,ri,d){const {s,q}=ctx(sid,qKey);if(!s||!q)return;const r=q.rubric[ri],pen=+r.penalty||1,cap=maxOf(r);
   let n=Math.round(-(val(s,qKey,ri)||0)/pen)+d;n=Math.max(0,Math.min(Math.floor(cap/pen),n));
   const others=sumOf(s,qKey)-(val(s,qKey,ri)||0);while(n>0&&others-n*pen<0)n--;
   write(sid,qKey,ri,n?-n*pen:0);};
 window.rubFull=function(sid,qKey){const {s,q}=ctx(sid,qKey);if(!s||!q)return;s.rubricScores=s.rubricScores||{};s.rubricScores[qKey]=s.rubricScores[qKey]||{};
-  q.rubric.forEach((r,ri)=>{const k=r.kind||'std';if(k==='std'||k==='check')s.rubricScores[qKey][ri]=maxOf(r);else if(k==='deduct')s.rubricScores[qKey][ri]=0;});commit(sid,qKey);};
-window.rubClear=function(sid,qKey){const {s}=ctx(sid,qKey);if(!s)return;if(s.rubricScores)delete s.rubricScores[qKey];commit(sid,qKey);};
+  q.rubric.forEach((r,ri)=>{const k=r.kind||'std';if(k==='std'||k==='check'){s.rubricScores[qKey][ri]=maxOf(r);const o=optsOf(r);if(o){const top=o.find(x=>+x.pts===maxOf(r));s.rubricPicks=s.rubricPicks||{};s.rubricPicks[qKey]=s.rubricPicks[qKey]||{};if(top)s.rubricPicks[qKey][ri]=top.id;}}else if(k==='deduct')s.rubricScores[qKey][ri]=0;});commit(sid,qKey);};
+window.rubClear=function(sid,qKey){const {s}=ctx(sid,qKey);if(!s)return;if(s.rubricScores)delete s.rubricScores[qKey];if(s.rubricPicks)delete s.rubricPicks[qKey];commit(sid,qKey);};
 window.rubNote=function(sid,qKey,ri,v){const {s}=ctx(sid,qKey);if(!s)return;s.rubricNotes=s.rubricNotes||{};s.rubricNotes[qKey]=s.rubricNotes[qKey]||{};if(v.trim())s.rubricNotes[qKey][ri]=v;else delete s.rubricNotes[qKey][ri];save();};
 window.rubChip=function(btn,sid,qKey,ri){const ta=btn.closest('.rub-note').querySelector('textarea');ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+btn.dataset.t;rubNote(sid,qKey,ri,ta.value);};
 
@@ -14182,7 +14207,7 @@ window.rubSafeHtml=function(a){a=String(a==null?'':a);if(!a.trim())return '';
     [].slice.call(c.attributes).forEach(at=>c.removeAttribute(at.name));w(c);});})(d);
   return d.innerHTML;};
 window.peerReviewBody=function(o){
-  const P={s:{rubricScores:o.scores,rubricNotes:{}},qs:{},change:o.change};RUBPEER[o.id]=P;
+  const P={s:{rubricScores:o.scores,rubricNotes:{},rubricPicks:{}},qs:{},change:o.change};RUBPEER[o.id]=P;
   return o.items.map((it,i)=>{const q=it.q,k=it.key;P.qs[k]=q;o.scores[k]=o.scores[k]||{};
     const has=q.rubric&&q.rubric.length,sum=Object.values(o.scores[k]).reduce((a,v)=>a+(+v||0),0);
     const ans=rubSafeHtml(o.answers[k]);
@@ -14199,7 +14224,7 @@ window.peerReviewComplete=function(items,scores){for(const it of items){const rb
 window.rubStudentHtml=function(q,s,qKey){
   const sc=(s.rubricScores&&s.rubricScores[qKey])||{},nt=(s.rubricNotes&&s.rubricNotes[qKey])||{};
   return '<div class="rub-sr">'+q.rubric.map((r,ri)=>{const k=r.kind||'std',v=sc[ri],max=maxOf(r);if(v===undefined&&k!=='std')return'';
-    const L=lvTitle(r.levels&&r.levels[v]);
+    const ob=optFor(r,s,qKey,ri,v),L=ob?{h:(ob.label||'').trim(),b:(ob.body||'').trim()}:lvTitle(r.levels&&r.levels[v]);
     const pts=k==='deduct'?`${v||0}`:`${v===undefined?0:v}/${max}`;
     return `<div class="rub-sc"><div class="rub-sh"><b>${E(r.criterion)}${k!=='std'?` <em>${KIND[k]}</em>`:''}</b><span>${pts}</span></div>${L.h?`<strong>${E(L.h)}</strong>`:''}${L.b?`<p>${E(L.b)}</p>`:''}${nt[ri]?`<blockquote>${E(nt[ri])}</blockquote>`:''}</div>`;}).join('')+'</div>';
 };
@@ -14893,8 +14918,8 @@ function blankRubric(t,o){
   const its=items(t).filter(x=>x.q.rubric&&x.q.rubric.length);let n=0;const all=items(t);
   if(!its.length)return '<p>No rubrics have been added to this assessment.</p>';
   return `<div class="hd"><div><h1>${e(t.title||'')}: scoring rubrics</h1><div class="sub">Student: ______________________ &nbsp; Date: __________</div></div></div>`+its.map(x=>{const num=all.indexOf(x)+1,q=x.q;
-    const lv=[...new Set(q.rubric.flatMap(r=>Object.keys(r.levels||{}).map(Number)))].sort((a,b)=>b-a);
-    return `<div style="break-inside:avoid;margin-bottom:12pt"><h3>Question ${num} <span class="sm">(${fmt(q.points||1)} pts)</span></h3><div class="sm" style="margin:2pt 0 4pt">${e(pl(q.stem).slice(0,160))}</div><table><thead><tr><th>Criterion</th>${lv.map(v=>`<th class="c">${fmt(v)}</th>`).join('')}<th class="c" style="width:44pt">Score</th></tr></thead><tbody>${q.rubric.map(r=>`<tr><td><b>${e(r.criterion||'')}</b>${r.description?'<br><span class="sm">'+e(r.description)+'</span>':''}<br><span class="sm">max ${fmt(r.maxPoints)}</span></td>${lv.map(v=>`<td class="sm">${e((r.levels||{})[v]||'')}</td>`).join('')}<td class="c" style="height:30pt"></td></tr>`).join('')}</tbody></table></div>`}).join('');}
+    const lv=[...new Set(q.rubric.flatMap(r=>Array.isArray(r.opts)&&r.opts.length?r.opts.map(o=>+o.pts):Object.keys(r.levels||{}).map(Number)))].sort((a,b)=>b-a);
+    return `<div style="break-inside:avoid;margin-bottom:12pt"><h3>Question ${num} <span class="sm">(${fmt(q.points||1)} pts)</span></h3><div class="sm" style="margin:2pt 0 4pt">${e(pl(q.stem).slice(0,160))}</div><table><thead><tr><th>Criterion</th>${lv.map(v=>`<th class="c">${fmt(v)}</th>`).join('')}<th class="c" style="width:44pt">Score</th></tr></thead><tbody>${q.rubric.map(r=>`<tr><td><b>${e(r.criterion||'')}</b>${r.description?'<br><span class="sm">'+e(r.description)+'</span>':''}<br><span class="sm">max ${fmt(r.maxPoints)}</span></td>${lv.map(v=>`<td class="sm">${e(Array.isArray(r.opts)&&r.opts.length?r.opts.filter(o=>+o.pts===v).map(o=>[o.label,o.body].filter(Boolean).join(': ')).join(' / '):(r.levels||{})[v]||'')}</td>`).join('')}<td class="c" style="height:30pt"></td></tr>`).join('')}</tbody></table></div>`}).join('');}
 function surveyResults(t,o){
   const subs=(APP.submissions||[]).filter(s=>s.testId===t.id&&s.status==='submitted');const its=items(t);let n=0;
   return `<div class="hd"><div><h1>${e(t.title||'Survey')}: results</h1><div class="sub">${subs.length} responses</div></div></div>`+its.map(it=>{n++;const q=it.q,A=subs.map(s=>s.answers&&s.answers[it.key]).filter(x=>x!==undefined&&x!==null&&x!=='');let b='';
@@ -15996,7 +16021,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.6.0',date:'December 5, 2026',items:[
+const REL={v:'2.7.0',date:'December 5, 2026',items:[
+'Rubric criteria can now use custom buttons. Several buttons can share the same point value, for example one button for 1 point and a few different ones for 0.',
 'Everything behind collaboration now runs on the server, so it happens with every app closed: file ownership swaps, queued file moves, rebuilding deleted class folders, co-teacher shortcuts, cleaning up trashed files, and posting scheduled materials and assignments with their notifications.']};
 const K='ea-wn-seen';
 function seen(){try{return localStorage.getItem(K)===REL.v;}catch(e){return true;}}
@@ -16023,7 +16049,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.6.0';let shown=false;
+const BUILD='2.7.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

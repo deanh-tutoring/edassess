@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.7.0 (2026-12-05)
+
+### Added
+- Rubric criteria can use custom buttons instead of one button per point. Several buttons can share the same point value (for example one button for 1 point and several for 0, such as "No work" and "Wrong method"). Graders pick the exact button, and the student's results show which one was chosen. Printed rubrics list every button under its point value.
+
 ## 2.6.0 (2026-12-05)
 
 ### Changed
