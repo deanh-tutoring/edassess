@@ -15996,9 +15996,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.5.2',date:'November 28, 2026',items:[
-'The classwork picture on the teacher form no longer depends on an install step during deploy. Everything it needs ships with the site.',
-'The one-minute background sweep also needs no extra packages now.']};
+const REL={v:'2.6.0',date:'December 5, 2026',items:[
+'Everything behind collaboration now runs on the server, so it happens with every app closed: file ownership swaps, queued file moves, rebuilding deleted class folders, co-teacher shortcuts, cleaning up trashed files, and posting scheduled materials and assignments with their notifications.']};
 const K='ea-wn-seen';
 function seen(){try{return localStorage.getItem(K)===REL.v;}catch(e){return true;}}
 function mark(){try{localStorage.setItem(K,REL.v);}catch(e){}}
@@ -16024,7 +16023,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.5.2';let shown=false;
+const BUILD='2.6.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

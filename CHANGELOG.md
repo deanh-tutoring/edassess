@@ -4,6 +4,22 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.6.0 (2026-12-05)
+
+### Changed
+- Nothing in collaboration depends on an open browser any more. The one-minute server sweep now also does everything the owner's browser used to do:
+  - Queued "move this file" requests are carried out (unless the owner has turned off instant moves, which keeps approval manual).
+  - If a class folder is deleted or trashed, the server builds it again, with the same link permissions, and refreshes co-teacher shortcuts.
+  - Co-teachers who connected Google once get their shortcuts to both folders automatically.
+  - Linked files that were moved to the Drive trash drop off the list.
+  - A scheduled material goes live at its time and students are notified, and a scheduled assignment sends its notification when it publishes.
+  - Solo classes (one folder) keep their file list current too.
+- Classes with co-teachers, a form, queued moves or scheduled posts are checked every minute. Quiet classes are checked every ten minutes.
+
+### Notes
+- Ownership swaps, form submissions, posting to classwork and moving files to the student folder already ran on the server from 2.3.0 on. The browser code that did the same jobs is still there as a harmless backup.
+- A Google connection by the class owner is still required once. Co-teachers get automatic shortcuts only if they also connected Google once.
+
 ## 2.5.2 (2026-11-28)
 
 ### Fixed

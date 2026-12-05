@@ -966,11 +966,14 @@ const DFOLD = 'application/vnd.google-apps.folder', DSHORT = 'application/vnd.go
 const DMIME = { document: 'application/vnd.google-apps.document', presentation: 'application/vnd.google-apps.presentation', spreadsheets: 'application/vnd.google-apps.spreadsheet' };
 const DNAME = { document: 'Untitled document', presentation: 'Untitled presentation', spreadsheets: 'Untitled spreadsheet' };
 const dfq = (id) => encodeURIComponent("'" + id + "' in parents and trashed=false and mimeType!='" + DSHORT + "'");
-async function ownerTok(c) {
+const _tokMemo = new Map();
+async function userTok(username) {
   if (!process.env.GOOGLE_CLIENT_SECRET) return null;
-  const rec = await getJ(U_PREFIX + ownerOf(c)); if (!rec || !rec.gRefresh) return null;
-  try { const t = await gToken({ grant_type: 'refresh_token', refresh_token: gDec(rec.gRefresh) }); return t.access_token || null; } catch (e) { return null; }
+  const m = _tokMemo.get(username); if (m && m.exp > Date.now()) return m.tok;
+  const rec = await getJ(U_PREFIX + username); if (!rec || !rec.gRefresh) return null;
+  try { const t = await gToken({ grant_type: 'refresh_token', refresh_token: gDec(rec.gRefresh) }); if (t.access_token) _tokMemo.set(username, { tok: t.access_token, exp: Date.now() + 40 * 60 * 1000 }); return t.access_token || null; } catch (e) { _tokMemo.delete(username); return null; }
 }
+const ownerTok = (c) => userTok(ownerOf(c));
 const uName = (u) => String((u && (u.name || u.username)) || '').trim().slice(0, 60);
 async function ownerNameOf(c) { const r = await getJ(U_PREFIX + ownerOf(c)); return uName(r) || ownerOf(c); }
 function mergeFolders(col, body, by, ownerName) {
@@ -1229,37 +1232,166 @@ async function formExtras(c, tok) {
     fm.imgSig = sig; fm.imgErr = ''; return true;
   } catch (e) { const m = String(e && e.message || e).slice(0, 160); if (fm.imgErr !== m) { fm.imgErr = m; ch = true; } return ch; }
 }
+
+/* ───── Everything below runs on the server, so it happens with every app closed ───── */
+const T_NAME = 'Teacher collaboration', S_NAME = 'Student files', ONE_NAME = 'Class files';
+const dpost = (tok, path, o) => dr(tok, path, { method: 'POST', body: JSON.stringify(o) });
+async function driveAlive(tok, id) {
+  try { const f = await dr(tok, 'files/' + id + '?fields=id,trashed'); return !f.trashed; } catch (e) { return !/not found|notfound/i.test(String(e.message)); }
+}
+async function findFolder(tok, parent, name) {
+  const q = encodeURIComponent("'" + parent + "' in parents and trashed=false and mimeType='" + DFOLD + "' and name='" + name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'");
+  const l = await dr(tok, 'files?q=' + q + '&fields=files(id)&pageSize=1'); return l.files && l.files[0] && l.files[0].id;
+}
+/* EdAssess / Class name inside somebody's Drive. Used for the owner's folders and for co-teachers' shortcuts. */
+async function containerFor(tok, c, storedId) {
+  if (storedId && (await driveAlive(tok, storedId))) return storedId;
+  const root = (await findFolder(tok, 'root', 'EdAssess')) || (await dpost(tok, 'files?fields=id', { name: 'EdAssess', mimeType: DFOLD })).id;
+  return (await findFolder(tok, root, c.name)) || (await dpost(tok, 'files?fields=id', { name: c.name, mimeType: DFOLD, parents: [root] })).id;
+}
+async function mkLinkFolder(tok, parent, name, role) {
+  const f = await dpost(tok, 'files?fields=id', { name, mimeType: DFOLD, parents: [parent] });
+  if (role) await dpost(tok, 'files/' + f.id + '/permissions', { type: 'anyone', role, allowFileDiscovery: false });
+  return f.id;
+}
+/* the class folders were deleted or trashed: build them again, exactly as the owner's browser used to */
+async function rebuildFolders(c, tok) {
+  const col = c.collab; if (!col.folderId && !col.studentFolderId) return 0;
+  const one = col.folderId && col.folderId === col.studentFolderId;
+  const okT = col.folderId ? await driveAlive(tok, col.folderId) : false, okS = col.studentFolderId ? await driveAlive(tok, col.studentFolderId) : false;
+  if (one ? okS : (okT && okS)) return 0;
+  const cont = col.containerId = await containerFor(tok, c, col.containerId);
+  const url = (id) => 'https://drive.google.com/drive/folders/' + id;
+  if (one) { const id = await mkLinkFolder(tok, cont, ONE_NAME, 'reader'); col.folderId = col.studentFolderId = id; col.folderUrl = col.studentFolderUrl = url(id); }
+  else {
+    if (!okS) { col.studentFolderId = await mkLinkFolder(tok, cont, S_NAME, col.studentOpen === false ? null : 'reader'); col.studentFolderUrl = url(col.studentFolderId); }
+    if (!okT) { col.folderId = await mkLinkFolder(tok, cont, T_NAME, 'writer'); col.folderUrl = url(col.folderId); }
+  }
+  col.shortcuts = {};
+  return 1;
+}
+/* a co-teacher who connected Google once gets shortcuts to both folders in their own Drive, without opening EdAssess */
+async function coShortcuts(c) {
+  const col = c.collab; let n = 0; if (!col.folderId || !col.studentFolderId) return 0;
+  col.shortcuts = col.shortcuts || {};
+  for (const u of (c.coTeachers || []).map(lc)) {
+    if (col.shortcuts[u]) continue;
+    const tok = await userTok(u); if (!tok) continue;
+    try {
+      const cont = await containerFor(tok, c, null), one = col.folderId === col.studentFolderId;
+      const q = encodeURIComponent("'" + cont + "' in parents and trashed=false and mimeType='" + DSHORT + "'");
+      const l = await dr(tok, 'files?q=' + q + '&fields=files(id,name,shortcutDetails)&pageSize=100');
+      const want = [[col.folderId, one ? ONE_NAME : T_NAME], [col.studentFolderId, one ? ONE_NAME : S_NAME]], have = new Set();
+      for (const f of (l.files || [])) { const t = f.shortcutDetails && f.shortcutDetails.targetId; if (want.some((w) => w[0] === t) && !have.has(t)) have.add(t); else if ([T_NAME, S_NAME, ONE_NAME].includes(f.name)) { try { await dr(tok, 'files/' + f.id, { method: 'DELETE' }); } catch (e) { /* leave it */ } } }
+      for (const [id, name] of want) if (!have.has(id)) await dpost(tok, 'files?fields=id', { name, mimeType: DSHORT, parents: [cont], shortcutDetails: { targetId: id } });
+      col.shortcuts[u] = true; n++;
+    } catch (e) { /* try again later */ }
+  }
+  return n;
+}
+/* queued "move this file" requests are carried out by the server, so the owner does not need to be online */
+async function runQueuedMoves(c, tok) {
+  const col = c.collab; if (col.instantOff) return 0; let n = 0;
+  for (const f of (col.files || []).filter((x) => x.moveTo && x.moveTo !== x.where).slice(0, 10)) {
+    const to = f.moveTo, dest = to === 'students' ? col.studentFolderId : col.folderId, other = to === 'students' ? col.folderId : col.studentFolderId, gi = googleInfo(f.url);
+    if (!dest || !gi) continue;
+    try {
+      let ps = []; try { ps = (await dr(tok, 'files/' + gi.id + '?fields=parents')).parents || []; } catch (e) { /* hidden */ }
+      try {
+        const rm = (ps.length ? ps.filter((x) => x !== dest) : (other ? [other] : [])).join(',');
+        if (!(ps.length === 1 && ps[0] === dest)) await dr(tok, 'files/' + gi.id + '?addParents=' + dest + (rm ? '&removeParents=' + rm : '') + '&fields=id', { method: 'PATCH', body: '{}' });
+        f.where = to; f.moveTo = null;
+      } catch (e) {
+        const cp = await dpost(tok, 'files/' + gi.id + '/copy?fields=id,name,webViewLink', { name: f.name, parents: [dest] });
+        f.moveTo = null; f.placedUrl = cp.webViewLink;
+        const cf = cleanFile({ id: cp.id, name: cp.name, url: cp.webViewLink, src: 'folder', where: to });
+        if (cf && !col.files.some((x) => x.id === cf.id)) col.files.push({ ...cf, by: f.moveBy || ownerOf(c), creator: f.creator || '', at: new Date().toISOString(), notes: [], pushedAt: null, moveTo: null });
+      }
+      n++;
+    } catch (e) { /* retry next minute */ }
+  }
+  return n;
+}
+/* linked files that were moved to the Drive trash drop off the list (never on "not found": that can just mean no access) */
+async function pruneTrashed(c, tok) {
+  const col = c.collab, cand = (col.files || []).filter((f) => f.src !== 'folder' && googleInfo(f.url) && googleInfo(f.url).kind !== 'folder');
+  if (!cand.length) return 0;
+  const start = (col.pruneAt || 0) % cand.length, batch = [];
+  for (let i = 0; i < Math.min(12, cand.length); i++) batch.push(cand[(start + i) % cand.length]);
+  col.pruneAt = (start + batch.length) % Math.max(1, cand.length);
+  const dead = new Set();
+  for (const f of batch) { try { const x = await dr(tok, 'files/' + googleInfo(f.url).id + '?fields=id,trashed'); if (x.trashed) dead.add(f.id); } catch (e) { /* keep */ } }
+  if (dead.size) col.files = col.files.filter((f) => !dead.has(f.id));
+  return dead.size;
+}
+/* scheduled material reaches students at its time: it goes live and they are notified, no browser needed */
+async function goLive(c) {
+  let n = 0;
+  for (const m of (c.materials || [])) {
+    if (m.state === 'scheduled' && m.publishAt && new Date(m.publishAt) <= new Date()) {
+      m.state = 'live'; m.at = new Date().toISOString(); n++;
+      try { await notifyClass(c.id, { title: c.name + ': new material', body: m.title, tag: 'mat-' + c.id }); } catch (e) { /* ignore */ }
+    }
+  }
+  if (n) await saveClass(c);
+  return n;
+}
+async function notifyScheduledAssignments() {
+  let n = 0; const now = Date.now();
+  for (const a of await allAsgs()) {
+    if (a.draft || !a.publishAt || a.liveNotified) continue;
+    const t = new Date(a.publishAt).getTime(); if (isNaN(t) || t > now || now - t > 36 * 3600 * 1000) continue;
+    a.liveNotified = true; await putJ(P.asg + a.id, a); n++;
+    const when = a.dueAt ? ' Due ' + new Date(a.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '.' : '';
+    for (const cid of (a.classIds || [])) { try { await notifyClass(cid, { title: 'New ' + (a.survey ? 'survey' : 'assignment') + ': ' + String(a.title || 'Assessment').slice(0, 60), body: 'Open EdAssess to get started.' + when, url: '/#/class/' + cid, tag: 'asg-' + a.id }); } catch (e) { /* ignore */ } }
+  }
+  if (n) dropAsgCache();
+  return n;
+}
 const swInflight = new Set();
 /* one pass for one class: take ownership of co-teacher files, refresh the file list, place live materials for students */
-async function driveSweep(c) {
-  if (!c.collab || !sepFolders(c) || swInflight.has(c.id)) return null;
+async function driveSweep(c, light) {
+  if (!c.collab || (!c.collab.folderId && !c.collab.studentFolderId) || swInflight.has(c.id)) return null;
   swInflight.add(c.id);
   try {
     const tok = await ownerTok(c); if (!tok) return null;
     const col = c.collab; let ch = 0;
-    ch += await adoptForeign(c, tok);
+    try { ch += await rebuildFolders(c, tok); } catch (e) { /* retry */ }
+    const sep2 = sepFolders(c);
+    if (sep2) {
+      try { ch += await adoptForeign(c, tok); } catch (e) { /* retry */ }
+      try { ch += await runQueuedMoves(c, tok); } catch (e) { /* retry */ }
+    }
     const p = { ok_teachers: false, ok_students: false };
-    try { p.teachers = await listFolder(tok, col.folderId); p.ok_teachers = true; } catch (e) { /* keep list */ }
-    try { p.students = await listFolder(tok, col.studentFolderId); p.ok_students = true; } catch (e) { /* keep list */ }
+    if (sep2) { try { p.teachers = await listFolder(tok, col.folderId); p.ok_teachers = true; } catch (e) { /* keep list */ } }
+    try { p.students = await listFolder(tok, col.studentFolderId || col.folderId); p.ok_students = true; } catch (e) { /* keep list */ }
     ch += mergeFolders(col, p, ownerOf(c), await ownerNameOf(c));
-    if (c.tform) {
+    try { ch += await pruneTrashed(c, tok); } catch (e) { /* retry */ }
+    if (c.tform && sep2) {
       try { if (await formRefreshChoices(c, tok)) ch++; } catch (e) { /* retry */ }
       try { if (await formExtras(c, tok)) ch++; } catch (e) { /* retry */ }
       try { ch += await formProcess(c, tok); } catch (e) { /* retry */ }
     }
-    for (const m of (c.materials || []).filter((x) => x.pendingPlace && matLive(x))) { if (await placeMaterial(c, m, tok)) ch++; }
-    if (ch) await saveClass(c);
+    if (sep2) for (const m of (c.materials || []).filter((x) => x.pendingPlace && matLive(x))) { try { if (await placeMaterial(c, m, tok)) ch++; } catch (e) { /* retry */ } }
+    if (!light) { try { ch += await coShortcuts(c); } catch (e) { /* retry */ } }
+    col.sweptAt = Date.now();
+    if (ch || light) await saveClass(c);
     return ch;
   } finally { swInflight.delete(c.id); }
 }
+/* classes with co-teachers, a form, queued moves or scheduled posts are looked at every minute; quiet ones every 10 minutes */
+const heavyClass = (c) => { const col = c.collab || {}; return !!(col.ext || c.tform || (c.coTeachers || []).length || (c.materials || []).some((m) => m.pendingPlace || m.state === 'scheduled') || (col.files || []).some((f) => f.moveTo && f.moveTo !== f.where)); };
 async function sweepAll() {
   const keys = await listKeys(C_PREFIX); const t0 = Date.now();
   await mapLimit(keys, 4, async (k) => {
-    if (Date.now() - t0 > 40000) return;
-    const c = await getJ(k); if (!c || !c.collab || !sepFolders(c)) return;
-    if (!(c.collab.ext || c.tform || (c.coTeachers || []).length || (c.materials || []).some((m) => m.pendingPlace))) return;
-    try { await driveSweep(c); } catch (e) { /* next minute */ }
+    if (Date.now() - t0 > 25000) return;
+    const c = await getJ(k); if (!c) return;
+    try { await goLive(c); } catch (e) { /* next minute */ }
+    const col = c.collab; if (!col || (!col.folderId && !col.studentFolderId)) return;
+    const heavy = heavyClass(c); if (!heavy && Date.now() - (col.sweptAt || 0) < 10 * 60 * 1000) return;
+    try { await driveSweep(c, !heavy); } catch (e) { /* next minute */ }
   });
+  try { await notifyScheduledAssignments(); } catch (e) { /* next minute */ }
 }
 async function classAction(body, user) {
   const a = body.action;
