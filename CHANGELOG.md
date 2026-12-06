@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.11.0 (2026-12-06)
+
+### Added
+- The teacher form accepts file uploads. Google Forms stores uploads in the form owner's Drive and adds the uploader's name to the file name. EdAssess moves each upload into Teacher collaboration, removes that suffix from the file name and keeps the name as the creator. No email is read. Google does not allow apps to create the upload question, so the primary teacher adds one "File upload" question to the form once; the Collaboration page explains how.
+
 ## 2.10.0 (2026-12-06)
 
 ### Added

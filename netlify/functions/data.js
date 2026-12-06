@@ -1097,7 +1097,7 @@ async function formBuild(c, tok, key) {
   c.tform.link = formLink(c.tform); return c.tform;
 }
 const formLink = (fm) => fm && fm.url ? fm.url + (fm.url.includes('?') ? '&' : '?') + 'usp=pp_url&entry.' + parseInt(fm.qids.key, 16) + '=' + encodeURIComponent(fm.key) : '';
-const formPub = (fm) => fm ? { on: true, link: formLink(fm), key: fm.key, img: !!(fm.imgId && fm.imgSig && !fm.imgErr), imgErr: fm.imgErr || '' } : null;
+const formPub = (fm) => fm ? { on: true, link: formLink(fm), key: fm.key, img: !!(fm.imgId && fm.imgSig && !fm.imgErr), imgErr: fm.imgErr || '', upload: !!fm.upSeen, edit: 'https://docs.google.com/forms/d/' + fm.id + '/edit' } : null;
 async function formRefreshChoices(c, tok) {
   const fm = c.tform; if (!fm || !fm.id) return false;
   const ch = formChoices(c), sig = ch.opts.join('|'); fm.map = ch.map; if (sig === fm.sig) return false;
@@ -1116,6 +1116,20 @@ async function formProcess(c, tok) {
     const ans = (id) => { const a = r.answers && r.answers[id]; return a && a.textAnswers ? (a.textAnswers.answers || []).map((x) => String(x.value || '')) : []; };
     const one = (id) => (ans(id)[0] || '').trim();
     if (one(fm.qids.key) !== fm.key) continue;                                   // wrong or missing teacher key: ignored
+    // files uploaded through the form: Google puts them in the form owner's Drive named "original - Uploader Name.ext"; move them into the teacher folder, keep the name as the creator, drop it from the file name
+    col.creators = col.creators || {};
+    for (const qa of Object.values(r.answers || {})) {
+      for (const up of ((qa.fileUploadAnswers && qa.fileUploadAnswers.answers) || []).slice(0, 10)) {
+        try {
+          const m = await dr(tok, 'files/' + up.fileId + '?fields=id,name,parents'); const nm = String(m.name || up.fileName || 'Upload');
+          const dot = nm.lastIndexOf('.'), ext = dot > 0 && nm.length - dot <= 8 ? nm.slice(dot) : '', base = ext ? nm.slice(0, dot) : nm, cut = base.lastIndexOf(' - ');
+          const who = (cut > 0 ? base.slice(cut + 3) : '').trim().slice(0, 60) || one(fm.qids.name).slice(0, 60), clean = ((cut > 0 ? base.slice(0, cut) : base).trim() || 'Upload') + ext;
+          const rm = (m.parents || []).filter((p) => p !== col.folderId).join(',');
+          await dr(tok, 'files/' + m.id + '?addParents=' + col.folderId + (rm ? '&removeParents=' + rm : '') + '&fields=id', { method: 'PATCH', body: JSON.stringify({ name: clean }) });
+          if (who) col.creators[m.id] = who; fm.upSeen = 1; n++;
+        } catch (e) { /* the file stays in the form's upload folder */ }
+      }
+    }
     const picked = ans(fm.qids.files).map((l) => (fm.map || {})[l]).filter(Boolean).map((id) => (col.files || []).find((f) => f.id === id)).filter(Boolean);
     if (/^Move/i.test(one(fm.qids.act))) {
       for (const f of picked) { try { const u = await placeForStudents(c, tok, f.url); if (u) { f.where = 'students'; f.moveTo = null; if (u !== f.url) f.placedUrl = u; } } catch (e) { /* skip */ } }
