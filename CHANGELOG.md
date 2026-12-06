@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.7.1 (2026-12-05)
+
+### Fixed
+- Documents with several tabs could be copied before the co-teacher finished building them, and the unfinished copy replaced the original. The server now waits until a co-teacher's file has not changed for two minutes before copying it.
+
 ## 2.7.0 (2026-12-05)
 
 ### Added

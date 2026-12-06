@@ -16021,7 +16021,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.7.0',date:'December 5, 2026',items:[
+const REL={v:'2.7.1',date:'December 5, 2026',items:[
+'Documents a co-teacher is still building (extra tabs, pasted content) are now copied to the folder only after they have been still for two minutes, so nothing is lost.',
 'Rubric criteria can now use custom buttons. Several buttons can share the same point value, for example one button for 1 point and a few different ones for 0.',
 'Everything behind collaboration now runs on the server, so it happens with every app closed: file ownership swaps, queued file moves, rebuilding deleted class folders, co-teacher shortcuts, cleaning up trashed files, and posting scheduled materials and assignments with their notifications.']};
 const K='ea-wn-seen';
@@ -16049,7 +16050,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.7.0';let shown=false;
+const BUILD='2.7.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

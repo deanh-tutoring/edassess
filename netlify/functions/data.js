@@ -1005,10 +1005,12 @@ async function dCloneInto(tok, f, dest, depth) {
 async function adoptForeign(c, tok) {
   const col = c.collab || {}; if (!sepFolders(c) || !col.folderId) return 0;
   col.adoptMap = col.adoptMap || {}; let n = 0;
-  const l = await dr(tok, 'files?q=' + dfq(col.folderId) + '&pageSize=100&fields=files(id,name,mimeType,ownedByMe,owners(displayName))');
+  const l = await dr(tok, 'files?q=' + dfq(col.folderId) + '&pageSize=100&fields=files(id,name,mimeType,ownedByMe,modifiedTime,owners(displayName))');
   col.creators = col.creators || {};
   for (const f of (l.files || [])) {
     if (f.ownedByMe !== false) continue;
+    // let the co-teacher finish: a doc being built (extra tabs, pasted content) is copied only after it has been still for a while, so nothing is lost when the original is removed
+    if (f.mimeType !== DFOLD && f.modifiedTime && Date.now() - Date.parse(f.modifiedTime) < 120000) continue;
     try {
       if (!col.adoptMap[f.id]) { const cp = await dCloneInto(tok, f, col.folderId, 0); col.adoptMap[f.id] = cp.id; const dn = f.owners && f.owners[0] && String(f.owners[0].displayName || '').trim().slice(0, 60); if (dn) col.creators[cp.id] = dn; }
       try { await dr(tok, 'files/' + f.id, { method: 'DELETE' }); } catch (e) { await dr(tok, 'files/' + f.id + '?removeParents=' + col.folderId + '&fields=id', { method: 'PATCH', body: '{}' }); }
