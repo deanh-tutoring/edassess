@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.9.0 (2026-12-06)
+
+### Added
+- "Borrow from another test" in the rubric editor lists every question in your other tests that has a rubric. Choosing one copies its criteria (including custom buttons), grader notes, exemplar and comment bank into the current question as an independent copy, so editing it never changes the original.
+
 ## 2.8.2 (2026-12-05)
 
 ### Fixed

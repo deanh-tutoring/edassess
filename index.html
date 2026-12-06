@@ -14060,6 +14060,18 @@ function tplSelect(ref){
    Object.keys(TPL).map(g=>`<optgroup label="${g}">`+Object.keys(TPL[g]).map(n=>`<option value="${g}|${n}">${n}</option>`).join('')+'</optgroup>').join('')+
    (ln.length?`<optgroup label="My library">`+ln.map(n=>`<option value="lib|${E(n)}">${E(n)}</option>`).join('')+'</optgroup>':'')+'</select>';
 }
+function borrowSelect(ref){
+  const cur=(typeof APP!=='undefined'&&APP.currentTest)||null,groups=[];
+  (APP.tests||[]).forEach(t=>{const o=[];flatQuestions(t).forEach((it,i)=>{if(it.q&&it.q.rubric&&it.q.rubric.length)o.push(`<option value="${E(t.id)}|${E(it.key)}">Q${i+1}: ${E(String(stripHtml(it.q.stem||'')).slice(0,48)||'Untitled')} (${it.q.rubric.length} criteri${it.q.rubric.length===1?'on':'a'})</option>`);});
+    if(o.length)groups.push(`<optgroup label="${E(t.title||'Untitled test')}">${o.join('')}</optgroup>`);});
+  if(!groups.length)return '';
+  return `<select class="form-control rub-sel" title="Copy a rubric from a question in another test" onchange="rubBorrow('${ref}',this.value);this.selectedIndex=0"><option value="">Borrow from another test</option>${groups.join('')}</select>`;
+}
+window.rubBorrow=function(ref,v){if(!v)return;const [tid,key]=v.split('|'),t=(APP.tests||[]).find(x=>x.id===tid),it=t&&flatQuestions(t).find(f=>f.key===key);if(!it||!it.q.rubric)return;
+  const h=H(ref);h.rubric=h.rubric||[];const src=JSON.parse(JSON.stringify(it.q.rubric));
+  src.forEach(r=>{if(Array.isArray(r.opts))r.opts.forEach(o=>{o.id=nid();});h.rubric.push(r);});
+  ['rubricGuide','rubricModel','rubricBank'].forEach(k=>{if(it.q[k]&&!h[k])h[k]=it.q[k];});if(it.q.rubricHalf)h.rubricHalf=true;
+  save();fxRubDraw(ref);toast('Rubric copied from "'+(t.title||'another test')+'". Use "Match question points" if the totals differ.','success');};
 window.rubTpl=function(ref,v){if(!v)return;const [g,n]=v.split('|');const h=H(ref);h.rubric=h.rubric||[];
   const src=g==='lib'?(lib()[n]||{}).items:(TPL[g]&&TPL[g][n]||{}).items;if(!src)return;
   JSON.parse(JSON.stringify(src)).forEach(c=>h.rubric.push(c));
@@ -14105,7 +14117,7 @@ window.fxRubEditor=fxRubEditor=function(ref){
     <div class="rub-tot"><b>${tot}</b> point${tot===1?'':'s'}${bonus?` <i>plus ${bonus} bonus</i>`:''}</div>
     ${mism?`<button type="button" class="btn btn-ghost btn-sm" onclick="fxRubSync('${ref}')">Match question points (${tot})</button>`:''}
     <label class="checkbox-wrap" style="margin-left:auto"><input type="checkbox" ${half?'checked':''} onchange="fxRubHalf('${ref}',this.checked)"><span>Allow half points</span></label>
-    ${tplSelect(ref)}</div>
+    ${tplSelect(ref)}${borrowSelect(ref)}</div>
    <details class="rub-tools" ${(h.rubricGuide||h.rubricModel||h.rubricBank)?'open':''}><summary>Grader notes, exemplar and comment bank</summary>
     <label class="rub-l">Scoring guide for graders. Students never see this.</label>
     <textarea class="form-control" rows="3" placeholder="How to apply this rubric, common errors, edge cases" oninput="rubField('${ref}','rubricGuide',this.value)">${E(h.rubricGuide||'')}</textarea>
@@ -16030,7 +16042,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.8.2',date:'December 5, 2026',items:[
+const REL={v:'2.9.0',date:'December 6, 2026',items:[
+'Borrow a rubric from a question in another test. Find it under "Borrow from another test" next to the template menu.',
 'Fixed classwork saying "Waiting for your teacher to release results" after a teacher had already graded and released a student\'s results.',
 'Students can now see the passage (stimulus) for each question on their results, and it is included in the printed results report.',
 'Released peer reviews now show each rubric criterion with the exact button the reviewer chose, not just a total.',
@@ -16062,7 +16075,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.8.2';let shown=false;
+const BUILD='2.9.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
