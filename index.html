@@ -12820,20 +12820,20 @@ function stuRow(a){
   let btn='';
   if(st==='todo')btn=`<a class="stu-btn" href="?exam=${E(a.id)}">Start</a>`;
   else if(st==='progress')btn=`<a class="stu-btn" href="?exam=${E(a.id)}">Resume</a>`;
-  else if(st==='done')btn=a.releaseScores?`<a class="stu-btn ghost" href="?results=${E(sub.id)}">View results</a>`:'<span class="stu-muted">Awaiting results</span>';
+  else if(st==='done')btn=(a.releaseScores||(sub&&sub.graded))?`<a class="stu-btn ghost" href="?results=${E(sub.id)}">View results</a>`:'<span class="stu-muted">Awaiting results</span>';
   else if(st==='scheduled')btn=`<span class="stu-muted">Opens ${E(new Date(a.opensAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`;
   return `<div class="stu-row"><div class="stu-row-main"><div class="stu-row-title">${E(a.title)}</div><div class="stu-row-meta">${meta}</div></div>
-   <div class="stu-row-side">${due}<span class="stu-pill ${st}">${label}${st==='done'&&a.releaseScores&&pct!=null?' · '+pct+'%':''}</span>${btn}</div></div>`;
+   <div class="stu-row-side">${due}<span class="stu-pill ${st}">${label}${st==='done'&&(a.releaseScores||(sub&&sub.graded))&&pct!=null?' · '+pct+'%':''}</span>${btn}</div></div>`;
 }
 function stuHome(){
   const d=STU.data,first=d.student.name.split(' ')[0];
   const as=d.assignments;
   const todo=as.filter(a=>['todo','progress'].includes(stuState(a,stuSubFor(a.id)))).sort((x,y)=>(new Date(x.dueAt||x.closesAt||'2999')-new Date(y.dueAt||y.closesAt||'2999')));
   const done=as.filter(a=>stuState(a,stuSubFor(a.id))==='done');
-  const pcts=done.map(a=>a.releaseScores?stuPct(a,stuSubFor(a.id)):null).filter(x=>x!=null);
+  const pcts=done.map(a=>(a.releaseScores||(stuSubFor(a.id)||{}).graded)?stuPct(a,stuSubFor(a.id)):null).filter(x=>x!=null);
   const avg=pcts.length?Math.round(pcts.reduce((x,y)=>x+y,0)/pcts.length):null;
   const seen=stuSeen();
-  const recent=done.filter(a=>a.releaseScores).sort((x,y)=>new Date(stuSubFor(y.id).submittedAt||0)-new Date(stuSubFor(x.id).submittedAt||0)).slice(0,3);
+  const recent=done.filter(a=>a.releaseScores||(stuSubFor(a.id)||{}).graded).sort((x,y)=>new Date(stuSubFor(y.id).submittedAt||0)-new Date(stuSubFor(x.id).submittedAt||0)).slice(0,3);
   const anns=(d.classes||[]).flatMap(c=>(c.announcements||[]).map(x=>({...x,cls:c.name}))).sort((x,y)=>new Date(y.at)-new Date(x.at)).slice(0,5);
   const hr=new Date().getHours();const hello=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
   return `<div class="stu-hero"><div class="stu-eyebrow">${E(new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}))}</div><h1>${hello}, <u>${E(first)}</u>.</h1></div>
@@ -12874,7 +12874,7 @@ function stuAssignments(){
 function stuGrades(){
   const d=STU.data;stuMarkSeenLater();
   const rows=d.assignments.map(a=>({a,s:stuSubFor(a.id)})).filter(x=>x.s&&x.s.status==='submitted').sort((x,y)=>new Date(y.s.submittedAt||0)-new Date(x.s.submittedAt||0));
-  const rel=rows.filter(x=>x.a.releaseScores&&stuPct(x.a,x.s)!=null);
+  const rel=rows.filter(x=>(x.a.releaseScores||x.s.graded)&&stuPct(x.a,x.s)!=null);
   const avg=rel.length?Math.round(rel.reduce((t,x)=>t+stuPct(x.a,x.s),0)/rel.length):null;
   const byClass=(d.classes||[]).map(c=>{const r=rel.filter(x=>(x.a.classIds||[]).includes(c.id));return {c,n:r.length,avg:r.length?Math.round(r.reduce((t,x)=>t+stuPct(x.a,x.s),0)/r.length):null};});
   const pts=rel.slice().reverse().map(x=>stuPct(x.a,x.s));
@@ -12887,7 +12887,7 @@ function stuGrades(){
    ${byClass.map(b=>`<div class="stu-stat"><span>${b.avg==null?'—':b.avg+'%'}</span>${E(b.c.name)}</div>`).join('')}</div>
   ${spark?`<div class="stu-card"><div class="stu-card-h"><h2>Trend</h2><span class="stu-muted">oldest → newest</span></div>${spark}</div>`:''}
   <div class="stu-card"><div class="stu-card-h"><h2>All grades</h2></div>
-  ${rows.length?`<table class="stu-table"><thead><tr><th>Assignment</th><th>Class</th><th>Submitted</th><th>Score</th><th></th></tr></thead><tbody>${rows.map(({a,s})=>{const p=stuPct(a,s),rel=a.releaseScores;return `<tr><td><b>${E(a.title)}</b>${rel&&!seen.includes(s.id)?' <i class="stu-new">New</i>':''}${s.gradedBy?`<div class="stu-row-meta">graded by ${E(tN(s.gradedBy))}</div>`:''}</td><td>${E(stuClassName(a)||'—')}</td><td>${E(s.submittedAt?new Date(s.submittedAt).toLocaleDateString([],{month:'short',day:'numeric'}):'')}</td><td>${rel&&p!=null?`<b>${s.score}/${a.maxPoints}</b> <span class="stu-muted">${p}%</span>`:'<span class="stu-muted">Awaiting release</span>'}</td><td>${rel?`<a class="stu-btn ghost" href="?results=${E(s.id)}">Review</a>`:''}</td></tr>`;}).join('')}</tbody></table>`:'<div class="stu-empty">No submitted work yet.</div>'}</div>`;
+  ${rows.length?`<table class="stu-table"><thead><tr><th>Assignment</th><th>Class</th><th>Submitted</th><th>Score</th><th></th></tr></thead><tbody>${rows.map(({a,s})=>{const p=stuPct(a,s),rel=a.releaseScores||s.graded;return `<tr><td><b>${E(a.title)}</b>${rel&&!seen.includes(s.id)?' <i class="stu-new">New</i>':''}${s.gradedBy?`<div class="stu-row-meta">graded by ${E(tN(s.gradedBy))}</div>`:''}</td><td>${E(stuClassName(a)||'—')}</td><td>${E(s.submittedAt?new Date(s.submittedAt).toLocaleDateString([],{month:'short',day:'numeric'}):'')}</td><td>${rel&&p!=null?`<b>${s.score}/${a.maxPoints}</b> <span class="stu-muted">${p}%</span>`:'<span class="stu-muted">Awaiting release</span>'}</td><td>${rel?`<a class="stu-btn ghost" href="?results=${E(s.id)}">Review</a>`:''}</td></tr>`;}).join('')}</tbody></table>`:'<div class="stu-empty">No submitted work yet.</div>'}</div>`;
 }
 let _seenT=null;function stuMarkSeenLater(){clearTimeout(_seenT);_seenT=setTimeout(stuMarkSeen,2500);}
 function stuPaint(){
@@ -14347,11 +14347,11 @@ function asgRow(a,c,isT){
     const sub=stuSubFor(a.id),s=stuState(a,sub),pct=stuPct(a,sub);
     const late=a.dueAt&&s!=='done'&&new Date(a.dueAt)<new Date();
     const lab={todo:'Assigned',progress:'In progress',done:'Turned in',closed:'Missing',scheduled:'Not open yet'}[s];
-    right=`<span class="cw-pill ${s}${late?' late':''}">${E(s==='closed'?'Missing':late?'Past due':lab)}${s==='done'&&a.releaseScores&&pct!=null?' · '+pct+'%':''}</span><span class="cw-m">${a.dueAt&&s!=='done'?E(stuWhen(a.dueAt)):'Posted '+E(posted(a.createdAt))}</span>`;
+    right=`<span class="cw-pill ${s}${late?' late':''}">${E(s==='closed'?'Missing':late?'Past due':lab)}${s==='done'&&(a.releaseScores||(sub&&sub.graded))&&pct!=null?' · '+pct+'%':''}</span><span class="cw-m">${a.dueAt&&s!=='done'?E(stuWhen(a.dueAt)):'Posted '+E(posted(a.createdAt))}</span>`;
     let btn='';
     if(s==='todo')btn=`<a class="btn btn-primary btn-sm" href="?exam=${E(a.id)}">Start</a>`;
     else if(s==='progress')btn=`<a class="btn btn-primary btn-sm" href="?exam=${E(a.id)}">Resume</a>`;
-    else if(s==='done')btn=a.releaseScores?`<a class="btn btn-secondary btn-sm" href="?results=${E(sub.id)}">View results</a>`:'<span class="cw-meta">Waiting for your teacher to release results.</span>';
+    else if(s==='done')btn=(a.releaseScores||(sub&&sub.graded))?`<a class="btn btn-secondary btn-sm" href="?results=${E(sub.id)}">View results</a>`:'<span class="cw-meta">Waiting for your teacher to release results.</span>';
     else if(s==='scheduled')btn=`<span class="cw-meta">Opens ${E(new Date(a.opensAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`;
     fold=`<div class="cw-meta">${[a.questions?a.questions+' questions':'',a.timed&&a.maxMinutes?a.maxMinutes+' minutes':'',a.dueAt?'Due '+stuWhen(a.dueAt):'No due date'].filter(Boolean).map(E).join(' · ')}</div><div class="cw-acts">${btn}</div>`;
   }
@@ -16030,7 +16030,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.8.1',date:'December 5, 2026',items:[
+const REL={v:'2.8.2',date:'December 5, 2026',items:[
+'Fixed classwork saying "Waiting for your teacher to release results" after a teacher had already graded and released a student\'s results.',
 'Students can now see the passage (stimulus) for each question on their results, and it is included in the printed results report.',
 'Released peer reviews now show each rubric criterion with the exact button the reviewer chose, not just a total.',
 'Documents a co-teacher is still building (extra tabs, pasted content) are now copied to the folder only after they have been still for two minutes, so nothing is lost.',
@@ -16061,7 +16062,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.8.1';let shown=false;
+const BUILD='2.8.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

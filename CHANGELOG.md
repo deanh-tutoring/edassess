@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.8.2 (2026-12-05)
+
+### Fixed
+- Classwork, the student home page and the grades table showed "Waiting for your teacher to release results" even after the teacher had graded and released that student's results. A graded submission now counts as released everywhere, matching the results page.
+
 ## 2.8.1 (2026-12-05)
 
 ### Added
