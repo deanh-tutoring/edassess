@@ -2456,6 +2456,7 @@ body.fx-ui-dark #tr-root .tr-bar{background:#24473a}body.fx-ui-dark #tr-root .tr
 <div id="modal-container"></div>
 
 <script>
+window.QP=q=>{const n=parseFloat(q&&q.points);return Number.isFinite(n)&&n>=0?n:1;};window.QPT=q=>q&&q.bonus?0:QP(q);window.QPv=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?n:1;};
 /* ══════════════════════════════════════════════════════════
    STATE
 ══════════════════════════════════════════════════════════ */
@@ -4035,8 +4036,9 @@ function renderStandardQEditor(i,q){
     </div>
     <div class="flex gap-2 items-center">
       <label class="sv-hide" style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)">Points:</label>
-      <input type="number" min="0" step="0.5" class="form-control sv-hide" style="width:70px" value="${q.points||1}" oninput="APP.currentTest.questions[${i}].points=parseFloat(this.value)||1;save()">
+      <input type="number" min="0" step="0.5" class="form-control sv-hide" style="width:70px" value="${QP(q)}" oninput="APP.currentTest.questions[${i}].points=QPv(this.value);save()">
       <button class="btn btn-ghost btn-sm btn-icon" onclick="openLatexInserter(${i},'stem')" title="Insert Math">∑</button>
+      <label class="checkbox-wrap sv-hide" title="Bonus questions add to a student's score but not to the total points"><input type="checkbox" ${q.bonus?'checked':''} onchange="APP.currentTest.questions[${i}].bonus=this.checked||undefined;save()"><span>Bonus</span></label>
     </div>
   </div>
   <div class="form-group">
@@ -4471,7 +4473,8 @@ function renderSubQEditor(pi,si,sq){
     </div>
     <div class="flex gap-2 items-center">
       <label style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)">Pts:</label>
-      <input type="number" min="0" step="0.5" class="form-control" style="width:65px" value="${sq.points||1}" oninput="APP.currentTest.questions[${pi}].subQuestions[${si}].points=parseFloat(this.value)||1;save()">
+      <input type="number" min="0" step="0.5" class="form-control" style="width:65px" value="${QP(sq)}" oninput="APP.currentTest.questions[${pi}].subQuestions[${si}].points=QPv(this.value);save()">
+      <label class="checkbox-wrap" title="Bonus questions add to a student's score but not to the total points"><input type="checkbox" ${sq.bonus?'checked':''} onchange="APP.currentTest.questions[${pi}].subQuestions[${si}].bonus=this.checked||undefined;save()"><span>Bonus</span></label>
       <button class="btn btn-ghost btn-sm btn-icon" onclick="openLatexInserter(${pi},'subq-${si}')" title="Math">∑</button>
       <button class="btn btn-danger btn-sm btn-icon" onclick="removeSubQ(${pi},${si})">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -6146,8 +6149,8 @@ function openGradingStudent(sid){
         ansHtml+=`
         <div class="flex items-center gap-2 mt-2" style="padding-top:8px;border-top:1px solid var(--border)">
           <label style="font-size:10px;font-weight:600;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase">Override score:</label>
-          <input type="number" min="0" max="${q.points||1}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.mcOverrides&&s.mcOverrides[qKey]!==undefined)?s.mcOverrides[qKey]:''}" placeholder="auto" oninput="setMCOverride('${sid}','${qKey}',this.value,${q.points||1},${q.rubricHalf?1:0})">
-          <span style="font-size:11px;color:var(--ink-soft)">/ ${q.points||1} pts (leave blank for auto)</span>
+          <input type="number" min="0" max="${QP(q)}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.mcOverrides&&s.mcOverrides[qKey]!==undefined)?s.mcOverrides[qKey]:''}" placeholder="auto" oninput="setMCOverride('${sid}','${qKey}',this.value,${QP(q)},${q.rubricHalf?1:0})">
+          <span style="font-size:11px;color:var(--ink-soft)">/ ${QP(q)} pts (leave blank for auto)</span>
         </div>`;
       } else if(window.QT&&QT[q.type]&&QT[q.type].grade){
         ansHtml=qtGradeHtml(q,ans,s,qKey,sid);
@@ -6158,8 +6161,8 @@ function openGradingStudent(sid){
         <div style="margin-top:8px;font-size:12px;color:var(--ink-soft)"><strong style="color:var(--sage)">Accepted answers:</strong> ${(q.correctAnswers||[]).filter(Boolean).join(' · ')||'<em>None set</em>'}</div>
         <div class="flex items-center gap-2 mt-2" style="padding-top:8px;border-top:1px solid var(--border)">
           <label style="font-size:10px;font-weight:600;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase">Override score:</label>
-          <input type="number" min="0" max="${q.points||1}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.mcOverrides&&s.mcOverrides[qKey]!==undefined)?s.mcOverrides[qKey]:''}" placeholder="auto" oninput="setMCOverride('${sid}','${qKey}',this.value,${q.points||1},${q.rubricHalf?1:0})">
-          <span style="font-size:11px;color:var(--ink-soft)">/ ${q.points||1} pts (leave blank for auto)</span>
+          <input type="number" min="0" max="${QP(q)}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.mcOverrides&&s.mcOverrides[qKey]!==undefined)?s.mcOverrides[qKey]:''}" placeholder="auto" oninput="setMCOverride('${sid}','${qKey}',this.value,${QP(q)},${q.rubricHalf?1:0})">
+          <span style="font-size:11px;color:var(--ink-soft)">/ ${QP(q)} pts (leave blank for auto)</span>
         </div>`;
       } else {
         ansHtml=`<div class="grade-q-answer">${ans||'<em style="color:var(--ink-soft)">No response</em>'}</div>`;
@@ -6167,19 +6170,19 @@ function openGradingStudent(sid){
         ansHtml+=`
         <div class="flex items-center gap-2 mt-2">
           <label style="font-size:10px;font-weight:600;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase">Override score:</label>
-          <input type="number" min="0" max="${q.points||1}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.manualScores&&s.manualScores[qKey])||''}" oninput="setManualScore('${sid}','${qKey}',this.value,${q.points||1},${q.rubricHalf?1:0})" placeholder="pts">
-          <span style="font-size:11px;color:var(--ink-soft)">/ ${q.points||1} pts max</span>
+          <input type="number" min="0" max="${QP(q)}" step="${q.rubricHalf?0.5:1}" class="form-control" style="width:70px" value="${(s.manualScores&&s.manualScores[qKey])||''}" oninput="setManualScore('${sid}','${qKey}',this.value,${QP(q)},${q.rubricHalf?1:0})" placeholder="pts">
+          <span style="font-size:11px;color:var(--ink-soft)">/ ${QP(q)} pts max</span>
         </div>`;
       }
       let scoreIndicator='';
       if(qtAuto(q)){
         const overridden=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;
-        const pts=overridden?s.mcOverrides[qKey]:(isCorrect?(q.points||1):0);
-        scoreIndicator=`<span class="badge ${isCorrect?'badge-sage':'badge-rust'}">${overridden?'Override: ':''}${pts}/${q.points||1}pts</span>`;
+        const pts=overridden?s.mcOverrides[qKey]:(isCorrect?(QP(q)):0);
+        scoreIndicator=`<span class="badge ${isCorrect?'badge-sage':'badge-rust'}">${overridden?'Override: ':''}${pts}/${QP(q)}pts</span>`;
       } else {
         const rubricTotal=(s.rubricScores&&s.rubricScores[qKey])?Object.values(s.rubricScores[qKey]).reduce((a,v)=>a+v,0):0;
         const manual=(s.manualScores&&s.manualScores[qKey])||0;
-        scoreIndicator=`<span class="text-xs text-muted" id="gqs-${qKey}">${rubricTotal||manual}/${q.points||1}</span>`;
+        scoreIndicator=`<span class="text-xs text-muted" id="gqs-${qKey}">${rubricTotal||manual}/${QP(q)}</span>`;
       }
       return`<div class="grade-q-row">
         <div class="flex items-center justify-between mb-2">
@@ -6395,7 +6398,7 @@ function renderQuestionBreakdown(t,subs){
         pointsEarned+=(rubricTotal||manual);
       }
     });
-    const pct=objective?(n>0?Math.round(correct/n*100):0):(n>0?Math.round(pointsEarned/((q.points||1)*n)*100):0);
+    const pct=objective?(n>0?Math.round(correct/n*100):0):(n>0?Math.round(pointsEarned/((QP(q)||1)*n)*100):0);
     return{i,q,objective,correct,pointsEarned,pct,n,typeLabel:q.type==='mc'?'Multiple Choice':q.type==='ms'?'Select All':q.type==='short'?'Short Answer':'Essay'};
   });
   // Surface the toughest / most-missed questions first, for quick review.
@@ -6404,7 +6407,7 @@ function renderQuestionBreakdown(t,subs){
     ${rows.map(r=>{
       const preview=stripHtml(r.q.stem)||'(No question text)';
       const barColor=scoreColor(r.pct/100);
-      const fraction=r.objective?`${r.correct}/${r.n} correct`:`avg ${r.pointsEarned&&r.n?Math.round((r.pointsEarned/r.n)*10)/10:0}/${r.q.points||1} pts`;
+      const fraction=r.objective?`${r.correct}/${r.n} correct`:`avg ${r.pointsEarned&&r.n?Math.round((r.pointsEarned/r.n)*10)/10:0}/${QP(r.q)} pts`;
       return`<div style="border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;background:var(--cream)">
         <div class="flex items-center gap-3" style="margin-bottom:6px">
           <span style="font-size:10px;font-weight:700;color:var(--ink-soft);flex-shrink:0">Q${r.i+1}</span>
@@ -8716,8 +8719,8 @@ function calcTotalPoints(t,s){
   if(typeof sxUsesEngine==='function'&&sxUsesEngine(t)){const m=sxMaxFor(t,s||null);if(m!==null)return m;}
   let pts=0;
   t.questions.forEach(q=>{
-    if(q.type==='passage'){(q.subQuestions||[]).forEach(sq=>{pts+=sq.points||1;});}
-    else{pts+=q.points||1;}
+    if(q.type==='passage'){(q.subQuestions||[]).forEach(sq=>{pts+=QPT(sq);});}
+    else{pts+=QPT(q);}
   });
   return pts;
 }
@@ -8966,8 +8969,8 @@ function loadStudentResults(sid){
         </div>`;
       }).join('');
     } else if(window.QT&&QT[q.type]&&QT[q.type].grade){
-      const ov=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;const got=ov?s.mcOverrides[qKey]:qtAward(q,ans);const full=got>=(q.points||1)-1e-9;
-      correct=full;statusColor=full?'var(--sage)':got>0?'var(--ochre,#b7791f)':'var(--rust)';statusLabel=full?'Correct':got>0?'Partial: '+got+'/'+(q.points||1):'Incorrect';
+      const ov=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;const got=ov?s.mcOverrides[qKey]:qtAward(q,ans);const full=QP(q)>0?got>=QP(q)-1e-9:(QT[q.type].grade(q,ans)>=1-1e-9);
+      correct=full;statusColor=full?'var(--sage)':got>0?'var(--ochre,#b7791f)':'var(--rust)';statusLabel=full?'Correct':got>0?'Partial: '+got+'/'+(QP(q)):'Incorrect';
       ansHtml=`<div class="grade-q-answer">${QT[q.type].show(q,ans)}</div>`;
     } else if(q.type==='short'){
       const overridden=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;
@@ -8982,7 +8985,7 @@ function loadStudentResults(sid){
       const rubricTotal=(s.rubricScores&&s.rubricScores[qKey])?Object.values(s.rubricScores[qKey]).reduce((a,v)=>a+v,0):0;
       const manual=(s.manualScores&&s.manualScores[qKey])||0;
       const pts=rubricTotal||manual;
-      statusLabel=`${pts}/${q.points||1} pts`;
+      statusLabel=`${pts}/${QP(q)} pts`;
       ansHtml=`<div style="background:var(--paper-aged);border:1px solid var(--border);border-radius:var(--r);padding:12px;font-family:var(--f-body);font-size:16px;line-height:1.7;margin-bottom:8px">${ans||'<em style="color:var(--ink-soft)">No response</em>'}</div>`;
       if(q.rubric&&q.rubric.length&&s.rubricScores&&s.rubricScores[qKey]){ansHtml+=rubStudentHtml(q,s,qKey);}
     }
@@ -9457,7 +9460,7 @@ function sxSectionScore(t,sub,sectionId){
   const items=sxItemsFor(t,sectionId);
   const r={points:0,max:0,autoPoints:0,autoMax:0,autoCorrect:0,autoCount:0,count:items.length,answered:0,pending:0};
   items.forEach(it=>{
-    const q=it.q,pts=q.points||1;
+    const q=it.q,pts=QP(q);
     const award=sxQuestionAward(q,it.key,sub);
     r.points+=award;r.max+=pts;
     if(sub.answers&&sub.answers[it.key]!==undefined) r.answered++;
@@ -9559,8 +9562,8 @@ function sxMaxFor(t,sub){
   // no submission: maximum for the full default path
   const G=sxGrading(t);
   if(G.method==='weighted'&&sxOn(t)) return sxNum(G.totalPoints,100);
-  if(!sxOn(t)) return flatQuestions(t).reduce((x,i)=>x+(i.q.points||1),0);
-  return sxSections(t).filter(s=>!sxIsBranch(s)&&s.scored!==false).reduce((x,s)=>x+sxItems(t,s.id).reduce((y,i)=>y+(i.q.points||1),0),0);
+  if(!sxOn(t)) return flatQuestions(t).reduce((x,i)=>x+(QPT(i.q)),0);
+  return sxSections(t).filter(s=>!sxIsBranch(s)&&s.scored!==false).reduce((x,s)=>x+sxItems(t,s.id).reduce((y,i)=>y+(QPT(i.q)),0),0);
 }
 function sxProgress(t,sub){
   if(!sxOn(t)){const f=flatQuestions(t);return {answered:sub.answers?Object.keys(sub.answers).length:0,total:f.length};}
@@ -9572,7 +9575,7 @@ function sxProgress(t,sub){
 /* ── authoring: validation + path simulation ────────────────────── */
 function sxAutoStats(t,sectionId){
   let autoMax=0,autoCount=0;
-  sxItems(t,sectionId).forEach(it=>{const q=it.q;if(qtAuto(q)){autoMax+=q.points||1;autoCount++;}});
+  sxItems(t,sectionId).forEach(it=>{const q=it.q;if(qtAuto(q)){autoMax+=QPT(q);autoCount++;}});
   return {autoMax,autoCount};
 }
 // pct: {[sectionId]: 0-100}. Returns the path a student with those results would take.
@@ -10495,11 +10498,11 @@ function sxTabAdaptive(){
 }
 
 /* ── tab: grading ──────────────────────────────────────────────── */
-function sxSectionMax(t,id){return sxItems(t,id).reduce((x,i)=>x+(i.q.points||1),0);}
+function sxSectionMax(t,id){return sxItems(t,id).reduce((x,i)=>x+(QPT(i.q)),0);}
 function sxWhatIfRows(t){
   const pcts=sxMgr.wi||{};
   const secs=sxOn(t)?t.sections:[{id:SX_ALL,title:t.title,scored:true,weight:1,creditFloor:0,creditCap:100,minPercent:null}];
-  return secs.map(s=>{const id=s.id;const max=id===SX_ALL?flatQuestions(t).reduce((x,i)=>x+(i.q.points||1),0):sxSectionMax(t,id);const p=pcts[id]===undefined?80:pcts[id];
+  return secs.map(s=>{const id=s.id;const max=id===SX_ALL?flatQuestions(t).reduce((x,i)=>x+(QPT(i.q)),0):sxSectionMax(t,id);const p=pcts[id]===undefined?80:pcts[id];
     return {id,title:s.title,scored:s.scored!==false,weight:Math.max(0,sxNum(s.weight,1)),floor:sxNum(s.creditFloor,0),cap:sxNum(s.creditCap,100),minPercent:(s.minPercent===null||s.minPercent===undefined||s.minPercent==='')?null:sxNum(s.minPercent,0),points:Math.round(p/100*max*10)/10,max,percent:p,_p:p};});
 }
 function sxWhatIfHtml(){
@@ -11851,7 +11854,7 @@ function fxRubDraw(ref){const el=fxRubBox(ref);if(el)el.innerHTML=fxRubEditor(re
 const fxRubOpen={};
 function fxRubEditor(ref){
   const h=fxRubHolder(ref),R=h.rubric||[],half=!!h.rubricHalf;
-  const tot=R.reduce((n,r)=>n+(+r.maxPoints||0),0),mism=R.length&&tot!==(+h.points||1);
+  const tot=R.reduce((n,r)=>n+(+r.maxPoints||0),0),mism=R.length&&tot!==(+QP(h));
   const bar=`<div class="fxr-bar"><span class="fxr-tot">${tot} pt${tot===1?'':'s'} total</span>${mism?`<button class="btn btn-ghost btn-sm" onclick="fxRubSync('${ref}')">Set question to ${tot} pts</button>`:''}
     <label class="checkbox-wrap" style="margin-left:auto"><input type="checkbox" ${half?'checked':''} onchange="fxRubHalf('${ref}',this.checked)"><span style="font-size:13px">Allow half points</span></label>
     <select class="form-control" style="width:auto;font-size:13px" onchange="fxRubTpl('${ref}',this.value);this.value=''"><option value="">Add from template…</option>${Object.keys(FXR_TPL).map(k=>`<option>${k}</option>`).join('')}</select></div>`;
@@ -13396,8 +13399,8 @@ function qtDecorateGrid(){const g=document.querySelector('#page-builder .q-type-
   if(sv){g.querySelectorAll('.q-type-btn:not(.qt-btn)').forEach(b=>{const t=(b.getAttribute('onclick')||'');if(/passage|upload/.test(t)||b.classList.contains('fx-up-type'))b.style.display='none';});}}
 {const o=window.renderBuilder;window.renderBuilder=function(){const r=o.apply(this,arguments);try{qtDecorateGrid();}catch(e){}return r;};}
 /* ───────────── scoring ───────────── */
-window.qtAward=function(q,ans){if(QT[q.type]&&QT[q.type].grade){const f=QT[q.type].grade(q,ans);return Math.round(f*(q.points||1)*100)/100;}return isAnswerCorrect(q,ans)?(q.points||1):0;};
-window.qtGradeHtml=function(q,ans,s,qKey,sid){const pts=q.points||1;const ov=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;const got=ov?s.mcOverrides[qKey]:qtAward(q,ans);
+window.qtAward=function(q,ans){if(QT[q.type]&&QT[q.type].grade){const f=QT[q.type].grade(q,ans);return Math.round(f*(QP(q))*100)/100;}return isAnswerCorrect(q,ans)?(QP(q)):0;};
+window.qtGradeHtml=function(q,ans,s,qKey,sid){const pts=QP(q);const ov=s.mcOverrides&&s.mcOverrides[qKey]!==undefined;const got=ov?s.mcOverrides[qKey]:qtAward(q,ans);
   return `<div class="grade-q-answer">${QT[q.type].show(q,ans)}</div><div class="flex items-center gap-2 mt-2" style="padding-top:8px;border-top:1px solid var(--border)"><label style="font-size:10px;font-weight:600;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase">Override score:</label><input type="number" min="0" max="${pts}" step="0.5" class="form-control" style="width:70px" value="${ov?s.mcOverrides[qKey]:''}" placeholder="auto" oninput="setMCOverride('${sid}','${qKey}',this.value,${pts},1)"><span style="font-size:11px;color:var(--ink-soft)">/ ${pts} pts (auto: ${Math.round(qtAward(q,ans)*100)/100})</span></div>`;};
 window.QT=QT;
 
@@ -14076,7 +14079,7 @@ window.rubTpl=function(ref,v){if(!v)return;const [g,n]=v.split('|');const h=H(re
   const src=g==='lib'?(lib()[n]||{}).items:(TPL[g]&&TPL[g][n]||{}).items;if(!src)return;
   JSON.parse(JSON.stringify(src)).forEach(c=>h.rubric.push(c));
   if(g==='lib'){const o=lib()[n];['rubricGuide','rubricModel','rubricBank'].forEach(k=>{if(o[k]&&!h[k])h[k]=o[k];});}
-  save();fxRubDraw(ref);if(totalOf(h.rubric)!==(+h.points||1))toast('Template added. Use "Match question points" to set the question to '+totalOf(h.rubric)+'.','success');};
+  save();fxRubDraw(ref);if(totalOf(h.rubric)!==(+QP(h)))toast('Template added. Use "Match question points" to set the question to '+totalOf(h.rubric)+'.','success');};
 window.rubSaveLib=function(ref){const h=H(ref);if(!(h.rubric||[]).length){toast('Add criteria first.','error');return;}
   const n=prompt('Name this rubric for your library');if(!n)return;const l=lib();l[n.trim()]={items:JSON.parse(JSON.stringify(h.rubric)),rubricGuide:h.rubricGuide||'',rubricModel:h.rubricModel||'',rubricBank:h.rubricBank||''};libSet(l);fxRubDraw(ref);toast('Saved to your library.','success');};
 window.rubDelLib=function(ref){const l=lib(),n=Object.keys(l);if(!n.length)return;const x=prompt('Delete which saved rubric?\n'+n.join('\n'));if(x&&l[x]){delete l[x];libSet(l);fxRubDraw(ref);}};
@@ -14110,7 +14113,7 @@ function levelsHtml(ref,ri,r,half){
    ${ks.map(p=>`<div class="rub-lvl"><b>${p}</b><textarea class="form-control" rows="2" placeholder="${p===+r.maxPoints?'Full credit looks like':p===0?'No credit when':'Partial credit when'}" oninput="fxRubLevel('${ref}',${ri},${p},this.value)">${E((r.levels&&r.levels[p])||'')}</textarea></div>`).join('')}</details>`;
 }
 window.fxRubEditor=fxRubEditor=function(ref){
-  const h=H(ref),R=h.rubric||[],half=!!h.rubricHalf,tot=totalOf(R),mism=R.length&&tot!==(+h.points||1);
+  const h=H(ref),R=h.rubric||[],half=!!h.rubricHalf,tot=totalOf(R),mism=R.length&&tot!==(+QP(h));
   const bonus=R.filter(r=>r.kind==='bonus').reduce((n,r)=>n+maxOf(r),0);
   const ln=Object.keys(lib()).length;
   const bar=`<div class="rub-bar">
@@ -14187,7 +14190,7 @@ function paint(sid,qKey){
     const o=c.querySelector('[data-n]');if(o){const pen=+r.penalty||1,n=v?Math.round(-v/pen*100)/100:0;o.textContent=n;}
     const p=c.querySelector('[data-pts]');if(p)p.textContent=`${k==='deduct'?(v||0):(v===undefined?'–':v)} / ${k==='deduct'?'−'+max:max}`;});
   const g=root.querySelector('[data-gt]');if(g)g.textContent=`${sumOf(s,qKey)} / ${maxTotal(q)}`;
-  const b=document.getElementById('gqs-'+qKey);if(b){const man=(s.manualScores&&s.manualScores[qKey])||0;b.textContent=`${sumOf(s,qKey)||man}/${q.points||1}`;}
+  const b=document.getElementById('gqs-'+qKey);if(b){const man=(s.manualScores&&s.manualScores[qKey])||0;b.textContent=`${sumOf(s,qKey)||man}/${QP(q)}`;}
   const sc=document.getElementById('gr-score');if(sc){try{sc.textContent=`${s.score||0}/${calcTotalPoints(t,s)} pts`;}catch(e){}}
   const st=document.querySelector(`.sh-st[data-id="${sid}"] em`);if(st&&!s.graded)st.textContent='In progress';
 }
@@ -14228,7 +14231,7 @@ window.peerReviewBody=function(o){
   return o.items.map((it,i)=>{const q=it.q,k=it.key;P.qs[k]=q;o.scores[k]=o.scores[k]||{};
     const has=q.rubric&&q.rubric.length,sum=Object.values(o.scores[k]).reduce((a,v)=>a+(+v||0),0);
     const ans=rubSafeHtml(o.answers[k]);
-    return `<div class="grade-q-row"><div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><span style="font-size:10px;font-weight:700;letter-spacing:.06em">Q${i+1}</span><span class="type-chip">Essay</span></div><span class="text-xs text-muted" id="gqs-${k}">${sum}/${q.points||1}</span></div>
+    return `<div class="grade-q-row"><div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><span style="font-size:10px;font-weight:700;letter-spacing:.06em">Q${i+1}</span><span class="type-chip">Essay</span></div><span class="text-xs text-muted" id="gqs-${k}">${sum}/${QP(q)}</span></div>
      <div style="font-size:15px;margin-bottom:8px;line-height:1.5">${renderStem(q.stem)||'(No question text)'}</div>
      <div class="grade-q-answer">${ans||'<em>No response</em>'}</div>
      ${has?rubGradeHtml(q,P.s,k,o.id,{peer:true}):'<p class="rub-ch" style="margin:10px 0"><span>No rubric was set for this question. Leave written feedback below.</span></p>'}
@@ -14732,7 +14735,7 @@ function wrap(title,body,o){return `<!doctype html><html><head><meta charset="ut
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
 function qBody(q,n,o,ver,key,sh){
-  const t=q.type;let h='';const pts=o.points!==false?`<span class="pts">${fmt(q.points||1)} pt${(q.points||1)===1?'':'s'}</span>`:'';
+  const t=q.type;let h='';const pts=o.points!==false?`<span class="pts">${fmt(QP(q))} pt${(QP(q))===1?'':'s'}</span>`:'';
   const head=`<div class="st">${pts}${stem(q.stem)||''}</div>${q.image?`<img src="${e(q.image)}" alt="">`:''}`;
   if(t==='mc'||t==='ms'){const ord=orderFor(q,ver,key),opts=ord.map(i=>pl(q.options[i]));const long=opts.some(x=>x.length>34);
     h=`<div class="op ${long?'':'c2'}">${ord.map((i,p)=>`<div><span class="bub ${t==='ms'?'sq':''}">${LET[p]}</span><span>${stem(q.options[i])}</span></div>`).join('')}</div>`+(t==='ms'?'<div class="sm" style="margin-top:3pt">Select all that apply.</div>':'');}
@@ -14790,7 +14793,7 @@ function stopPage(sec,bi,nb,o){
   return `<div class="stop"><h1>STOP</h1><div class="stl">${last?'End of the test':'End of Section '+(bi+1)}</div><p>${e(o.stopText||'If you finish before time is called, you may check your work on this section only. Do not turn to the next section.').replace(/\n/g,'<br>')}</p><p class="dn">${nx?'Do not turn the page until you are told to.':'Hand in your test and answer sheet when you are told to.'}</p></div>`;}
 function paperBody(t,o,ver){
   const bl=blocks(t,o,ver),its=items(t);
-  const tot=its.reduce((a,x)=>a+(x.q.points||1),0);
+  const tot=its.reduce((a,x)=>a+(QPT(x.q)),0);
   const nm=o.name!==false?`<div class="fld"><div>Name</div><div class="s">Date</div><div class="s">Class</div>${o.score!==false?'<div class="s">Score / '+fmt(tot)+'</div>':''}</div>`:'';
   let n=0,lastP=-1,h=`<div class="hd"><div><h1>${e(t.title||'Test')}</h1><div class="sub">${[t.subject,o.teacher,its.length+' questions',fmt(tot)+' points',secOn(t)?bl.length+' sections':''].filter(Boolean).map(e).join(' · ')}</div></div>${o.versions>1?`<div class="ver">${LET[ver||0]}</div>`:''}</div>${nm}`;
   if(o.instructions)h+=`<div class="ins">${e(o.instructions).replace(/\n/g,'<br>')}</div>`;
@@ -14870,7 +14873,7 @@ function bubbleSheet(t,o,ver){
 function keyBodyV(t,o,ver){
   let h=`<div class="hd"><div><h1>Answer key</h1><div class="sub">${e(t.title||'')}${o.versions>1?' · Version '+LET[ver||0]:''}</div></div>${o.versions>1?`<div class="ver">${LET[ver||0]}</div>`:''}</div>`;
   const rows=numbered(t,o,ver);
-  return h+`<table><thead><tr><th class="c" style="width:30pt">#</th><th>Answer</th><th class="c" style="width:40pt">Pts</th></tr></thead><tbody>${rows.map((x,i)=>{const hd=x.sec&&(i===0||rows[i-1].sec!==x.sec)?`<tr><th colspan="3" style="background:#ddd">${e(x.sec.title||'Section')}</th></tr>`:'';return hd+`<tr><td class="c">${x.n}</td><td>${keyText(x.q,ver,x.key)}</td><td class="c">${fmt(x.q.points||1)}</td></tr>`}).join('')}</tbody></table>`;}
+  return h+`<table><thead><tr><th class="c" style="width:30pt">#</th><th>Answer</th><th class="c" style="width:40pt">Pts</th></tr></thead><tbody>${rows.map((x,i)=>{const hd=x.sec&&(i===0||rows[i-1].sec!==x.sec)?`<tr><th colspan="3" style="background:#ddd">${e(x.sec.title||'Section')}</th></tr>`:'';return hd+`<tr><td class="c">${x.n}</td><td>${keyText(x.q,ver,x.key)}</td><td class="c">${fmt(QP(x.q))}</td></tr>`}).join('')}</tbody></table>`;}
 function paperTest(t,o){
   const V=Math.max(1,o.versions||1);let out=[];
   for(let v=0;v<V;v++){
@@ -14896,7 +14899,7 @@ function studentReport(t,s,o){
   h+='<h2>Question by question</h2>';
   let lastPs=-1;
   its.forEach(it=>{if(it.passageQ&&it.idx!==lastPs){lastPs=it.idx;const pd=(it.passageQ.docs||[]).filter(d=>d&&d.content);if(pd.length)h+=`<div class="pas">${pd.map(d=>`<h3>${e(d.title||'')}</h3>${rich(d.content||'')}`).join('')}</div>`;}
-    n++;const q=it.q,k=it.key,a=s.answers?s.answers[k]:undefined,aw=qAward(q,k,s),mx=q.points||1;
+    n++;const q=it.q,k=it.key,a=s.answers?s.answers[k]:undefined,aw=qAward(q,k,s),mx=QP(q);
     const cls=aw>=mx?'ok':aw>0?'pt':'no';const need=q.type==='essay'&&!aw&&!(s.manualScores&&s.manualScores[k]!==undefined)&&!(s.rubricScores&&s.rubricScores[k]);
     h+=`<div class="res ${need?'':cls}"><div class="top"><span>${n}. ${aw>=mx?'Correct':aw>0?'Partial credit':need?'Not graded':'Incorrect'}</span><span>${fmt(aw)} / ${fmt(mx)}</span></div>
     <div class="st">${stem(q.stem)}</div>${q.image?`<img src="${e(q.image)}" alt="">`:''}
@@ -14914,7 +14917,7 @@ function stats(t,subs){
   return{v,n,T,mean,med,hi:n?sorted[n-1]:0,lo:n?sorted[0]:0,bk};}
 function classSummary(t,subs,o){
   const st=stats(t,subs),its=items(t);const mxb=Math.max(1,...st.bk.map(x=>x[1]));
-  const perQ=its.map((it,i)=>{const q=it.q,mx=q.points||1;let sum=0,c=0;subs.forEach(s=>{if(s.answers&&s.answers[it.key]!==undefined||q.type==='essay'){sum+=qAward(q,it.key,s)/mx;c++}});return{n:i+1,q,pct:c?Math.round(sum/c*100):null}});
+  const perQ=its.map((it,i)=>{const q=it.q,mx=QP(q);let sum=0,c=0;subs.forEach(s=>{if(s.answers&&s.answers[it.key]!==undefined||q.type==='essay'){sum+=qAward(q,it.key,s)/(mx||1);c++}});return{n:i+1,q,pct:c?Math.round(sum/c*100):null}});
   const sorted=st.v.slice().sort((a,b)=>(a.s.studentName||'').localeCompare(b.s.studentName||''));
   return `<div class="hd"><div><h1>${e(t.title||'')}: class summary</h1><div class="sub">${st.n} submissions · ${fmt(st.T)} points</div></div></div>
   <div class="sc"><div><span>Mean</span><b>${fmt(st.mean)}%</b></div><div><span>Median</span><b>${fmt(st.med)}%</b></div><div><span>High</span><b>${fmt(st.hi)}%</b></div><div><span>Low</span><b>${fmt(st.lo)}%</b></div></div>
@@ -14940,7 +14943,7 @@ function blankRubric(t,o){
   if(!its.length)return '<p>No rubrics have been added to this assessment.</p>';
   return `<div class="hd"><div><h1>${e(t.title||'')}: scoring rubrics</h1><div class="sub">Student: ______________________ &nbsp; Date: __________</div></div></div>`+its.map(x=>{const num=all.indexOf(x)+1,q=x.q;
     const lv=[...new Set(q.rubric.flatMap(r=>Array.isArray(r.opts)&&r.opts.length?r.opts.map(o=>+o.pts):Object.keys(r.levels||{}).map(Number)))].sort((a,b)=>b-a);
-    return `<div style="break-inside:avoid;margin-bottom:12pt"><h3>Question ${num} <span class="sm">(${fmt(q.points||1)} pts)</span></h3><div class="sm" style="margin:2pt 0 4pt">${e(pl(q.stem).slice(0,160))}</div><table><thead><tr><th>Criterion</th>${lv.map(v=>`<th class="c">${fmt(v)}</th>`).join('')}<th class="c" style="width:44pt">Score</th></tr></thead><tbody>${q.rubric.map(r=>`<tr><td><b>${e(r.criterion||'')}</b>${r.description?'<br><span class="sm">'+e(r.description)+'</span>':''}<br><span class="sm">max ${fmt(r.maxPoints)}</span></td>${lv.map(v=>`<td class="sm">${e(Array.isArray(r.opts)&&r.opts.length?r.opts.filter(o=>+o.pts===v).map(o=>[o.label,o.body].filter(Boolean).join(': ')).join(' / '):(r.levels||{})[v]||'')}</td>`).join('')}<td class="c" style="height:30pt"></td></tr>`).join('')}</tbody></table></div>`}).join('');}
+    return `<div style="break-inside:avoid;margin-bottom:12pt"><h3>Question ${num} <span class="sm">(${fmt(QP(q))} pts)</span></h3><div class="sm" style="margin:2pt 0 4pt">${e(pl(q.stem).slice(0,160))}</div><table><thead><tr><th>Criterion</th>${lv.map(v=>`<th class="c">${fmt(v)}</th>`).join('')}<th class="c" style="width:44pt">Score</th></tr></thead><tbody>${q.rubric.map(r=>`<tr><td><b>${e(r.criterion||'')}</b>${r.description?'<br><span class="sm">'+e(r.description)+'</span>':''}<br><span class="sm">max ${fmt(r.maxPoints)}</span></td>${lv.map(v=>`<td class="sm">${e(Array.isArray(r.opts)&&r.opts.length?r.opts.filter(o=>+o.pts===v).map(o=>[o.label,o.body].filter(Boolean).join(': ')).join(' / '):(r.levels||{})[v]||'')}</td>`).join('')}<td class="c" style="height:30pt"></td></tr>`).join('')}</tbody></table></div>`}).join('');}
 function surveyResults(t,o){
   const subs=(APP.submissions||[]).filter(s=>s.testId===t.id&&s.status==='submitted');const its=items(t);let n=0;
   return `<div class="hd"><div><h1>${e(t.title||'Survey')}: results</h1><div class="sub">${subs.length} responses</div></div></div>`+its.map(it=>{n++;const q=it.q,A=subs.map(s=>s.answers&&s.answers[it.key]).filter(x=>x!==undefined&&x!==null&&x!=='');let b='';
@@ -15174,7 +15177,7 @@ const scTest=()=>{const l=tests().filter(t=>t.kind!=='survey');let t=l.find(x=>x
 const scRoster=()=>{const c=(APP.classes||[]).find(x=>x.id===SC.cid);return c?(c.students||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')):[]};
 const scKey=s=>s.key||s.id;
 function scScore(it){const t=scTest();const sub={answers:Object.assign({},it.edits),testId:t.id};try{autoScore(sub,t)}catch(x){}
-  const rows=it.res.ok?it.res.ans.filter(a=>a.type):[];let got=0,max=0;rows.forEach(a=>{const q=numbered(t,{},it.res.ver).find(x=>x.key===a.key);if(!q)return;max+=q.q.points||1;got+=qAward(q.q,a.key,sub)});return{got,max}}
+  const rows=it.res.ok?it.res.ans.filter(a=>a.type):[];let got=0,max=0;rows.forEach(a=>{const q=numbered(t,{},it.res.ver).find(x=>x.key===a.key);if(!q)return;max+=QPT(q.q);got+=qAward(q.q,a.key,sub)});return{got,max}}
 function scCard(it,i){
   const t=scTest(),r=it.res,ro=scRoster();
   if(r.needVer)return `<div class="sc-card bad"><b>${e(it.name)}</b><div>The version bubble was not filled in. Which version is this?</div><div class="pr-act">${[0,1,2,3].map(v=>`<button class="btn btn-secondary" onclick="scVer(${i},${v})">Version ${LET[v]}</button>`).join('')}</div><button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;
@@ -16042,7 +16045,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.9.0',date:'December 6, 2026',items:[
+const REL={v:'2.10.0',date:'December 6, 2026',items:[
+'Questions can now be worth 0 points, or marked Bonus so they add to a score without raising the total.',
 'Borrow a rubric from a question in another test. Find it under "Borrow from another test" next to the template menu.',
 'Fixed classwork saying "Waiting for your teacher to release results" after a teacher had already graded and released a student\'s results.',
 'Students can now see the passage (stimulus) for each question on their results, and it is included in the printed results report.',
@@ -16075,7 +16079,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.9.0';let shown=false;
+const BUILD='2.10.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

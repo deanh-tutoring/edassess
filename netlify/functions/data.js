@@ -772,7 +772,7 @@ async function studentPeerSave(body, s) {
   return reply(200, { ok: true, total: mine.length, done: mine.filter((p) => p.status === 'completed').length });
 }
 const TERMS_V = '2026-11-17';
-const testMax = (t) => (t && t.kind === 'survey') ? 0 : ((t && t.questions) || []).reduce((a, q) => a + (Number(q.points) || 1), 0);
+const testMax = (t) => (t && t.kind === 'survey') ? 0 : ((t && t.questions) || []).reduce((a, q) => a + (q.bonus ? 0 : (Number.isFinite(parseFloat(q.points)) && parseFloat(q.points) >= 0 ? parseFloat(q.points) : 1)), 0);
 async function studentHome(s) {
   try { await ensureSid(s); } catch (e) { /* the ID is a convenience, never block the home page */ }
   const classes = (await allClasses()).filter((c) => !c.archived || s.preview || (c.students || []).some((x) => x.key === s.key));

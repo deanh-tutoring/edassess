@@ -4,6 +4,12 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.10.0 (2026-12-06)
+
+### Added
+- Questions can be worth 0 points. Before, entering 0 quietly became 1.
+- A Bonus checkbox on every question and passage sub-question. A bonus question's points count toward a student's score but not toward the test's total, so a student can finish above 100%.
+
 ## 2.9.0 (2026-12-06)
 
 ### Added
