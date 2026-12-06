@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.8.0 (2026-12-05)
+
+### Changed
+- Released peer reviews show every rubric criterion with the exact button the reviewer clicked (its label and detail), alongside the points, for both students and the grader. The choice is saved with the review and still never reveals who wrote it. Reviews made before this update show the matching level text for their points.
+
 ## 2.7.1 (2026-12-05)
 
 ### Fixed

@@ -707,7 +707,7 @@ async function classesForTeacher(user) {
 function peerSafeSession(ps, subId) {
   // what a reviewee may see: their own completed, un-hidden reviews — never who wrote them
   const pairs = (ps.pairs || []).filter((p) => p.revieweeSubId === subId && p.status === 'completed' && !p.hiddenFromStudent)
-    .map((p) => ({ id: p.id, revieweeSubId: p.revieweeSubId, status: 'completed', rubricScores: p.rubricScores || {}, feedback: p.feedback || {}, hiddenFromStudent: false, completedAt: p.completedAt || null }));
+    .map((p) => ({ id: p.id, revieweeSubId: p.revieweeSubId, status: 'completed', rubricScores: p.rubricScores || {}, rubricPicks: p.rubricPicks || {}, feedback: p.feedback || {}, hiddenFromStudent: false, completedAt: p.completedAt || null }));
   return pairs.length ? { id: ps.id, testId: ps.testId, essayKeys: ps.essayKeys || [], status: ps.status, pairs } : null;
 }
 async function peerSummary(s, subs) {
@@ -742,7 +742,7 @@ async function studentPeerTask(body, s) {
   const r = okId(ps.testId) ? await getJ(P.test + ps.testId) : null;
   const out = { ok: true, session: { id: ps.id, status: ps.status, essayKeys: ps.essayKeys || [] }, total: mine.length, done: mine.length - pending.length, test: r ? stripRub(unwrapTest(r)) : null, pair: null, answers: {} };
   if (pair && ps.status === 'active') {
-    out.pair = { id: pair.id, rubricScores: pair.rubricScores || {}, feedback: pair.feedback || {} };
+    out.pair = { id: pair.id, rubricScores: pair.rubricScores || {}, rubricPicks: pair.rubricPicks || {}, feedback: pair.feedback || {} };
     const sub = await findSub(pair.revieweeSubId);
     for (const k of ps.essayKeys || []) if (sub && sub.answers && sub.answers[k] !== undefined) out.answers[k] = sub.answers[k];
   }
@@ -762,7 +762,9 @@ async function studentPeerSave(body, s) {
   const cs = {}, cf = {};
   for (const k of Object.keys(sc).slice(0, 50)) { cs[k] = {}; for (const ri of Object.keys(sc[k] || {}).slice(0, 30)) { const v = Number(sc[k][ri]); if (Number.isFinite(v) && v >= 0 && v <= 1000) cs[k][ri] = v; } }
   for (const k of Object.keys(fb).slice(0, 50)) cf[k] = String(fb[k] || '').slice(0, 4000);
-  pair.rubricScores = cs; pair.feedback = cf;
+  const pk = body.rubricPicks && typeof body.rubricPicks === 'object' ? body.rubricPicks : {}, cp = {};
+  for (const k of Object.keys(pk).slice(0, 50)) { cp[k] = {}; for (const ri of Object.keys(pk[k] || {}).slice(0, 30)) { const v = String(pk[k][ri] || '').slice(0, 24); if (/^[A-Za-z0-9_-]+$/.test(v) && cs[k] && cs[k][ri] !== undefined) cp[k][ri] = v; } }
+  pair.rubricScores = cs; pair.rubricPicks = cp; pair.feedback = cf;
   if (!pair.startedAt) pair.startedAt = new Date().toISOString();
   if (body.complete) { pair.status = 'completed'; pair.completedAt = new Date().toISOString(); }
   await putJ(key, ps);

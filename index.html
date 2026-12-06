@@ -5997,7 +5997,7 @@ function renderPeerReviewCard(ps,pair,doneCount,totalCount){
       <div style="background:var(--hl-soft);border:1.5px solid var(--accent);border-radius:var(--r-lg);padding:14px 18px;margin-bottom:24px;font-size:13.5px;color:var(--ink);line-height:1.6">
         <strong>Anonymous review:</strong> you won't see whose response this is, and they won't see who reviewed them. Score each rubric criterion the way your instructor would, then add optional written feedback.
       </div>
-      ${peerReviewBody({id:'pair:'+pair.id,items:essayItems,answers:(s&&s.answers)||{},scores:(pair.rubricScores=pair.rubricScores||{}),feedback:pair.feedback||{},fb:k=>"setPeerFeedback('"+pair.id+"','"+k+"',this.value)",change:()=>save()})}
+      ${peerReviewBody({id:'pair:'+pair.id,items:essayItems,answers:(s&&s.answers)||{},scores:(pair.rubricScores=pair.rubricScores||{}),picks:(pair.rubricPicks=pair.rubricPicks||{}),feedback:pair.feedback||{},fb:k=>"setPeerFeedback('"+pair.id+"','"+k+"',this.value)",change:()=>save()})}
       <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center" onclick="submitPeerReview('${pair.id}')">Submit Review &amp; Continue</button>
     </div>
   </div>`;
@@ -6096,7 +6096,7 @@ function fxPeerForGrader(s,t){
       const sc=(p.rubricScores&&p.rubricScores[key])||{};const tot=Object.values(sc).reduce((a,v)=>a+v,0);
       const mx=it.q.rubric?it.q.rubric.reduce((a,r)=>a+(r.maxPoints||0),0):0;const fb=p.feedback&&p.feedback[key];
       if(!mx&&!fb)return '';
-      return `<div class="fxp-b"><div class="text-xs text-muted">${escapeHtml(stripHtml(it.q.stem).slice(0,90))}</div>${mx?`<div style="font-weight:700;font-size:14px">${tot}/${mx} pts</div>`:''}${fb?`<div style="font-size:13.5px;line-height:1.55;margin-top:4px;white-space:pre-wrap">${escapeHtml(fb)}</div>`:''}</div>`;
+      return `<div class="fxp-b"><div class="text-xs text-muted">${escapeHtml(stripHtml(it.q.stem).slice(0,90))}</div>${mx?`<div style="font-weight:700;font-size:14px">${tot}/${mx} pts</div>`:''}${typeof rubPeerView==='function'?rubPeerView(it.q,sc,p.rubricPicks&&p.rubricPicks[key],key):''}${fb?`<div style="font-size:13.5px;line-height:1.55;margin-top:4px;white-space:pre-wrap">${escapeHtml(fb)}</div>`:''}</div>`;
     }).join('');
     return `<div class="fxp-r"><div class="fxp-h"><b>${escapeHtml(p.reviewerName||'Reviewer')}</b><label class="text-xs" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${p.hiddenFromStudent?'checked':''} onchange="togglePeerReviewHidden('${ps.id}','${p.id}',this.checked)"> Hide from student</label></div>${blocks||'<div class="text-sm text-muted">No score or comment recorded.</div>'}</div>`;
   }).join('');
@@ -8906,7 +8906,7 @@ function renderPeerFeedbackReceived(s,fqs){
         if(!max&&!fb) return '';
         return `<div style="margin-top:8px;padding-left:12px;border-left:2px solid var(--burgundy-pale)">
           <div class="text-xs text-muted">${stripHtml(item.q.stem).slice(0,70)}</div>
-          ${max?`<div style="font-size:13px;font-weight:600">${total}/${max} pts</div>`:''}
+          ${max?`<div style="font-size:13px;font-weight:600">${total}/${max} pts</div>`:''}${typeof rubPeerView==='function'?rubPeerView(item.q,scores,p.rubricPicks&&p.rubricPicks[key],key):''}
           ${fb?`<div style="font-size:13px;margin-top:4px;font-style:italic;color:var(--ink);white-space:pre-wrap">"${fb.replace(/</g,'&lt;')}"</div>`:''}
         </div>`;
       }).join('');
@@ -13950,7 +13950,7 @@ window.stuReviewLoad=async function(){
   const r=await apiPost({action:'studentPeerTask',sessionId:sid});
   if(STU.rid!==sid)return;
   if(!r||!r.ok){STU.rev={sid,error:(r&&r.error)||'Could not load this review. Check your connection and try again.'};stuPaint();return;}
-  STU.rev={sid,data:r,scores:JSON.parse(JSON.stringify((r.pair&&r.pair.rubricScores)||{})),fb:JSON.parse(JSON.stringify((r.pair&&r.pair.feedback)||{})),pairId:r.pair&&r.pair.id};
+  STU.rev={sid,data:r,scores:JSON.parse(JSON.stringify((r.pair&&r.pair.rubricScores)||{})),picks:JSON.parse(JSON.stringify((r.pair&&r.pair.rubricPicks)||{})),fb:JSON.parse(JSON.stringify((r.pair&&r.pair.feedback)||{})),pairId:r.pair&&r.pair.id};
   stuPaint();
 };
 function stuRevItems(R){
@@ -13971,13 +13971,13 @@ window.stuReviewView=function(){
   const items=stuRevItems(R);
   return `${back}<header class="lms-head"><div><h1>${E(title)}</h1><p class="lms-row-m">Peer review ${d.done+1} of ${d.total} · anonymous both ways</p></div></header>
   <p class="lms-note">You won’t see whose work this is, and they won’t see who reviewed them. Score each criterion the way your teacher would, then add feedback that helps.</p>
-  <div class="lms-rv-wrap">${peerReviewBody({id:'stu:'+R.sid,items:items,answers:d.answers,scores:R.scores,feedback:R.fb,fb:function(k){return "stuRevFb('"+k+"',this.value)"},change:function(){stuRevQueue()}})}</div>
+  <div class="lms-rv-wrap">${peerReviewBody({id:'stu:'+R.sid,items:items,answers:d.answers,scores:R.scores,picks:R.picks,feedback:R.fb,fb:function(k){return "stuRevFb('"+k+"',this.value)"},change:function(){stuRevQueue()}})}</div>
   <div class="lms-rv-bar"><button class="lms-btn" id="stu-rv-go" onclick="stuRevSubmit()">Submit review</button><span class="lms-row-m" id="stu-rv-st"></span></div>`;
 };
 let _revT=null;
 function stuRevSave(complete){
   const R=STU.rev;if(!R||!R.pairId)return Promise.resolve(null);
-  return apiPost({action:'studentPeerSave',sessionId:R.sid,pairId:R.pairId,rubricScores:R.scores,feedback:R.fb,complete:!!complete});
+  return apiPost({action:'studentPeerSave',sessionId:R.sid,pairId:R.pairId,rubricScores:R.scores,rubricPicks:R.picks,feedback:R.fb,complete:!!complete});
 }
 function stuRevQueue(){clearTimeout(_revT);const el=document.getElementById('stu-rv-st');if(el)el.textContent='Saving…';_revT=setTimeout(async()=>{const r=await stuRevSave(false);const e=document.getElementById('stu-rv-st');if(e)e.textContent=r&&r.ok?'Draft saved':'Not saved yet — will retry';},900);}
 window.stuRevScore=function(k,ri,v){const R=STU.rev;R.scores[k]=R.scores[k]||{};if(R.scores[k][ri]===v)delete R.scores[k][ri];else R.scores[k][ri]=v;const y=window.scrollY;stuPaint();window.scrollTo(0,y);stuRevQueue();};
@@ -14207,7 +14207,7 @@ window.rubSafeHtml=function(a){a=String(a==null?'':a);if(!a.trim())return '';
     [].slice.call(c.attributes).forEach(at=>c.removeAttribute(at.name));w(c);});})(d);
   return d.innerHTML;};
 window.peerReviewBody=function(o){
-  const P={s:{rubricScores:o.scores,rubricNotes:{},rubricPicks:{}},qs:{},change:o.change};RUBPEER[o.id]=P;
+  const P={s:{rubricScores:o.scores,rubricNotes:{},rubricPicks:o.picks||{}},qs:{},change:o.change};RUBPEER[o.id]=P;
   return o.items.map((it,i)=>{const q=it.q,k=it.key;P.qs[k]=q;o.scores[k]=o.scores[k]||{};
     const has=q.rubric&&q.rubric.length,sum=Object.values(o.scores[k]).reduce((a,v)=>a+(+v||0),0);
     const ans=rubSafeHtml(o.answers[k]);
@@ -14221,6 +14221,8 @@ window.peerReviewBody=function(o){
 window.peerReviewComplete=function(items,scores){for(const it of items){const rb=it.q.rubric;if(!rb||!rb.length)continue;const sc=scores[it.key]||{};if(!rb.every((r,i)=>(r.kind&&r.kind!=='std')||sc[i]!==undefined))return false;}return true;};
 
 /* ---------- student-facing results ---------- */
+window.rubPeerView=function(q,scores,picks,key){if(!(q&&q.rubric&&q.rubric.length)||!scores||!Object.keys(scores).length)return '';
+  return rubStudentHtml(q,{rubricScores:{[key]:scores},rubricPicks:{[key]:picks||{}},rubricNotes:{}},key);};
 window.rubStudentHtml=function(q,s,qKey){
   const sc=(s.rubricScores&&s.rubricScores[qKey])||{},nt=(s.rubricNotes&&s.rubricNotes[qKey])||{};
   return '<div class="rub-sr">'+q.rubric.map((r,ri)=>{const k=r.kind||'std',v=sc[ri],max=maxOf(r);if(v===undefined&&k!=='std')return'';
@@ -16021,7 +16023,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.7.1',date:'December 5, 2026',items:[
+const REL={v:'2.8.0',date:'December 5, 2026',items:[
+'Released peer reviews now show each rubric criterion with the exact button the reviewer chose, not just a total.',
 'Documents a co-teacher is still building (extra tabs, pasted content) are now copied to the folder only after they have been still for two minutes, so nothing is lost.',
 'Rubric criteria can now use custom buttons. Several buttons can share the same point value, for example one button for 1 point and a few different ones for 0.',
 'Everything behind collaboration now runs on the server, so it happens with every app closed: file ownership swaps, queued file moves, rebuilding deleted class folders, co-teacher shortcuts, cleaning up trashed files, and posting scheduled materials and assignments with their notifications.']};
@@ -16050,7 +16053,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.7.1';let shown=false;
+const BUILD='2.8.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
