@@ -1773,6 +1773,7 @@ label,.form-label,th,.badge,.type-chip,.btn{font-weight:700}
 .rub-lv-tools{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12px;color:var(--muted)}
 .rub-lvl{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.rub-lvl b{min-width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;flex:none}
 .rub-lvl textarea{flex:1;font-size:13px;resize:vertical;white-space:pre-wrap}
+.res-pas{border:1px solid var(--border-dark,var(--border));border-left:4px solid var(--accent);border-radius:var(--r-lg);padding:14px 20px;margin-bottom:12px;background:var(--cream);color:var(--ink);font-size:16px;line-height:1.7}.res-pas>summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}.res-pas-d{margin-top:12px}.res-pas-d h4{margin:0 0 6px;font-size:15px}.res-pas img{max-width:100%;height:auto}
 .rub-opt{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.rub-opt-p{width:72px;flex:none}.rub-opt-l{flex:1;min-width:120px}.rub-opt-b{flex:2;min-width:160px}
 .fxr-card.rub-k-deduct{border-left:5px solid var(--rust)!important}.fxr-card.rub-k-bonus{border-left:5px solid var(--sage)!important}.fxr-card.rub-k-check{border-left:5px solid var(--gold)!important}
 .rub-g{margin-top:12px}
@@ -8939,6 +8940,10 @@ function loadStudentResults(sid){
   fqs.forEach((item,idx)=>{
     if(sxOn(t)&&(idx===0||item.sectionId!==fqs[idx-1].sectionId)) questionsHtml+=sxResultSectionHeader(s,t,item.sectionId);
     const q=item.q;
+    if(item.passageQ&&(idx===0||!fqs[idx-1].passageQ||fqs[idx-1].idx!==item.idx||fqs[idx-1].sectionId!==item.sectionId)){
+      const pd=getQuestionDocs(item.passageQ).filter(d=>d&&d.content);
+      if(pd.length)questionsHtml+=`<details class="res-pas" open><summary>Passage${pd.length>1?'s':''} for the next question${(item.passageQ.subQuestions||[]).length>1?'s':''}</summary>${pd.map(d=>`<div class="res-pas-d">${pd.length>1?`<h4>${escapeHtml(d.title||'Document')}</h4>`:''}<div>${d.content}</div></div>`).join('')}</details>`;
+    }
     const qKey=item.passageIdx!==undefined?`p${item.passageIdx}_s${item.subIdx}`:String(item.idx);
     const ans=s.answers?s.answers[qKey]:undefined;
     const comment=(s.comments&&s.comments[qKey])||'';
@@ -14877,7 +14882,9 @@ function studentReport(t,s,o){
   `<div class="sc"><div><span>Score</span><b>${fmt(s.score)} / ${fmt(T)}</b></div><div><span>Percent</span><b>${pc}%</b></div>${letter(s,t)?`<div><span>Grade</span><b>${e(letter(s,t))}</b></div>`:''}</div>`;
   if(o.comment!==false&&s.overallComment)h+=`<div class="cm"><b>Teacher comment</b><br>${rich(s.overallComment)}</div>`;
   h+='<h2>Question by question</h2>';
-  its.forEach(it=>{n++;const q=it.q,k=it.key,a=s.answers?s.answers[k]:undefined,aw=qAward(q,k,s),mx=q.points||1;
+  let lastPs=-1;
+  its.forEach(it=>{if(it.passageQ&&it.idx!==lastPs){lastPs=it.idx;const pd=(it.passageQ.docs||[]).filter(d=>d&&d.content);if(pd.length)h+=`<div class="pas">${pd.map(d=>`<h3>${e(d.title||'')}</h3>${rich(d.content||'')}`).join('')}</div>`;}
+    n++;const q=it.q,k=it.key,a=s.answers?s.answers[k]:undefined,aw=qAward(q,k,s),mx=q.points||1;
     const cls=aw>=mx?'ok':aw>0?'pt':'no';const need=q.type==='essay'&&!aw&&!(s.manualScores&&s.manualScores[k]!==undefined)&&!(s.rubricScores&&s.rubricScores[k]);
     h+=`<div class="res ${need?'':cls}"><div class="top"><span>${n}. ${aw>=mx?'Correct':aw>0?'Partial credit':need?'Not graded':'Incorrect'}</span><span>${fmt(aw)} / ${fmt(mx)}</span></div>
     <div class="st">${stem(q.stem)}</div>${q.image?`<img src="${e(q.image)}" alt="">`:''}
@@ -16023,7 +16030,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.8.0',date:'December 5, 2026',items:[
+const REL={v:'2.8.1',date:'December 5, 2026',items:[
+'Students can now see the passage (stimulus) for each question on their results, and it is included in the printed results report.',
 'Released peer reviews now show each rubric criterion with the exact button the reviewer chose, not just a total.',
 'Documents a co-teacher is still building (extra tabs, pasted content) are now copied to the folder only after they have been still for two minutes, so nothing is lost.',
 'Rubric criteria can now use custom buttons. Several buttons can share the same point value, for example one button for 1 point and a few different ones for 0.',
@@ -16053,7 +16061,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.8.0';let shown=false;
+const BUILD='2.8.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

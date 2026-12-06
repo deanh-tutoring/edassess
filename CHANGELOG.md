@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 2.8.1 (2026-12-05)
+
+### Added
+- Results now show each passage (stimulus) above its questions, including every document tab, for students and in the printed student report.
+
 ## 2.8.0 (2026-12-05)
 
 ### Changed
