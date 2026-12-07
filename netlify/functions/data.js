@@ -337,6 +337,8 @@ async function findSub(id) {
 }
 
 /* ── submissions / peer / assignments ── */
+let _grp = null;
+const grp = () => _grp || (_grp = require('./group.js')({ getJ, putJ, delK, listKeys, mapLimit, bad, reply, okId, lc, allClasses, ownerOf, P }));
 async function upsertSubmission(sub, user, student) {
   if (!sub || !okId(sub.id)) return bad('Submission needs a valid id.');
   const aid = okId(sub.assignmentId) ? sub.assignmentId : '_';
@@ -345,6 +347,11 @@ async function upsertSubmission(sub, user, student) {
   const key = P.sub + aid + '/' + sub.id;
   const prev = await getJ(key);
   delete clean.gradedBy; delete clean.commentBy; delete clean.studentKey;
+  if (clean.groupId && !user) {   // a group member's work is exactly what the group decided, filled in by the server
+    if (!/^g_[A-Za-z0-9_-]{1,40}$/.test(String(clean.id))) return bad('Bad group submission id.');
+    const gv = await grp().verify(clean, student); if (gv.err) return gv.err;
+    clean.answers = gv.answers; clean.groupName = gv.groupName; clean.groupMembers = gv.members;
+  }
   if (!user) { delete clean.graded; delete clean.gradedAt; if (prev && prev.graded) { clean.graded = true; clean.gradedAt = prev.gradedAt || null; } }
   if (!user) {
     const asg0 = okId(clean.assignmentId) ? await getJ(P.asg + clean.assignmentId) : null;
@@ -378,6 +385,14 @@ async function upsertSubmission(sub, user, student) {
     clean.instructorOps = (clean.instructorOps || []).concat(prev.instructorOps.filter((o) => !have.has(o.id)));
   }
   await putJ(key, clean);
+  if (user && clean.groupId && /^g_/.test(String(clean.id))) {   // one grade for the whole group: copy it to every member's copy
+    const keep = new Set(['id', 'studentName', 'studentKey', 'startedAt', 'submittedAt', 'viaTeacher', '_v', 'answers']);
+    for (const k of await listKeys(P.sub + aid + '/g_' + String(clean.groupId).replace(/[^A-Za-z0-9_-]/g, '') + '_')) {
+      if (k === key) continue; const sib = await getJ(k); if (!sib) continue;
+      const m2 = { ...sib }; for (const f of Object.keys(clean)) if (!keep.has(f)) m2[f] = clean[f];
+      await putJ(k, m2);
+    }
+  }
   if (clean.studentKey) await putJ(SS_PREFIX + clean.studentKey + '/' + clean.id, { id: clean.id, aid, at: new Date().toISOString() });
   if (!prev) await putJ(P.subidx + sub.id, aid);
   return reply(200, { ok: true, serverTime: new Date().toISOString() });
@@ -1876,6 +1891,8 @@ async function handlePost(body, user, student) {
   if (sa) return sa;
   const ca = await classAction(body, user);
   if (ca) return ca;
+  const ga = await grp().action(body, user, student);
+  if (ga) return ga;
   const PUBLIC = ['upsertSubmission', 'putImage', 'upsertPeerSession', 'putPeerSession'];
   const publicOp = body.action === 'instructorOp' && body.op && body.op.type === 'upload';
   if (!user && !PUBLIC.includes(body.action) && !publicOp) return AUTH_ERR();

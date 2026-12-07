@@ -4,6 +4,17 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.0.0 (2026-12-07)
+
+### Added
+- Group tests. In the assignment settings, turn on Group test and choose the group size, random or assigned groups, a timeline of independent and group phases, and whether chat and voice are on.
+- Independent time: everyone answers alone and cannot see anyone else. Group time: members see each other's picks per question and discuss. Multiple choice uses the majority pick (a tie is flagged and the earliest pick wins). Short answer and essay questions share one answer per group.
+- Shared written answers are protected: one person holds the pen at a time, the pen can be passed or requested, it frees itself after inactivity, deleting most of the text needs confirmation, and every earlier version is kept so anyone can restore it.
+- Group chat that appears instantly, and voice chat (peer to peer) with mute and unmute. Voice and chat are off during independent time.
+- The group room for teachers: form or edit groups, start, pause, skip, extend or end phases, read and join any chat, delete messages, see every pick and written answer, restore versions, and listen in on voice with the microphone off.
+- Each member gets a copy of the group's submission, filled in by the server from what the group decided. Grading one copy applies the grade to the whole group.
+- Voice uses direct connections, so it may not connect on some strict school networks.
+
 ## 2.11.0 (2026-12-06)
 
 ### Added

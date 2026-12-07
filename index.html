@@ -16045,7 +16045,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'2.11.0',date:'December 6, 2026',items:[
+const REL={v:'3.0.0',date:'December 7, 2026',items:[
+'Group tests: choose group size, random or assigned groups, and a timeline of independent time then group time. Groups get live chat and voice with mute, see each member\'s pick (multiple choice follows the majority), and share one written answer protected by a pen lock and version history. You can watch, chat and listen in from the group room.',
 'The teacher form can take file uploads. Files land in the primary teacher\'s Drive, move into Teacher collaboration automatically, and keep the uploader\'s name as the creator.',
 'Questions can now be worth 0 points, or marked Bonus so they add to a score without raising the total.',
 'Borrow a rubric from a question in another test. Find it under "Borrow from another test" next to the template menu.',
@@ -16080,7 +16081,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='2.11.0';let shown=false;
+const BUILD='3.0.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16172,6 +16173,501 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();})
   function scan(){lamps();var sn=document.querySelector('.sidebar-nav');if(sn){sn.style.position='relative';glow(sn,'.nav-item');}
     document.querySelectorAll('.stu-top nav').forEach(function(n){glow(n,'a');});}
   var _q=0;new MutationObserver(function(){if(_q)return;_q=requestAnimationFrame(function(){_q=0;scan();});}).observe(document.body,{childList:true,subtree:true});scan();
+})();
+
+</script>
+<script id="ea-group">
+/* ───────────── GROUP TESTS: rooms for students, a monitor for teachers ───────────── */
+(function(){
+const GE=s=>escapeHtml(String(s==null?'':s));
+const COLORS=['#0B8F47','#2f6fd0','#c2410c','#8b3fb8','#b4860b','#0e7490','#be185d','#4d7c0f'];
+const ICO={
+  mic:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+  off:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M9 9v2a3 3 0 0 0 5 2M15 9V5a3 3 0 0 0-6 0M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v4"/></svg>',
+  send:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>'
+};
+const css=document.createElement('style');css.id='gr-css';css.textContent=`
+.gr-app{min-height:100vh;background:var(--paper,#fff);color:var(--ink,#111);font-family:var(--f-body,Inter,system-ui,sans-serif)}
+.gr-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:var(--cream,#fff);border-bottom:2px solid var(--accent,#0B8F47)}
+.gr-top h1{font-size:17px;margin:0;font-weight:700;flex:1;min-width:140px}
+.gr-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;border:1.5px solid var(--accent,#0B8F47);color:var(--accent,#0B8F47);background:transparent}
+.gr-pill.solo{border-color:#b45309;color:#b45309}.gr-pill.wait{border-color:var(--ink-soft,#555);color:var(--ink-soft,#555)}
+.gr-clock{font-variant-numeric:tabular-nums;font-weight:700}
+.gr-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:18px;max-width:1280px;margin:0 auto;align-items:start}
+@media(max-width:900px){.gr-body{grid-template-columns:1fr}}
+.gr-banner{padding:12px 16px;border-radius:var(--r-lg,12px);margin-bottom:14px;font-size:14.5px;line-height:1.5;border:1.5px solid var(--accent,#0B8F47);background:var(--cream,#fff)}
+.gr-banner.solo{border-color:#b45309}.gr-banner b{display:block;margin-bottom:2px}
+.gr-q{border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r-lg,12px);padding:18px 20px;margin-bottom:16px;background:var(--cream,#fff)}
+.gr-qn{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#0B8F47);margin-bottom:8px}
+.gr-stem{font-size:17px;line-height:1.6;margin-bottom:14px}
+.gr-pas{border-left:4px solid var(--accent,#0B8F47);padding:10px 14px;margin-bottom:14px;font-size:15.5px;line-height:1.65;background:var(--paper-aged,transparent);border-radius:0 var(--r,8px) var(--r,8px) 0}
+.gr-opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);background:transparent;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.gr-opt:hover{border-color:var(--accent,#0B8F47)}.gr-opt.on{border-color:var(--accent,#0B8F47);background:color-mix(in srgb,var(--accent,#0B8F47) 12%,transparent);font-weight:600}
+.gr-opt.lead{box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}
+.gr-let{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:700}
+.gr-ot{flex:1;min-width:0}.gr-who{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.gr-chip{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.gr-tally{font-size:13.5px;margin-top:6px;color:var(--ink-soft,#555)}.gr-tally b{color:var(--ink,#111)}
+.gr-tie{color:#b45309;font-weight:700}
+.gr-ta{width:100%;min-height:150px;resize:vertical;padding:12px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);font:inherit;font-size:16px;line-height:1.55;background:var(--paper,#fff);color:var(--ink,#111);box-sizing:border-box}
+.gr-ta[readonly]{background:var(--paper-aged,#f4f4f4);cursor:not-allowed}
+.gr-pen{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px}
+.gr-btn{padding:7px 13px;border-radius:var(--r,8px);border:1.5px solid var(--accent,#0B8F47);background:transparent;color:var(--accent,#0B8F47);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.gr-btn.fill{background:var(--accent,#0B8F47);color:#fff}.gr-btn:disabled{opacity:.45;cursor:not-allowed}.gr-btn.warn{border-color:#b91c1c;color:#b91c1c}
+.gr-sel{padding:6px 8px;border-radius:var(--r,8px);border:1.5px solid var(--border-dark,var(--border,#ccc));background:var(--paper,#fff);color:inherit;font:inherit;font-size:13.5px}
+.gr-hist{border:1px solid var(--border,#ccc);border-radius:var(--r,8px);padding:8px 12px;margin-top:8px;font-size:13.5px}
+.gr-hist div{display:flex;gap:8px;align-items:center;padding:4px 0;flex-wrap:wrap}
+.gr-card{border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r-lg,12px);background:var(--cream,#fff);margin-bottom:14px;overflow:hidden}
+.gr-card h3{margin:0;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--border,#ccc);display:flex;align-items:center;gap:8px}
+.gr-mem{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px}
+.gr-dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}.gr-dot.on{background:var(--accent,#0B8F47)}
+.gr-mem .sp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-mem small{color:var(--ink-soft,#555)}
+.gr-chat{display:flex;flex-direction:column;height:360px}.gr-log{flex:1;overflow-y:auto;padding:10px 14px;font-size:14px;line-height:1.45}
+.gr-msg{margin-bottom:8px}.gr-msg b{font-size:12.5px}.gr-msg span{display:block;word-wrap:break-word;overflow-wrap:anywhere}.gr-msg.t span{border-left:3px solid var(--accent,#0B8F47);padding-left:8px}
+.gr-send{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border,#ccc)}.gr-send input{flex:1;min-width:0;padding:9px 11px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);font:inherit;background:var(--paper,#fff);color:inherit}
+.gr-note{padding:10px 14px;font-size:13px;color:var(--ink-soft,#555);line-height:1.5}
+.gr-center{max-width:560px;margin:12vh auto;padding:0 18px;text-align:center}.gr-center h2{font-size:26px;margin:0 0 10px}
+.gr-mon{position:fixed;inset:0;z-index:7000;background:var(--paper,#fff);color:var(--ink,#111);overflow:auto;font-family:var(--f-body,Inter,system-ui,sans-serif)}
+.gr-mon-b{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:900px){.gr-mon-b{grid-template-columns:1fr}}
+.gr-g{display:block;width:100%;text-align:left;padding:10px 12px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);background:var(--cream,#fff);color:inherit;font:inherit;margin-bottom:8px;cursor:pointer}
+.gr-g.on{border-color:var(--accent,#0B8F47);box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}.gr-g small{display:block;color:var(--ink-soft,#555);margin-top:2px}
+.gr-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.gr-tabs button.on{background:var(--accent,#0B8F47);color:#fff}
+.gr-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.gr-msg{animation:grin .25s ease-out}@keyframes grin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+`;document.head.appendChild(css);
+
+/* ═════════ shared helpers ═════════ */
+const qkey=it=>it.passageIdx!==undefined?`p${it.passageIdx}_s${it.subIdx}`:String(it.idx);
+const isTextQ=q=>q.type==='short'||q.type==='essay';
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const hash=s=>{let h=5381;for(const c of String(s))h=((h*33)^c.charCodeAt(0))>>>0;return h.toString(36);};
+const initials=n=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+window.grpUnsupported=function(t){const bad=new Set();(t.questions||[]).forEach(q=>{const l=q.type==='passage'?(q.subQuestions||[]):[q];l.forEach(x=>{if(!['mc','ms','short','essay'].includes(x.type))bad.add((QT[x.type]&&QT[x.type].label)||x.type);});});return [...bad];};
+function keyedItems(t){return flatQuestions(t).map(it=>Object.assign({},it,{key:qkey(it)}));}
+
+/* the submission each member gets: exactly the group's decision, scored like any other submission */
+async function buildSub(a,t,grp,member,startedAt){
+  const sub={id:'g_'+grp.gid+'_'+hash(member.key),testId:t.id,assignmentId:a.id,studentName:member.name,status:'submitted',startedAt:new Date(startedAt||Date.now()).toISOString(),submittedAt:new Date().toISOString(),
+    answers:JSON.parse(JSON.stringify(grp.answers||{})),flags:{},score:0,rubricScores:{},manualScores:{},strikes:0,groupId:grp.gid,groupName:grp.name,groupMembers:(grp.members||[]).map(m=>m.name)};
+  autoScore(sub,t);return sub;
+}
+
+/* ═════════════════════ STUDENT ROOM ═════════════════════ */
+const R={aid:null,a:null,t:null,items:[],st:null,own:{},drafts:{},chatSince:'',chatN:0,timer:null,busy:false,lastKind:'',holding:'',typing:0,open:{},pv:{},sentRev:{},done:false,seen:{}};
+const V={on:false,muted:true,stream:null,peers:{},queue:{},last:0};
+const wrap=()=>document.getElementById('student-wrapper');
+const call=body=>apiPost(Object.assign({aid:R.aid},body));
+const colorOf=key=>{const i=(R.st&&R.st.members||[]).findIndex(m=>m.key===key);return COLORS[(i<0?0:i)%COLORS.length];};
+const nameOf=key=>{const m=(R.st&&R.st.members||[]).find(x=>x.key===key);return m?m.name:'Someone';};
+const phaseKind=()=>{const p=R.st&&R.st.phase;return p?(p.state==='running'||p.state==='paused'?p.kind:p.state):'lobby';};
+const soloNow=()=>R.st&&R.st.phase&&R.st.phase.state==='running'&&R.st.phase.kind==='solo';
+const groupNow=()=>R.st&&R.st.phase&&R.st.phase.state==='running'&&R.st.phase.kind==='group';
+function locKey(k){return 'eaG:'+R.aid+':'+k;}
+function loadDraft(k){try{return localStorage.getItem(locKey(k))||'';}catch(e){return '';}}
+function saveDraft(k,v){try{localStorage.setItem(locKey(k),v);}catch(e){}}
+
+window.grpEnter=function(aid){
+  const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);if(!a||!t)return false;
+  Object.assign(R,{aid,a,t,items:keyedItems(t),st:null,own:{},chatSince:'',chatN:0,lastKind:'',done:false,seen:{}});
+  document.getElementById('login-page')&&document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('app')&&document.getElementById('app').classList.add('hidden');
+  const w=wrap();w.classList.remove('hidden');
+  w.innerHTML=`<div class="gr-app"><div class="gr-center"><h2>Joining your group…</h2><p>One moment.</p></div></div>`;
+  if(R.timer)clearTimeout(R.timer);loop();return true;
+};
+async function loop(){
+  if(R.done)return;
+  const my={};if(V.on){my.voice=true;my.muted=V.muted;}else my.voice=false;
+  if(Date.now()-R.typing<3500)my.typing=true;else my.typing=false;
+  const r=await call({action:'grpPoll',chatSince:R.chatSince,my,holdPen:R.holding});
+  if(r&&r.ok){R.st=r;onState();}
+  else if(r&&r.__httpError&&(r.needAccount||r.notInClass||r.status===404||r.status===403)){wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>${r.needAccount?'Please sign in':'This test is not available to you'}</h2><p>${GE(r.error||'')}</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;return;}
+  const iv=document.hidden?6000:V.on?900:(groupNow()?1500:3000);
+  R.timer=setTimeout(loop,iv);
+}
+function onState(){
+  const s=R.st;
+  if(s.waiting){wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>Waiting for a group</h2><p>Your teacher has not placed you in a group yet. This page will update by itself.</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;R.lastKind='';return;}
+  if(s.phase.state==='ended'){return finish();}
+  const kind=phaseKind();
+  if(!document.getElementById('gr-q')||kind!==R.lastKind){R.lastKind=kind;shell();}
+  paintTop();paintMembers();paintChat();items().forEach(it=>paintQ(it));
+  voiceSync(s);
+}
+const items=()=>R.items;
+function shell(){
+  const s=R.st,kind=phaseKind(),sy=window.scrollY;
+  const banner=kind==='lobby'?`<div class="gr-banner wait"><b>Waiting for your teacher to start</b>Meet your group below. Chat and voice are open. Answers unlock when the test starts.</div>`
+   :kind==='solo'?`<div class="gr-banner solo"><b>Independent work</b>Answer on your own. Your group cannot see your answers yet, and chat is off until group time.</div>`
+   :kind==='group'?`<div class="gr-banner"><b>Group time</b>You can see how everyone answered. Talk it through, change your pick if you like, and write one shared answer for each written question. Your teacher can see this room.</div>`:`<div class="gr-banner wait"><b>Paused</b>Your teacher paused the test.</div>`;
+  wrap().innerHTML=`<div class="gr-app">
+   <div class="gr-top"><h1>${GE(R.a.title||R.t.title||'Group test')} <span style="font-weight:500;opacity:.7">· ${GE(s.group.name)}</span></h1><span class="gr-pill" id="gr-ph"></span>
+    ${s.cfg.voice?`<button class="gr-btn" id="gr-mic" onclick="grpVoice()">${ICO.mic} Join voice</button>`:''}
+    <button class="gr-btn" id="gr-rd" onclick="grpReady()">We are finished</button></div>
+   <div class="gr-body"><main id="gr-q">${banner}${R.items.map(qHtml).join('')}</main>
+   <aside><div class="gr-card"><h3>Your group</h3><div id="gr-mem"></div></div>
+   ${s.cfg.chat?`<div class="gr-card"><h3>Group chat <span style="margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;font-size:12px;opacity:.7">your teacher can read this</span></h3><div class="gr-chat"><div class="gr-log" id="gr-log"></div><form class="gr-send" onsubmit="return grpSend(event)"><input id="gr-in" maxlength="500" autocomplete="off" placeholder="Message your group"><button class="gr-btn fill" type="submit" aria-label="Send">${ICO.send}</button></form></div></div>`:''}
+   <div id="gr-aud"></div></aside></div></div>`;
+  R.chatN=0;R.chatSince='';window.scrollTo(0,sy);
+}
+function docsFor(it){if(!it.passageQ)return '';const k='doc'+it.idx;if(R.seen[k])return '';R.seen[k]=1;const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);return ds.length?`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`:'';}
+function qHtml(it,i){
+  const q=it.q,n=R.items.indexOf(it)+1,key=it.key,L='ABCDEFGH';
+  let pas='';if(it.passageQ){const prev=R.items[n-2];if(!prev||prev.idx!==it.idx){const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);if(ds.length)pas=`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`;}}
+  let body='';
+  if(q.type==='mc'||q.type==='ms'){body=(q.options||[]).map((o,j)=>`<button type="button" class="gr-opt" data-k="${key}" data-i="${j}" onclick="grpPick('${key}',${j})"><span class="gr-let">${L[j]}</span><span class="gr-ot">${renderStem(o)||'(empty)'}</span><span class="gr-who" id="gr-w-${key}-${j}"></span></button>`).join('')+`<div class="gr-tally" id="gr-t-${key}"></div>`;}
+  else body=`<div id="gr-x-${key}"></div>`;
+  return `<section class="gr-q" id="gr-c-${key}">${pas}<div class="gr-qn">Question ${n}${q.type==='ms'?' · select all that apply':''}</div><div class="gr-stem">${renderStem(q.stem)||''}</div>${body}</section>`;
+}
+function paintTop(){
+  const p=R.st.phase,el=document.getElementById('gr-ph');if(!el)return;
+  let t='',c='';
+  if(p.state==='lobby'){t='Not started';c='wait';}else if(p.state==='paused'){t='Paused';c='wait';}
+  else{t=(p.kind==='solo'?'Independent time':'Group time')+` <span class="gr-clock">${fmt(p.left)}</span> <span style="opacity:.7;font-weight:500">${p.idx+1}/${p.total}</span>`;c=p.kind==='solo'?'solo':'';}
+  el.className='gr-pill '+c;el.innerHTML=t;
+  const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.className='gr-btn'+(me&&me.ready?' fill':'');rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
+  const mic=document.getElementById('gr-mic');if(mic){const dis=soloNow();mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.className='gr-btn'+(V.on&&!V.muted?' fill':'');mic.title=dis?'Voice is off during independent time':'';}
+}
+function paintMembers(){
+  const el=document.getElementById('gr-mem');if(!el)return;const solo=soloNow();
+  el.innerHTML=R.st.members.map((m,i)=>`<div class="gr-mem"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}" title="${m.online?'online':'offline'}"></span><span class="sp">${GE(m.name)}${m.key===R.st.me.key?' (you)':''}${m.typing?' <small>writing…</small>':''}</span>${m.voice?`<span title="${m.muted?'muted':'speaking allowed'}" style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+R.items.length}</small></div>`).join('');
+}
+function paintChat(){
+  const log=document.getElementById('gr-log');if(!log)return;const inp=document.getElementById('gr-in');
+  const dis=soloNow()||R.st.phase.state==='ended';if(inp){inp.disabled=dis;inp.placeholder=dis?'Chat opens at group time':'Message your group';}
+  const msgs=R.st.chat||[];if(!msgs.length)return;
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;
+  const fresh=msgs.filter(m=>m.id>R.chatSince);
+  if(!R.chatSince&&!log.children.length||fresh.length){
+    fresh.forEach(m=>{const d=document.createElement('div');d.className='gr-msg'+(m.teacher?' t':'');d.innerHTML=`<b style="color:${m.teacher?'var(--accent,#0B8F47)':colorOf(m.key)}">${GE(m.teacher?'Teacher · '+m.name:m.name)}</b><span>${GE(m.text)}</span>`;log.appendChild(d);});
+    R.chatSince=msgs[msgs.length-1].id;if(near||fresh.length===msgs.length)log.scrollTop=log.scrollHeight;
+  }
+}
+window.grpSend=function(e){e.preventDefault();const i=document.getElementById('gr-in'),v=i.value.trim();if(!v)return false;i.value='';call({action:'grpChat',text:v}).then(r=>{if(r&&r.error)toast(r.error,'error');});return false;};
+window.grpReady=function(){const me=R.st.members.find(m=>m.key===R.st.me.key);call({action:'grpReady',v:!(me&&me.ready)});if(me)me.ready=!me.ready;paintTop();};
+
+/* answers */
+function ownPick(key){if(R.own[key]!==undefined)return R.own[key].v;const me=R.st.members.find(m=>m.key===R.st.me.key);const p=me&&me.picks&&me.picks[key];return p?p.v:undefined;}
+window.grpPick=function(key,j){
+  if(!(soloNow()||groupNow()))return;
+  const it=R.items.find(x=>x.key===key),q=it.q;let v;
+  if(q.type==='ms'){const cur=Array.isArray(ownPick(key))?ownPick(key).slice():[];const k=cur.indexOf(j);if(k>=0)cur.splice(k,1);else cur.push(j);cur.sort((x,y)=>x-y);v=cur.length?cur:null;}
+  else v=ownPick(key)===j?null:j;
+  R.own[key]={v:v===null?undefined:v,at:Date.now()};
+  const me=R.st.members.find(m=>m.key===R.st.me.key);if(me){me.picks=me.picks||{};if(v===null)delete me.picks[key];else me.picks[key]={v,at:Date.now()};}
+  paintQ(it);call({action:'grpPick',key,v}).then(r=>{if(r&&r.error)toast(r.error,'error');});
+};
+function tallyOf(key){
+  const t=new Map();(R.st.members||[]).forEach(m=>{const p=m.picks&&m.picks[key];if(!p||p.v===undefined)return;const id=JSON.stringify(p.v);const e=t.get(id)||{v:p.v,n:0,who:[]};e.n++;e.who.push(m.key);t.set(id,e);});
+  return t;
+}
+function paintQ(it){
+  const q=it.q,key=it.key,solo=soloNow(),group=groupNow(),lobby=phaseKind()==='lobby';
+  if(q.type==='mc'||q.type==='ms'){
+    const mine=ownPick(key),has=j=>Array.isArray(mine)?mine.includes(j):mine===j;
+    const tl=tallyOf(key),info=R.st.info&&R.st.info[key];
+    let lead=null;if(!solo&&tl.size){lead=[...tl.values()].sort((a,b)=>b.n-a.n)[0];}
+    (q.options||[]).forEach((o,j)=>{
+      const b=document.querySelector(`.gr-opt[data-k="${key}"][data-i="${j}"]`);if(!b)return;
+      b.classList.toggle('on',!!has(j));b.disabled=lobby||R.st.phase.state==='paused';
+      const leadHere=lead&&(Array.isArray(lead.v)?lead.v.includes(j)&&q.type==='ms':lead.v===j);b.classList.toggle('lead',!!leadHere&&!!group);
+      const w=document.getElementById(`gr-w-${key}-${j}`);if(!w)return;
+      if(solo||lobby){w.innerHTML='';return;}
+      const who=[];(R.st.members||[]).forEach((m,mi)=>{const p=m.picks&&m.picks[key];if(!p||p.v===undefined)return;if(Array.isArray(p.v)?p.v.includes(j):p.v===j)who.push(`<span class="gr-chip" style="background:${COLORS[mi%COLORS.length]}" title="${GE(m.name)}">${GE(initials(m.name))}</span>`);});
+      w.innerHTML=who.join('');
+    });
+    const t=document.getElementById('gr-t-'+key);
+    if(t){
+      if(solo||lobby)t.innerHTML=solo?'Only you can see your answer right now.':'';
+      else if(!tl.size)t.innerHTML='Nobody has answered yet.';
+      else if(info&&info.tie)t.innerHTML=`<span class="gr-tie">Tied.</span> Talk it over: the group needs a majority.`;
+      else if(info)t.innerHTML=`Group answer: <b>${(Array.isArray(lead.v)?lead.v:[lead.v]).map(x=>'ABCDEFGH'[x]).join(', ')}</b> (${info.n} of ${R.st.members.length}${R.st.members.some(m=>!m.picks||!m.picks[key])?', some have not answered':''})`;
+    }
+    return;
+  }
+  paintText(it);
+}
+function paintText(it){
+  const key=it.key,host=document.getElementById('gr-x-'+key);if(!host)return;
+  const lobby=phaseKind()==='lobby';
+  if(lobby){host.innerHTML='<div class="gr-tally">Written answers open when the test starts.</div>';host.dataset.m='lobby';return;}
+  if(soloNow()){
+    if(host.dataset.m!=='solo'){host.dataset.m='solo';host.innerHTML=`<textarea class="gr-ta" id="gr-d-${key}" placeholder="Draft your own answer here. Nobody else can see it. In group time you can paste it into the shared answer." oninput="grpDraft('${key}',this.value)"></textarea>`;document.getElementById('gr-d-'+key).value=loadDraft(key);}
+    return;
+  }
+  const r=(R.st.resp||{})[key]||{text:'',rev:0,pen:null,hist:[]},me=R.st.me.key,pen=r.pen,mineP=pen&&pen.key===me;
+  if(host.dataset.m!=='group'){host.dataset.m='group';host.innerHTML=`<div class="gr-qn" style="margin-bottom:4px">Shared answer · one answer for the whole group</div><div class="gr-pen" id="gr-p-${key}"></div><textarea class="gr-ta" id="gr-s-${key}" oninput="grpType('${key}',this.value)" onblur="grpBlur('${key}')"></textarea><div id="gr-h-${key}"></div>`;R.sentRev[key]=-1;}
+  const ta=document.getElementById('gr-s-'+key),ended=R.st.phase.state!=='running';
+  ta.readOnly=!mineP||ended;ta.placeholder=mineP?'You have the pen. Type the group’s answer.':'Take the pen to type. Everyone can read this live.';
+  if(document.activeElement!==ta&&ta.value!==r.text){ta.value=r.text;}
+  else if(!mineP&&ta.value!==r.text){ta.value=r.text;}
+  if(mineP)R.holding=key;else if(R.holding===key)R.holding='';
+  const ph=document.getElementById('gr-p-'+key),others=R.st.members.filter(m=>m.key!==me);
+  let h='';
+  if(mineP){
+    h=`<span><b>You have the pen.</b></span><select class="gr-sel" id="gr-pass-${key}">${others.map(m=>`<option value="${GE(m.key)}">${GE(m.name)}</option>`).join('')}</select><button class="gr-btn" onclick="grpPass('${key}')">Pass the pen</button><button class="gr-btn" onclick="grpPen('${key}','release')">Put it down</button>`;
+    if(loadDraft(key).trim()&&!r.text.trim())h+=`<button class="gr-btn" onclick="grpUseDraft('${key}')">Use my draft</button>`;
+    if(pen.req&&pen.req.length)h+=`<span style="flex-basis:100%">${pen.req.map(k=>GE(nameOf(k))).join(', ')} would like the pen.</span>`;
+  }else if(pen){h=`<span><b>${GE(pen.name)}</b> has the pen.</span><button class="gr-btn" onclick="grpPen('${key}','take')">Ask for the pen</button>`;}
+  else h=`<span>Nobody has the pen.</span><button class="gr-btn fill" onclick="grpPen('${key}','take')" ${ended?'disabled':''}>Take the pen</button>`;
+  h+=`<button class="gr-btn" onclick="grpHist('${key}')">History (${(r.hist||[]).length})</button>${r.byName?`<small style="opacity:.75">last edit by ${GE(r.byName)}</small>`:''}`;
+  const sig=h+'|'+(r.hist||[]).length+(R.open[key]?'o':'')+(R.pv[key]?R.pv[key].id:'');
+  if(ph.dataset.sig!==sig){ph.dataset.sig=sig;const hasFocus=ph.contains(document.activeElement);if(!hasFocus)ph.innerHTML=h;}
+  paintHist(key,r);
+}
+function paintHist(key,r){
+  const el=document.getElementById('gr-h-'+key);if(!el)return;
+  if(!R.open[key]){el.innerHTML='';return;}
+  const pv=R.pv[key];
+  el.innerHTML=`<div class="gr-hist"><b>Earlier versions</b>${(r.hist||[]).slice().reverse().map(h=>`<div><span>${new Date(h.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span><span>${GE(h.name||'Someone')}</span><span style="opacity:.7">${h.n} characters${h.note?' · '+GE(h.note):''}</span><button class="gr-btn" onclick="grpPreview('${key}','${h.id}')">View</button><button class="gr-btn" onclick="grpRestore('${key}','${h.id}')">Restore</button></div>`).join('')||'<div>Nothing yet.</div>'}${pv?`<div style="display:block;margin-top:8px;white-space:pre-wrap;border-top:1px solid var(--border,#ccc);padding-top:8px">${GE(pv.text)}</div>`:''}</div>`;
+}
+window.grpHist=function(key){R.open[key]=!R.open[key];R.pv[key]=null;const ph=document.getElementById('gr-p-'+key);if(ph)ph.dataset.sig='';paintText(R.items.find(x=>x.key===key));};
+window.grpPreview=async function(key,id){const r=await call({action:'grpVersion',key,hid:id});if(r&&r.ok){R.pv[key]={id,text:r.text};paintText(R.items.find(x=>x.key===key));}};
+window.grpRestore=async function(key,id){if(!confirm('Put this earlier version back as the group answer? The current text is kept in the history.'))return;const r=await call({action:'grpRestore',key,hid:id});if(r&&r.error)toast(r.error,'error');else toast('Restored.','success');};
+window.grpPen=async function(key,op,to){const r=await call({action:'grpPen',key,op,to});if(r&&r.error)toast(r.error,'error');else if(r&&r.busy)toast(r.holder+' has the pen. They have been asked to pass it.','info');if(r&&r.ok){const x=await call({action:'grpPoll',chatSince:R.chatSince,holdPen:R.holding});if(x&&x.ok){R.st=x;onState();}}};
+window.grpPass=function(key){const s=document.getElementById('gr-pass-'+key);if(s)grpPen(key,'pass',s.value);};
+window.grpUseDraft=function(key){const ta=document.getElementById('gr-s-'+key);ta.value=loadDraft(key);grpType(key,ta.value);};
+window.grpDraft=function(key,v){saveDraft(key,v);};
+let typeT={};
+window.grpType=function(key,v){
+  R.typing=Date.now();clearTimeout(typeT[key]);typeT[key]=setTimeout(()=>sendText(key,v,false),450);
+};
+window.grpBlur=function(key){const ta=document.getElementById('gr-s-'+key);if(ta&&!ta.readOnly){clearTimeout(typeT[key]);sendText(key,ta.value,false);}};
+async function sendText(key,v,confirmed){
+  const r=await call({action:'grpText',key,text:v,confirm:confirmed||undefined});
+  if(r&&r.needConfirm){if(confirm('This deletes most of the group’s answer ('+r.from+' characters down to '+r.to+'). The old version is kept in History. Continue?'))return sendText(key,v,true);const ta=document.getElementById('gr-s-'+key);const cur=(R.st.resp[key]||{}).text||'';if(ta)ta.value=cur;return;}
+  if(r&&r.__httpError&&r.status===409){toast('You no longer have the pen. Your last words were not saved to the shared answer.','error');const ta=document.getElementById('gr-s-'+key);if(ta&&r.text!==undefined)ta.value=r.text;}
+}
+
+/* finishing: every member's own copy carries the group's decision */
+async function finish(){
+  if(R.done)return;R.done=true;clearTimeout(R.timer);voiceStop();
+  wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>Group time is over</h2><p>Saving your group’s answers…</p></div></div>`;
+  let ok=false,msg='';
+  for(let i=0;i<6&&!ok;i++){
+    const f=await call({action:'grpFinal'});
+    if(f&&f.ok&&f.groups&&f.groups[0]){
+      const g=f.groups[0],me=R.st&&R.st.me,member=g.members.find(m=>R.st&&m.key===R.st.me.key)||{key:R.st.me.key,name:R.st.me.name};
+      const sub=await buildSub(R.a,R.t,g,member,g.startedAt);
+      const r=await apiPost({action:'upsertSubmission',submission:sub});
+      if(r&&r.ok){ok=true;APP.submissions=(APP.submissions||[]).filter(s=>s.id!==sub.id);APP.submissions.push(Object.assign(sub,{groupName:g.name}));try{cacheLocally();}catch(e){}}
+      else msg=(r&&r.error)||'';
+    }
+    if(!ok)await new Promise(r=>setTimeout(r,1500));
+  }
+  wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>${ok?'Your group’s work is in':'We could not save yet'}</h2><p>${ok?'Your teacher will grade one answer for your group. Results show here once released.':GE(msg||'Check your connection and reload this page. Nothing is lost.')}</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;
+}
+
+/* ═════════ voice: a small peer-to-peer mesh. The server only passes the setup messages along. ═════════ */
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+window.grpVoice=async function(){
+  if(V.on){V.muted=!V.muted;applyMute();paintTop();if(V.muted&&false)voiceStop();return;}
+  if(soloNow()){toast('Voice is off during independent time.','info');return;}
+  try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){toast('Could not use your microphone. Allow microphone access in your browser, then try again.','error');return;}
+  V.on=true;V.muted=false;applyMute();paintTop();
+  if(!document.getElementById('gr-leave')){const m=document.getElementById('gr-mic');if(m)m.insertAdjacentHTML('afterend','<button class="gr-btn warn" id="gr-leave" onclick="grpLeaveVoice()">Leave voice</button>');}
+};
+window.grpLeaveVoice=function(){voiceStop();const l=document.getElementById('gr-leave');if(l)l.remove();paintTop();};
+function applyMute(){if(V.stream)V.stream.getAudioTracks().forEach(t=>t.enabled=!V.muted&&!soloNow());}
+function voiceStop(){V.on=false;V.muted=true;Object.keys(V.peers).forEach(k=>closePeer(k));if(V.stream){V.stream.getTracks().forEach(t=>t.stop());V.stream=null;}}
+function closePeer(k){const p=V.peers[k];if(!p)return;try{p.pc.close();}catch(e){}if(p.el&&p.el.parentNode)p.el.remove();delete V.peers[k];}
+function mkPeer(key){
+  if(V.peers[key])return V.peers[key];
+  const pc=new RTCPeerConnection(ICE),p={pc,el:null,ready:false};V.peers[key]=p;
+  if(V.stream)V.stream.getTracks().forEach(t=>pc.addTrack(t,V.stream));
+  pc.onicecandidate=e=>{if(e.candidate)call({action:'grpSignal',to:key,data:{t:'ice',c:e.candidate}});};
+  pc.ontrack=e=>{let a=p.el;if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;p.el=a;(document.getElementById('gr-aud')||document.body).appendChild(a);}a.srcObject=e.streams[0];a.muted=soloNow();a.play&&a.play().catch(()=>{});};
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){closePeer(key);}};
+  return p;
+}
+async function offerTo(key){
+  const p=mkPeer(key);if(!V.stream)p.pc.addTransceiver('audio',{direction:'recvonly'});
+  const o=await p.pc.createOffer();await p.pc.setLocalDescription(o);call({action:'grpSignal',to:key,data:{t:'offer',sdp:p.pc.localDescription}});
+}
+async function onSignal(sg){
+  const d=sg.data,key=sg.from;
+  if(!V.on)return;
+  if(d.t==='offer'){closePeer(key);const p=mkPeer(key);await p.pc.setRemoteDescription(d.sdp);p.ready=true;(V.queue[key]||[]).splice(0).forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);call({action:'grpSignal',to:key,data:{t:'answer',sdp:p.pc.localDescription}});}
+  else if(d.t==='answer'){const p=V.peers[key];if(p&&p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d.sdp);p.ready=true;(V.queue[key]||[]).splice(0).forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));}}
+  else if(d.t==='ice'){const p=V.peers[key];if(p&&p.ready)p.pc.addIceCandidate(d.c).catch(()=>{});else(V.queue[key]=V.queue[key]||[]).push(d.c);}
+}
+function voiceSync(s){
+  (s.signals||[]).forEach(sg=>{onSignal(sg).catch(()=>{});});
+  const solo=soloNow();applyMute();
+  Object.values(V.peers).forEach(p=>{if(p.el)p.el.muted=solo;});
+  if(!V.on)return;
+  const me=s.me.key;
+  s.members.forEach(m=>{
+    if(m.key===me)return;
+    if(m.voice&&!V.peers[m.key]&&me<m.key){offerTo(m.key).catch(()=>closePeer(m.key));}
+    if(!m.voice&&V.peers[m.key]&&!m.online)closePeer(m.key);
+  });
+}
+
+/* ═════════════════════ TEACHER MONITOR ═════════════════════ */
+const M={aid:null,a:null,t:null,st:null,sel:null,tab:'chat',timer:null,chatSince:{},logs:{},listen:null,tv:{peers:{},queue:{},on:false},edit:null,rev:0};
+const mcall=body=>apiPost(Object.assign({aid:M.aid},body));
+window.grpMonitorOpen=function(aid){
+  const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);if(!a||!t)return;
+  Object.assign(M,{aid,a,t,st:null,sel:null,tab:'chat',chatSince:{},logs:{},listen:null,edit:null});
+  let el=document.getElementById('gr-mon');if(!el){el=document.createElement('div');el.id='gr-mon';el.className='gr-mon';document.body.appendChild(el);}
+  el.innerHTML='<div class="gr-center"><h2>Opening the group room…</h2></div>';
+  clearTimeout(M.timer);mloop(true);
+};
+window.grpMonitorClose=function(){clearTimeout(M.timer);M.timer=null;mStopListen();const el=document.getElementById('gr-mon');if(el)el.remove();};
+async function mloop(first){
+  if(!document.getElementById('gr-mon'))return;
+  const r=await mcall({action:'grpMonitor',autoform:false,chatSince:M.chatSince,listen:M.listen});
+  if(r&&r.ok){M.st=r;if(!M.sel||!r.groups.some(g=>g.id===M.sel))M.sel=r.groups[0]&&r.groups[0].id||null;mPaint(first);(r.signals||[]).forEach(sg=>tSignal(sg).catch(()=>{}));}
+  else if(r&&r.error&&first){document.getElementById('gr-mon').innerHTML=`<div class="gr-center"><h2>Could not open</h2><p>${GE(r.error)}</p><button class="gr-btn" onclick="grpMonitorClose()">Close</button></div>`;return;}
+  M.timer=setTimeout(()=>mloop(false),M.listen?1000:2000);
+}
+const gSel=()=>M.st&&M.st.groups.find(g=>g.id===M.sel);
+function mPaint(first){
+  const el=document.getElementById('gr-mon'),s=M.st,p=s.phase;
+  const ctl=(op,label,cls,extra)=>`<button class="gr-btn ${cls||''}" onclick="grpCtl('${op}'${extra?','+extra:''})">${label}</button>`;
+  let c='';
+  if(p.state==='lobby')c=(s.groups.length?ctl('start','Start the test','fill'):'')+(s.cfg.mode==='random'?ctl('form','Make new random groups'):'');
+  else if(p.state==='running')c=ctl('pause','Pause')+ctl('next',p.idx+1<p.total?'Next phase':'End test')+ctl('extend','+2 min','','2')+ctl('end','End now','warn');
+  else if(p.state==='paused')c=ctl('resume','Resume','fill')+ctl('end','End now','warn');
+  else c=`<button class="gr-btn fill" onclick="grpSubmitAll()">Submit every group’s work</button>`+ctl('reopen','Reopen');
+  const status=p.state==='lobby'?'Not started':p.state==='ended'?'Ended':p.state==='paused'?'Paused':(p.kind==='solo'?'Independent time':'Group time')+' '+fmt(p.left)+' · '+(p.idx+1)+'/'+p.total;
+  if(first||!document.getElementById('gr-mon-main')){
+    el.innerHTML=`<div class="gr-top" id="gr-mon-head"></div><div class="gr-mon-b"><div id="gr-mon-left"></div><div id="gr-mon-main"></div></div>`;
+  }
+  const hd=document.getElementById('gr-mon-head'),hs=c+p.state;
+  if(hd.dataset.sig!==hs){hd.dataset.sig=hs;hd.innerHTML=`<h1>${GE(M.a.title||M.t.title)} <span style="font-weight:500;opacity:.7">· group room</span></h1><span class="gr-pill" id="gr-mon-ph"></span>${c}<button class="gr-btn" onclick="grpMonitorClose()">Close</button>`;}
+  const pill=document.getElementById('gr-mon-ph');pill.textContent=status;pill.className='gr-pill '+(p.kind==='solo'&&p.state==='running'?'solo':p.state==='running'?'':'wait');
+  const list=s.groups.map(g=>{const on=g.members.filter(m=>m.online).length,rd=g.members.filter(m=>m.ready).length;return `<button class="gr-g ${g.id===M.sel?'on':''}" onclick="grpSel('${g.id}')"><b>${GE(g.name)}</b><small>${on}/${g.members.length} online · ${g.members.filter(m=>m.voice).length} on voice${rd?' · '+rd+' finished':''}</small><small>${g.members.map(m=>GE(m.name.split(' ')[0])).join(', ')}</small></button>`;}).join('')||'<div class="gr-note">No groups yet.</div>';
+  const un=s.unplaced.length?`<div class="gr-card"><h3>Not in a group (${s.unplaced.length})</h3><div class="gr-note">${s.unplaced.map(u=>GE(u.name)).join(', ')}</div></div>`:'';
+  const left=document.getElementById('gr-mon-left'),setup=p.state==='lobby'?mSetup():'';
+  const ls=setup+list+un;
+  if(left.dataset.sig!==ls&&!(left.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')){left.dataset.sig=ls;left.innerHTML=setup+`<div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:4px 0 8px">Groups</div>${list}${un}`;}
+  const g=gSel(),main=document.getElementById('gr-mon-main');
+  if(!g){main.innerHTML=p.state==='lobby'?'':'<div class="gr-note">Select a group.</div>';delete main.dataset.gid;return;}
+  if(main.dataset.gid!==g.id){main.dataset.gid=g.id;main.innerHTML=`<div id="gr-gh"></div><div class="gr-tabs">${['chat','Chat','answers','Answers','voice','Voice'].reduce((h,x,i,a)=>i%2?h:h+`<button class="gr-btn ${M.tab===x?'on':''}" onclick="grpTab('${x}')">${a[i+1]}</button>`,'')}</div><div id="gr-tab"></div>`;document.getElementById('gr-tab').innerHTML=tabHtml(g);mAfter();}
+  const gh=document.getElementById('gr-gh'),hh=mHead(g);if(gh.dataset.sig!==hh){gh.dataset.sig=hh;gh.innerHTML=hh;}
+  mUpdate(g);
+}
+function mSetup(){
+  const s=M.st,asg=s.cfg.mode==='assigned',all=[];s.groups.forEach((g,gi)=>g.members.forEach(m=>all.push({m,gi})));s.unplaced.forEach(u=>all.push({m:u,gi:-1}));
+  const n=Math.max(s.groups.length,1)+ (asg?1:0);
+  return `<div class="gr-card"><h3>Groups</h3><div class="gr-note">${s.cfg.mode==='random'?`Random groups of about ${s.cfg.size}. Late students are added automatically.`:'You choose each student’s group. Students without one wait until you place them.'}</div>
+   <div style="padding:0 14px 12px">${asg||s.groups.length?all.map(x=>`<div class="gr-row"><span style="flex:1;min-width:90px">${GE(x.m.name)}</span><select class="gr-sel grp-as" data-k="${GE(x.m.key)}"><option value="0">None</option>${Array.from({length:Math.max(n,6)},(_,i)=>`<option value="${i+1}" ${x.gi===i?'selected':''}>Group ${i+1}</option>`).join('')}</select></div>`).join(''):''}
+   <div class="gr-row">${asg||s.groups.length?`<button class="gr-btn fill" onclick="grpSaveGroups()">Save groups</button>`:''}${!s.groups.length&&s.cfg.mode==='random'?`<button class="gr-btn fill" onclick="grpCtl('form')">Make groups</button>`:''}</div></div></div>`;
+}
+function mHead(g){
+  return `<div class="gr-card"><h3><span>${GE(g.name)}</span> <button class="gr-btn" style="margin-left:auto" onclick="grpRename('${g.id}')">Rename</button></h3>
+   <div style="padding:10px 14px">${g.members.map((m,i)=>`<div class="gr-mem" style="padding:4px 0"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}"></span><span class="sp">${GE(m.name)}</span>${m.voice?`<span style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+M.st.qs.length+' answered'}</small></div>`).join('')}</div></div>`;
+}
+function tabHtml(g){
+  if(M.tab==='chat')return `<div class="gr-card gr-chat"><div class="gr-log" id="gr-mlog"></div><form class="gr-send" onsubmit="return grpTSend(event)"><input id="gr-min" maxlength="500" autocomplete="off" placeholder="Message this group as the teacher"><button class="gr-btn fill" type="submit">${ICO.send}</button></form></div>`;
+  if(M.tab==='voice')return `<div class="gr-card"><div class="gr-note">Listen in to this group’s voice chat. Your microphone stays off, and students are not notified beyond seeing a teacher message when you join. ${M.listen===g.id?'<b>Listening.</b>':''}</div><div style="padding:0 14px 14px;display:flex;gap:8px">${M.listen===g.id?'<button class="gr-btn warn" onclick="grpListen(null)">Stop listening</button>':`<button class="gr-btn fill" onclick="grpListen('${g.id}')" ${g.members.some(m=>m.voice)?'':'disabled'}>Listen in</button>`}</div><div id="gr-taud"></div></div>`;
+  return M.t&&mAnswers(g);
+}
+function mAnswers(g){
+  const items=keyedItems(M.t),L='ABCDEFGH';
+  return items.map((it,i)=>{const q=it.q,key=it.key;let b='';
+    const info=g.info&&g.info[key];
+    if(q.type==='mc'||q.type==='ms')b=(q.options||[]).map((o,j)=>{const who=g.members.filter(m=>{const p=m.picks&&m.picks[key];return p&&(Array.isArray(p.v)?p.v.includes(j):p.v===j);});return `<div class="gr-row"><span class="gr-let" style="width:24px;height:24px;font-size:12px">${L[j]}</span><span style="flex:1;min-width:120px">${renderStem(o)}</span>${who.map(m=>`<span class="gr-chip" style="background:${COLORS[g.members.indexOf(m)%COLORS.length]}" title="${GE(m.name)}">${GE(initials(m.name))}</span>`).join('')}</div>`;}).join('')+(info?`<div class="gr-tally">${info.tie?'<span class="gr-tie">Tied.</span> ':''}Majority: ${info.n} of ${g.members.length}</div>`:'');
+    else{const r=g.resp&&g.resp[key]||{text:'',hist:[]};b=`<div style="white-space:pre-wrap;border:1.5px solid var(--border,#ccc);border-radius:8px;padding:10px;min-height:44px">${GE(r.text)||'<i style="opacity:.6">Nothing written yet.</i>'}</div><div class="gr-tally">${r.pen?GE(r.pen.name)+' has the pen. ':''}${r.byName?'Last edit by '+GE(r.byName)+'. ':''}${(r.hist||[]).length} earlier versions. ${(r.hist||[]).length?`<select class="gr-sel" id="gr-rs-${key}">${r.hist.slice().reverse().map(h=>`<option value="${h.id}">${new Date(h.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ${GE(h.name||'')} (${h.n} chars)</option>`).join('')}</select> <button class="gr-btn" onclick="grpTRestore('${key}')">Restore</button>`:''}</div>`;}
+    return `<div class="gr-q"><div class="gr-qn">Question ${i+1}</div><div class="gr-stem" style="font-size:15px">${renderStem(q.stem)}</div>${b}</div>`;}).join('');
+}
+function mAfter(){
+  const g=gSel();if(!g)return;
+  if(M.tab==='chat'){const log=document.getElementById('gr-mlog');if(log){log.innerHTML='';(M.logs[g.id]||[]).forEach(m=>addMsg(log,m,g.id));log.scrollTop=log.scrollHeight;}}
+}
+function addMsg(log,m,gid){const d=document.createElement('div');d.className='gr-msg'+(m.teacher?' t':'');d.innerHTML=`<b>${GE(m.teacher?'Teacher · '+m.name:m.name)}</b> <button class="gr-btn warn" style="padding:0 6px;font-size:11px;float:right" onclick="grpDelMsg('${gid}','${m.id}')">Delete</button><span>${GE(m.text)}</span>`;d.dataset.id=m.id;log.appendChild(d);}
+function mUpdate(g){
+  if(!g)return;
+  (M.st.groups).forEach(x=>{const arr=M.logs[x.id]=M.logs[x.id]||[];(x.chat||[]).forEach(m=>{if(!arr.some(y=>y.id===m.id)){arr.push(m);if(x.id===M.sel&&M.tab==='chat'){const log=document.getElementById('gr-mlog');if(log){const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;addMsg(log,m,x.id);if(near)log.scrollTop=log.scrollHeight;}}}M.chatSince[x.id]=m.id>(M.chatSince[x.id]||'')?m.id:M.chatSince[x.id];});});
+  if(M.tab==='answers'){const el=document.getElementById('gr-tab');if(el&&!el.contains(document.activeElement)){const h=mAnswers(g);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}}
+}
+window.grpSel=function(id){M.sel=id;const l=document.getElementById('gr-mon-left');if(l)l.dataset.sig='';mPaint(false);};
+window.grpTab=function(k){M.tab=k;const g=gSel();const t=document.getElementById('gr-tab');t.dataset.h='';t.innerHTML=tabHtml(g);document.querySelectorAll('.gr-tabs button').forEach((b,i)=>b.classList.toggle('on',['chat','answers','voice'][i]===k));mAfter();};
+window.grpCtl=async function(op,min){
+  if(op==='end'&&!confirm('End the test now for every group?'))return;
+  if(op==='form'&&M.st.groups.length&&!confirm('Make new random groups? The current groups are replaced.'))return;
+  const r=await mcall({action:'grpCtl',op,min,size:M.a.group&&M.a.group.size});if(r&&r.error)toast(r.error,'error');
+  if(op==='end'||(op==='next'&&r&&r.phase&&r.phase.state==='ended')){toast('Ended. Use “Submit every group’s work” to hand it in for grading.','success');}
+  mloop(true);
+};
+window.grpSaveGroups=async function(){
+  const map={};document.querySelectorAll('.grp-as').forEach(s=>{const n=parseInt(s.value,10);if(n>0)(map[n]=map[n]||[]).push(s.dataset.k);});
+  const old=M.st.groups,groups=Object.keys(map).sort((a,b)=>a-b).map((n,i)=>({name:(old[n-1]&&old[n-1].name)||'Group '+n,keys:map[n]}));
+  const r=await mcall({action:'grpCtl',op:'setGroups',groups});if(r&&r.error)toast(r.error,'error');else toast('Groups saved.','success');mloop(true);
+};
+window.grpRename=async function(id){const g=M.st.groups.find(x=>x.id===id),n=prompt('Group name',g.name);if(!n)return;await mcall({action:'grpCtl',op:'rename',gid:id,name:n});mloop(true);};
+window.grpTSend=function(e){e.preventDefault();const i=document.getElementById('gr-min'),v=i.value.trim();if(!v)return false;i.value='';mcall({action:'grpChat',gid:M.sel,text:v}).then(r=>{if(r&&r.error)toast(r.error,'error');});return false;};
+window.grpDelMsg=async function(gid,id){await mcall({action:'grpDelChat',gid,id});M.logs[gid]=(M.logs[gid]||[]).filter(x=>x.id!==id);const d=document.querySelector(`#gr-mlog [data-id="${id}"]`);if(d)d.remove();};
+window.grpTRestore=async function(key){const s=document.getElementById('gr-rs-'+key);if(!s)return;if(!confirm('Put this version back as the group’s answer?'))return;const r=await mcall({action:'grpRestore',gid:M.sel,key,hid:s.value});toast(r&&r.ok?'Restored.':((r&&r.error)||'Failed'),r&&r.ok?'success':'error');mloop(true);};
+window.grpSubmitAll=async function(){
+  if(!confirm('Hand in every group’s work for grading? Each member gets one copy of the group’s answers. Anything students already submitted is overwritten with the same answers.'))return;
+  const f=await mcall({action:'grpFinal',force:true});if(!f||!f.ok){toast((f&&f.error)||'Could not read the groups.','error');return;}
+  let n=0;
+  for(const g of f.groups)for(const m of g.members){const sub=await buildSub(M.a,M.t,g,m,g.startedAt);sub.scanStudentKey=m.key;
+    const r=await apiPost({action:'upsertSubmission',submission:sub});if(r&&r.ok){n++;sub.studentKey=m.key;APP.submissions=(APP.submissions||[]).filter(s=>s.id!==sub.id);APP.submissions.push(sub);}}
+  try{cacheLocally();}catch(e){}
+  toast(n+' submissions created. Grade any member’s copy and it applies to the whole group.','success');
+};
+
+/* teacher listening in: receive-only */
+window.grpListen=async function(gid){
+  mStopListen();if(!gid){M.listen=null;grpTab('voice');return;}
+  M.listen=gid;M.tv.on=true;grpTab('voice');
+};
+function mStopListen(){Object.keys(M.tv.peers).forEach(k=>{try{M.tv.peers[k].pc.close();}catch(e){}if(M.tv.peers[k].el)M.tv.peers[k].el.remove();});M.tv.peers={};M.tv.on=false;M.listen=null;}
+async function tSignal(sg){
+  const d=sg.data,key=sg.from;if(!M.tv.on)return;
+  const p=M.tv.peers[key];
+  if(d.t==='answer'&&p&&p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d.sdp);p.ready=true;(M.tv.queue[key]||[]).splice(0).forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));}
+  else if(d.t==='ice'){if(p&&p.ready)p.pc.addIceCandidate(d.c).catch(()=>{});else(M.tv.queue[key]=M.tv.queue[key]||[]).push(d.c);}
+}
+async function tOffer(key){
+  const pc=new RTCPeerConnection(ICE),p={pc,el:null,ready:false};M.tv.peers[key]=p;pc.addTransceiver('audio',{direction:'recvonly'});
+  pc.onicecandidate=e=>{if(e.candidate)mcall({action:'grpSignal',gid:M.listen,to:key,data:{t:'ice',c:e.candidate}});};
+  pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.srcObject=e.streams[0];p.el=a;(document.getElementById('gr-taud')||document.body).appendChild(a);a.play&&a.play().catch(()=>{});};
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){if(p.el)p.el.remove();delete M.tv.peers[key];}};
+  const o=await pc.createOffer();await pc.setLocalDescription(o);mcall({action:'grpSignal',gid:M.listen,to:key,data:{t:'offer',sdp:pc.localDescription}});
+}
+setInterval(()=>{if(!M.listen||!M.st)return;const g=M.st.groups.find(x=>x.id===M.listen);if(!g)return;g.members.forEach(m=>{if(m.voice&&!M.tv.peers[m.key])tOffer(m.key).catch(()=>{});if(!m.voice&&M.tv.peers[m.key]){try{M.tv.peers[m.key].pc.close();}catch(e){}if(M.tv.peers[m.key].el)M.tv.peers[m.key].el.remove();delete M.tv.peers[m.key];}});},1500);
+
+/* ═════════════════════ ASSIGNMENT SETTINGS ═════════════════════ */
+const GP={ph:[]};
+window.grpFields=function(a,t){
+  const g=(a&&a.group)||{};GP.ph=(g.phases&&g.phases.length?g.phases:[{k:'solo',min:10},{k:'group',min:20}]).map(p=>({k:p.k,min:p.min}));
+  const bad=t?grpUnsupported(t):[];
+  return `<div class="assign-section" id="gp-sec"><div class="assign-section-title">Group test</div>
+   <label class="checkbox-wrap mb-2"><input type="checkbox" id="gp-on" ${g.on?'checked':''} onchange="document.getElementById('gp-box').style.display=this.checked?'':'none'"><span style="font-size:13px"><b>Students work in groups</b> in a shared room with chat and voice</span></label>
+   <div id="gp-box" style="${g.on?'':'display:none'}">
+    ${bad.length?`<div class="gr-banner solo" style="font-size:13px"><b>Heads up</b>Group tests support multiple choice, select all, short answer and essay questions. This test also has: ${GE(bad.join(', '))}. Those questions will not appear in the group room.</div>`:''}
+    <div class="form-group"><label class="form-label">Group size</label><input id="gp-size" type="number" min="2" max="8" class="form-control" value="${g.size||3}"></div>
+    <div class="form-group"><label class="form-label">How groups are made</label><select id="gp-mode" class="form-control"><option value="random" ${g.mode!=='assigned'?'selected':''}>Random, made when you open the room</option><option value="assigned" ${g.mode==='assigned'?'selected':''}>I assign them</option></select></div>
+    <div class="form-group"><label class="form-label">Timeline</label><div id="gp-ph"></div><button type="button" class="btn btn-secondary btn-sm" onclick="grpAddPh()">Add a phase</button><div class="text-muted" style="font-size:12px;margin-top:6px">Independent time: everyone answers alone and cannot see others. Group time: picks are shared, chat and voice open, and written answers become one shared answer.</div></div>
+    <label class="checkbox-wrap mb-2"><input type="checkbox" id="gp-chat" ${g.chat!==false?'checked':''}><span style="font-size:13px">Group chat (you can read and join every chat)</span></label>
+    <label class="checkbox-wrap mb-2"><input type="checkbox" id="gp-voice" ${g.voice!==false?'checked':''}><span style="font-size:13px">Voice chat (students can mute and unmute)</span></label>
+    <div class="text-muted" style="font-size:12px">Group tests need a class and signed-in students. Multiple choice follows the majority pick. Each group hands in one answer, and your grade applies to every member.</div>
+   </div></div>`;
+};
+function paintPh(){const el=document.getElementById('gp-ph');if(!el)return;el.innerHTML=GP.ph.map((p,i)=>`<div class="gr-row"><select class="gr-sel" onchange="GPph(${i},'k',this.value)"><option value="solo" ${p.k==='solo'?'selected':''}>Independent time</option><option value="group" ${p.k==='group'?'selected':''}>Group time</option></select><input type="number" min="1" max="240" class="gr-sel" style="width:76px" value="${p.min}" onchange="GPph(${i},'min',this.value)"> min <button type="button" class="btn btn-ghost btn-sm" onclick="GPdel(${i})" ${GP.ph.length<2?'disabled':''}>✕</button></div>`).join('');}
+window.GPph=(i,k,v)=>{GP.ph[i][k]=k==='min'?Math.max(1,Math.min(240,parseInt(v,10)||5)):v;};
+window.GPdel=i=>{GP.ph.splice(i,1);paintPh();};
+window.grpAddPh=()=>{if(GP.ph.length>=8)return;GP.ph.push({k:GP.ph.length&&GP.ph[GP.ph.length-1].k==='group'?'solo':'group',min:10});paintPh();};
+window.grpExtras=function(){
+  const on=document.getElementById('gp-on');if(!on)return {};
+  if(!on.checked)return {group:{on:false}};
+  return {group:{on:true,size:Math.max(2,Math.min(8,parseInt(document.getElementById('gp-size').value,10)||3)),mode:document.getElementById('gp-mode').value,phases:GP.ph.map(p=>({k:p.k,min:p.min})),chat:document.getElementById('gp-chat').checked,voice:document.getElementById('gp-voice').checked},requireAccount:true};
+};
+window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-sec'))return;host.insertAdjacentHTML('beforeend',grpFields(a,t));paintPh();};
+{const ex=window.fxAsgExtras;if(typeof ex==='function'){window.fxAsgExtras=function(){return Object.assign(ex.apply(this,arguments),grpExtras());};}}
+{const o=window.openAssignModal;if(typeof o==='function'){window.openAssignModal=function(id){o.apply(this,arguments);const t=APP.tests.find(x=>x.id===id);if(t&&t.kind==='survey')return;grpMountFields(document.querySelector('#modal-container .modal-body'),null,t);};}}
+{const o=window.fxAsgAccessModal;if(typeof o==='function'){window.fxAsgAccessModal=function(aid){o.apply(this,arguments);const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);const b=document.querySelector('#modal-container .modal-body');if(b&&a){const sec=b.querySelector('.assign-section');if(sec)sec.insertAdjacentHTML('afterend',grpFields(a,t));paintPh();}};}}
+/* where teachers open the live view of an assignment */
+{const o=window.fxLiveOpen;if(typeof o==='function'){window.fxLiveOpen=function(id){const a=APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on){grpMonitorOpen(id);return;}return o.apply(this,arguments);};}}
+/* where students open a test */
+{const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&typeof stuToken==='function'&&stuToken()){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
 })();
 
 </script>
