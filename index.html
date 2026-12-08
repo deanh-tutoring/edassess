@@ -12494,7 +12494,7 @@ function count(el){const t=el.textContent.trim();if(!/^\d{1,6}(\.\d+)?%?$/.test(
   const pct=t.endsWith('%'),end=parseFloat(t),dec=(t.split('.')[1]||'').replace('%','').length,t0=performance.now(),D=650;
   (function f(now){const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3),v=end*e;el.textContent=(dec?v.toFixed(dec):Math.round(v))+(pct?'%':'');if(k<1)requestAnimationFrame(f);else el.textContent=t;})(t0);}
 let q=null;const run=()=>{document.querySelectorAll('.stat-value,.fx-stat b,.lms-stat b').forEach(count);};
-new MutationObserver(()=>{clearTimeout(q);q=setTimeout(run,60);}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{clearTimeout(q);q=setTimeout(run,300);}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.rub-tile,.btn,.sh-st,.rub-chip');if(!t||reduce())return;t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');},true);
 })();
 
@@ -15359,7 +15359,7 @@ function ctx(){
   const cb=document.querySelector('.fxc-codebar');
   if(cb&&!cb.querySelector('.pr-quick')){const b=document.createElement('button');b.className='btn btn-secondary pr-quick';b.type='button';b.textContent='Print';b.onclick=()=>prCenter('roster',null,null,FXC.open);const d=cb.lastElementChild||cb;d.appendChild(b);}
 }
-try{new MutationObserver(()=>{nav();ctx()}).observe(document.body,{childList:true,subtree:true})}catch(x){}
+try{let _nt=0;new MutationObserver(()=>{if(_nt)return;_nt=setTimeout(()=>{_nt=0;nav();ctx()},400)}).observe(document.body,{childList:true,subtree:true})}catch(x){}
 setTimeout(nav,800);
 
 /* shell hooks: palette and grader */
@@ -16061,7 +16061,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.1.2',date:'December 7, 2026',items:[
+const REL={v:'3.1.3',date:'December 7, 2026',items:[
+'Faster pages: background page watchers now batch their work instead of running on every tiny change, and group timers count down every second on their own.',
 'The loading bar at the top of the page no longer flashes during background refreshes. It only appears when you do something yourself, like saving or creating.',
 'The Live Monitor and group rooms no longer redraw themselves every few seconds. Only the parts that actually changed are updated, so scrolling, typing and hovering are no longer interrupted.',
 'Group tests now look like standard tests: the same test page with one question at a time, with chat, members and voice in a Group popup. The group room is the first tab of the Live Monitor (keeping announcements, schedule, messages and deleting), and grading shows one row per group.',
@@ -16102,7 +16103,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.1.2';let shown=false;
+const BUILD='3.1.3';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16193,7 +16194,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();})
   }
   function scan(){lamps();var sn=document.querySelector('.sidebar-nav');if(sn){sn.style.position='relative';glow(sn,'.nav-item');}
     document.querySelectorAll('.stu-top nav').forEach(function(n){glow(n,'a');});}
-  var _q=0;new MutationObserver(function(){if(_q)return;_q=requestAnimationFrame(function(){_q=0;scan();});}).observe(document.body,{childList:true,subtree:true});scan();
+  var _q=0;new MutationObserver(function(){if(_q)return;_q=setTimeout(function(){_q=0;scan();},400);}).observe(document.body,{childList:true,subtree:true});scan();
 })();
 
 </script>
@@ -16266,7 +16267,7 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 const setH=(el,h)=>{if(el&&el.__h!==h){el.__h=h;el.innerHTML=h;}};
 const qkey=it=>it.passageIdx!==undefined?`p${it.passageIdx}_s${it.subIdx}`:String(it.idx);
 const isTextQ=q=>q.type==='short'||q.type==='essay';
-const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const lf=st=>{const p=st&&st.phase;if(!p)return 0;return p.state==='running'?Math.max(0,p.left-(Date.now()-(st.__at||Date.now()))):(p.left||0);};const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const hash=s=>{let h=5381;for(const c of String(s))h=((h*33)^c.charCodeAt(0))>>>0;return h.toString(36);};
 const initials=n=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 window.grpUnsupported=function(t){const bad=new Set();(t.questions||[]).forEach(q=>{const l=q.type==='passage'?(q.subQuestions||[]):[q];l.forEach(x=>{if(!['mc','ms','short','essay'].includes(x.type))bad.add((QT[x.type]&&QT[x.type].label)||x.type);});});return [...bad];};
@@ -16317,7 +16318,7 @@ async function loop(){
   const my={};if(V.on){my.voice=true;my.muted=V.muted;}else my.voice=false;
   if(Date.now()-R.typing<3500)my.typing=true;else my.typing=false;
   const r=await call({action:'grpPoll',chatSince:R.chatSince,my,holdPen:R.holding});
-  if(r&&r.ok){R.st=r;onState();}
+  if(r&&r.ok){r.__at=Date.now();R.st=r;onState();}
   else if(r&&r.__httpError&&(r.needAccount||r.notInClass||r.status===404||r.status===403)){wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>${r.needAccount?'Please sign in':'This test is not available to you'}</h2><p>${GE(r.error||'')}</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;return;}
   const iv=document.hidden?6000:V.on?900:(groupNow()?1500:3000);
   R.timer=setTimeout(loop,iv);
@@ -16385,8 +16386,8 @@ function paintTop(){
   const p=R.st.phase,el=document.getElementById('gr-ph');if(!el)return;
   let t='';
   if(p.state==='lobby')t='Waiting for start';else if(p.state==='paused')t='Paused';
-  else t=(p.kind==='solo'?'Independent · ':'Group · ')+fmt(p.left)+' · '+(p.idx+1)+'/'+p.total;
-  el.textContent=t;
+  else t=(p.kind==='solo'?'Independent · ':'Group · ')+fmt(lf(R.st))+' · '+(p.idx+1)+'/'+p.total;
+  if(el.textContent!==t)el.textContent=t;
   const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.classList.toggle('active',!!(me&&me.ready));rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
   const mic=document.getElementById('gr-mic');if(mic){mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.classList.toggle('active',V.on&&!V.muted);mic.title=soloNow()?'Voice is off during independent time':'';}
 }
@@ -16585,7 +16586,7 @@ window.grpMonitorClose=function(){clearTimeout(M.timer);M.timer=null;mStopListen
 async function mloop(first){
   if(!document.getElementById('gr-mon'))return;
   const r=await mcall({action:'grpMonitor',autoform:false,chatSince:M.chatSince,listen:M.listen});
-  if(r&&r.ok){M.st=r;if(!M.sel||!r.groups.some(g=>g.id===M.sel))M.sel=r.groups[0]&&r.groups[0].id||null;mPaint(first);(r.signals||[]).forEach(sg=>tSignal(sg).catch(()=>{}));}
+  if(r&&r.ok){r.__at=Date.now();M.st=r;if(!M.sel||!r.groups.some(g=>g.id===M.sel))M.sel=r.groups[0]&&r.groups[0].id||null;mPaint(first);(r.signals||[]).forEach(sg=>tSignal(sg).catch(()=>{}));}
   else if(r&&r.error&&first){document.getElementById('gr-mon').innerHTML=`<div class="gr-center"><h2>Could not open</h2><p>${GE(r.error)}</p><button class="gr-btn" onclick="grpMonitorClose()">Close</button></div>`;return;}
   M.timer=setTimeout(()=>mloop(false),M.listen?1000:2000);
 }
@@ -16598,7 +16599,7 @@ function mPaint(first){
   else if(p.state==='running')c=ctl('pause','Pause')+ctl('next',p.idx+1<p.total?'Next phase':'End test')+ctl('extend','+2 min','','2')+ctl('end','End now','warn');
   else if(p.state==='paused')c=ctl('resume','Resume','fill')+ctl('end','End now','warn');
   else c=`<button class="gr-btn fill" onclick="grpSubmitAll()">Submit every group’s work</button>`+ctl('reopen','Reopen');
-  const status=p.state==='lobby'?'Not started':p.state==='ended'?'Ended':p.state==='paused'?'Paused':(p.kind==='solo'?'Independent time':'Group time')+' '+fmt(p.left)+' · '+(p.idx+1)+'/'+p.total;
+  const status=p.state==='lobby'?'Not started':p.state==='ended'?'Ended':p.state==='paused'?'Paused':(p.kind==='solo'?'Independent time':'Group time')+' '+fmt(lf(s))+' · '+(p.idx+1)+'/'+p.total;
   if(first||!document.getElementById('gr-mon-main')){
     el.innerHTML=`<div class="gr-top" id="gr-mon-head"></div><div class="gr-mon-b"><div id="gr-mon-left"></div><div id="gr-mon-main"></div></div>`;
   }
@@ -16737,6 +16738,10 @@ window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-s
 {const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&!(a.requireAccount&&!(typeof stuToken==='function'&&stuToken()))){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
 })();
 
+setInterval(()=>{try{if(document.hidden)return;
+ if(R.st&&R.st.phase&&R.st.phase.state==='running'&&document.getElementById('gr-ph'))paintTop();
+ if(M.st&&M.st.phase&&M.st.phase.state==='running'){const pl=document.getElementById('gr-mon-ph');if(pl){const p=M.st.phase,t=(p.kind==='solo'?'Independent time':'Group time')+' '+fmt(lf(M.st))+' \u00b7 '+(p.idx+1)+'/'+p.total;if(pl.textContent!==t)pl.textContent=t;}}
+}catch(e){}},1000);
 </script>
 </body>
 </html>

@@ -4,6 +4,14 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.1.3 (2026-12-07)
+
+### Fixed
+- Group and monitor timers now tick every second between server updates instead of only when new data arrives.
+
+### Performance
+- Three page-wide change watchers (nav buttons, stat count-up, logo lamps) ran on every DOM change, which made busy pages sluggish. They now batch work to a few times per second.
+
 ## 3.1.2 (2026-12-07)
 
 ### Fixed
