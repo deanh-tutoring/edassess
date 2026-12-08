@@ -29,15 +29,16 @@ module.exports = function make(h) {
     const asg = await getJ(P.asg + aid); if (!asg || !cfgOf(asg).on) return null;
     return asg;
   }
-  async function roster(asg) {
-    const out = new Map();
+  async function roster(asg, m) {
+    const out = new Map(Object.entries((m && m.joined) || {}));
     for (const c of await allClasses()) if ((asg.classIds || []).includes(c.id)) for (const s of c.students || []) out.set(s.key, s.name);
     return out;
   }
   const metaKey = (aid) => G + aid + '/meta';
   async function getMeta(aid, asg) {
     let m = await getJ(metaKey(aid));
-    if (!m) m = { aid, groups: [], started: 0, idx: 0, phaseStart: 0, extra: 0, paused: 0, pausedAt: 0, ended: 0, formed: 0, phases: cfgOf(asg).phases };
+    if (!m) m = { aid, groups: [], joined: {}, started: 0, idx: 0, phaseStart: 0, extra: 0, paused: 0, pausedAt: 0, ended: 0, formed: 0, phases: cfgOf(asg).phases };
+    m.joined = m.joined || {};
     return m;
   }
   /* the clock: derived from the stored start, so every poll agrees and nobody has to run a timer */
@@ -85,16 +86,20 @@ module.exports = function make(h) {
       if (!ok) return { err: bad('No access.', 403) };
       return { asg, teacher: true, me: { key: 't~' + me, name: user.name || user.username } };
     }
-    if (!student) return { err: reply(401, { error: 'Please sign in to your student account.', needAccount: true }) };
-    if (student._ro || student.preview) return { err: bad('Preview only: pick a student to act as them.', 403) };
     const ros = await roster(asg);
-    if (!ros.has(student.key)) return { err: reply(403, { error: 'This test is for a class you are not in.', notInClass: true }) };
-    return { asg, teacher: false, me: { key: student.key, name: ros.get(student.key) || student.name }, ros };
+    if (student && !(student._ro || student.preview) && ros.has(student.key)) return { asg, teacher: false, me: { key: student.key, name: ros.get(student.key) || student.name }, ros };
+    if (student && (student._ro || student.preview)) return { err: bad('Preview only: pick a student to act as them.', 403) };
+    // no account needed unless the teacher asked for one: a name and a private id kept in the browser are enough
+    if (asg.requireAccount === true) return { err: reply(401, { error: 'Please sign in to your student account.', needAccount: true }) };
+    const gk = String(body.gk || ''), gn = clip(body.gn, 40).trim();
+    if (!/^[A-Za-z0-9]{8,32}$/.test(gk) || !gn) return { err: reply(401, { error: 'Enter your name to join.', needName: true }) };
+    return { asg, teacher: false, guest: true, me: { key: 'g~' + gk, name: gn }, ros };
   }
   async function myGroup(aid, w, m) {
     if (w.teacher) return null;
     const cfg = cfgOf(w.asg);
-    if (!m.groups.length && cfg.mode === 'random' && !m.formed) { formRandom(m, w.ros, cfg.size); await putJ(metaKey(aid), m); }
+    if (w.guest && m.joined[w.me.key] !== w.me.name) { m.joined[w.me.key] = w.me.name; await putJ(metaKey(aid), m); }
+    if (!m.groups.length && cfg.mode === 'random' && !m.formed && w.ros.size && !w.guest) { formRandom(m, new Map([...w.ros, ...Object.entries(m.joined)]), cfg.size); await putJ(metaKey(aid), m); }
     let g = groupOf(m, w.me.key);
     if (!g && cfg.mode === 'random' && m.formed) { placeLate(m, w.me.key, w.me.name, cfg.size, cfg.mode); await putJ(metaKey(aid), m); g = groupOf(m, w.me.key); }
     return g || null;
@@ -290,7 +295,7 @@ module.exports = function make(h) {
   async function monitor(body, user) {
     const w = await who(body, user, null); if (w.err) return w.err; if (!w.teacher) return bad('Teachers only.', 403);
     const aid = body.aid, m = await getMeta(aid, w.asg), t = now(); if (tick(m, t)) await putJ(metaKey(aid), m);
-    const cfg = cfgOf(w.asg), ros = await roster(w.asg);
+    const cfg = cfgOf(w.asg), ros = await roster(w.asg, m);
     if (!m.groups.length && cfg.mode === 'random' && !m.formed && body.autoform) { formRandom(m, ros, cfg.size); await putJ(metaKey(aid), m); }
     const qs = await questionsOf(w.asg), gs = [];
     for (const g of m.groups) {
@@ -307,9 +312,9 @@ module.exports = function make(h) {
     const aid = body.aid, m = await getMeta(aid, w.asg), cfg = cfgOf(w.asg), t = now(); tick(m, t);
     m.phases = m.started ? m.phases : cfg.phases;
     switch (body.op) {
-      case 'form': { const ros = await roster(w.asg); const sz = Math.max(2, Math.min(8, Math.round(+body.size || cfg.size))); formRandom(m, ros, sz); break; }
+      case 'form': { const ros = await roster(w.asg, m); const sz = Math.max(2, Math.min(8, Math.round(+body.size || cfg.size))); formRandom(m, ros, sz); break; }
       case 'setGroups': {
-        const ros = await roster(w.asg); const seen = new Set(); const gs = [];
+        const ros = await roster(w.asg, m); const seen = new Set(); const gs = [];
         for (const g of (Array.isArray(body.groups) ? body.groups : []).slice(0, 60)) {
           const mem = (g.keys || []).filter((k) => ros.has(k) && !seen.has(k)).slice(0, 12); mem.forEach((k) => seen.add(k));
           if (mem.length) gs.push({ id: 'g' + (gs.length + 1), name: clip(g.name, 30) || 'Group ' + (gs.length + 1), members: mem.map((key) => ({ key, name: ros.get(key) })) });
@@ -317,7 +322,7 @@ module.exports = function make(h) {
         m.groups = gs; m.formed = t; break;
       }
       case 'rename': { const g = m.groups.find((x) => x.id === body.gid); if (g) g.name = clip(body.name, 30) || g.name; break; }
-      case 'start': if (!m.groups.length) return bad('Form the groups first.'); if (!m.started) { m.started = t; m.idx = 0; m.phaseStart = t; m.extra = 0; m.phases = cfg.phases; } break;
+      case 'start': if (!m.groups.length && cfg.mode === 'random') formRandom(m, await roster(w.asg, m), cfg.size); if (!m.groups.length) return bad('Form the groups first.'); if (!m.started) { m.started = t; m.idx = 0; m.phaseStart = t; m.extra = 0; m.phases = cfg.phases; } break;
       case 'next': if (m.started && !m.ended) { m.idx++; m.phaseStart = t; m.extra = 0; m.paused = 0; if (m.idx >= m.phases.length) m.ended = t; } break;
       case 'extend': if (m.started && !m.ended) m.extra = (m.extra || 0) + Math.max(1, Math.min(60, Math.round(+body.min || 2))) * 60000; break;
       case 'pause': if (m.started && !m.ended && !m.paused) { m.paused = 1; m.pausedAt = t; } break;
@@ -337,11 +342,12 @@ module.exports = function make(h) {
 
   /* a member's submission must carry exactly what the group decided; the server fills it in */
   async function verify(sub, student) {
+    const gkey = student ? student.key : (/^[A-Za-z0-9]{8,32}$/.test(String(sub.guestKey || '')) ? 'g~' + sub.guestKey : '');
     const asg = await load(sub.assignmentId); if (!asg) return { err: bad('This is not a group test.', 404) };
-    if (!student) return { err: reply(401, { error: 'Please sign in to your student account.', needAccount: true }) };
+    if (!gkey) return { err: reply(401, { error: 'Please sign in to your student account.', needAccount: true }) };
     const m = await getMeta(asg.id || sub.assignmentId, asg); tick(m, now());
     if (phaseInfo(m, now()).state !== 'ended') return { err: bad('The group test is still running.') };
-    const g = groupOf(m, student.key); if (!g || g.id !== sub.groupId) return { err: bad('You are not in that group.', 403) };
+    const g = groupOf(m, gkey); if (!g || g.id !== sub.groupId) return { err: bad('You are not in that group.', 403) };
     const qs = await questionsOf(asg), ms = await members(sub.assignmentId, g), r = await resp(sub.assignmentId, g.id);
     return { answers: finalOf(qs, ms, r.q).answers, groupName: g.name, members: g.members.map((x) => x.name) };
   }

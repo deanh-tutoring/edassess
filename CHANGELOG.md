@@ -4,6 +4,13 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.0.2 (2026-12-07)
+
+### Fixed
+- A group test link opened the ordinary test with no time limit, or demanded a sign-in even when accounts were not required. Students without an account now enter a name and join the waiting room. Accounts are only required if the assignment says so.
+- Added a Copy student link button to the group room.
+- With no roster, Start (or Make random groups now) forms groups from everyone who has joined the waiting room.
+
 ## 3.0.1 (2026-12-07)
 
 ### Changed

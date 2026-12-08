@@ -16045,7 +16045,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.0.1',date:'December 7, 2026',items:[
+const REL={v:'3.0.2',date:'December 7, 2026',items:[
+'Group tests now work without student accounts (students enter a name), the group room has a Copy student link button, and Start makes random groups from whoever has joined.',
 'Group tests open in a waiting room. The questions stay hidden until the teacher clicks Start.',
 'Group tests: choose group size, random or assigned groups, and a timeline of independent time then group time. Groups get live chat and voice with mute, see each member\'s pick (multiple choice follows the majority), and share one written answer protected by a pen lock and version history. You can watch, chat and listen in from the group room.',
 'The teacher form can take file uploads. Files land in the primary teacher\'s Drive, move into Teacher collaboration automatically, and keep the uploader\'s name as the creator.',
@@ -16082,7 +16083,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.0.1';let shown=false;
+const BUILD='3.0.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16258,7 +16259,7 @@ async function buildSub(a,t,grp,member,startedAt){
 const R={aid:null,a:null,t:null,items:[],st:null,own:{},drafts:{},chatSince:'',chatN:0,timer:null,busy:false,lastKind:'',holding:'',typing:0,open:{},pv:{},sentRev:{},done:false,seen:{}};
 const V={on:false,muted:true,stream:null,peers:{},queue:{},last:0};
 const wrap=()=>document.getElementById('student-wrapper');
-const call=body=>apiPost(Object.assign({aid:R.aid},body));
+const call=body=>apiPost(Object.assign({aid:R.aid},R.guest||{},body));
 const colorOf=key=>{const i=(R.st&&R.st.members||[]).findIndex(m=>m.key===key);return COLORS[(i<0?0:i)%COLORS.length];};
 const nameOf=key=>{const m=(R.st&&R.st.members||[]).find(x=>x.key===key);return m?m.name:'Someone';};
 const phaseKind=()=>{const p=R.st&&R.st.phase;return p?(p.state==='running'||p.state==='paused'?p.kind:p.state):'lobby';};
@@ -16268,8 +16269,18 @@ function locKey(k){return 'eaG:'+R.aid+':'+k;}
 function loadDraft(k){try{return localStorage.getItem(locKey(k))||'';}catch(e){return '';}}
 function saveDraft(k,v){try{localStorage.setItem(locKey(k),v);}catch(e){}}
 
+function guestId(aid){try{let k=localStorage.getItem('eaGk:'+aid);if(!k){k=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>(b%36).toString(36)).join('');localStorage.setItem('eaGk:'+aid,k);}return k;}catch(e){return Math.random().toString(36).slice(2,14).padEnd(12,'x');}}
+window.grpGuestGo=function(aid){const v=(document.getElementById('gr-name').value||'').trim();if(v.length<2){toast('Please enter your name.','error');return;}try{localStorage.setItem('eaGn:'+aid,v);}catch(e){}grpEnter(aid);};
 window.grpEnter=function(aid){
   const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);if(!a||!t)return false;
+  R.guest=null;
+  if(!(typeof stuToken==='function'&&stuToken())){
+    let gn='';try{gn=localStorage.getItem('eaGn:'+aid)||'';}catch(e){}
+    document.getElementById('login-page')&&document.getElementById('login-page').classList.add('hidden');document.getElementById('app')&&document.getElementById('app').classList.add('hidden');
+    const w=wrap();w.classList.remove('hidden');
+    if(!gn){w.innerHTML=`<div class="gr-app"><div class="gr-center"><h2>${GE(a.title||t.title||'Group test')}</h2><p>This is a group test. Enter your name to join the waiting room.</p><form onsubmit="grpGuestGo('${aid}');return false" style="display:flex;gap:8px;justify-content:center;margin-top:14px"><input id="gr-name" class="gr-sel" style="padding:10px 12px;font-size:16px;min-width:200px" maxlength="40" placeholder="Your name" autofocus><button class="gr-btn fill" type="submit">Join</button></form></div></div>`;return true;}
+    R.guest={gk:guestId(aid),gn};
+  }
   Object.assign(R,{aid,a,t,items:keyedItems(t),st:null,own:{},chatSince:'',chatN:0,lastKind:'',done:false,seen:{}});
   document.getElementById('login-page')&&document.getElementById('login-page').classList.add('hidden');
   document.getElementById('app')&&document.getElementById('app').classList.add('hidden');
@@ -16289,7 +16300,7 @@ async function loop(){
 }
 function onState(){
   const s=R.st;
-  if(s.waiting){wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>Waiting for a group</h2><p>Your teacher has not placed you in a group yet. This page will update by itself.</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;R.lastKind='';return;}
+  if(s.waiting){wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>Waiting room</h2><p>You are in. Your teacher will place you in a group, and the questions appear when the test starts. This page updates by itself.</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;R.lastKind='';return;}
   if(s.phase.state==='ended'){return finish();}
   const kind=phaseKind();
   if(!document.getElementById('gr-q')||kind!==R.lastKind){R.lastKind=kind;shell();}
@@ -16450,7 +16461,7 @@ async function finish(){
     const f=await call({action:'grpFinal'});
     if(f&&f.ok&&f.groups&&f.groups[0]){
       const g=f.groups[0],me=R.st&&R.st.me,member=g.members.find(m=>R.st&&m.key===R.st.me.key)||{key:R.st.me.key,name:R.st.me.name};
-      const sub=await buildSub(R.a,R.t,g,member,g.startedAt);
+      const sub=await buildSub(R.a,R.t,g,member,g.startedAt);if(R.guest)sub.guestKey=R.guest.gk;
       const r=await apiPost({action:'upsertSubmission',submission:sub});
       if(r&&r.ok){ok=true;APP.submissions=(APP.submissions||[]).filter(s=>s.id!==sub.id);APP.submissions.push(Object.assign(sub,{groupName:g.name}));try{cacheLocally();}catch(e){}}
       else msg=(r&&r.error)||'';
@@ -16517,6 +16528,7 @@ window.grpMonitorOpen=function(aid){
   el.innerHTML='<div class="gr-center"><h2>Opening the group room…</h2></div>';
   clearTimeout(M.timer);mloop(true);
 };
+window.grpCopyLink=function(){copyToClipboard(location.origin+'/?exam='+M.aid);};
 window.grpMonitorClose=function(){clearTimeout(M.timer);M.timer=null;mStopListen();const el=document.getElementById('gr-mon');if(el)el.remove();};
 async function mloop(first){
   if(!document.getElementById('gr-mon'))return;
@@ -16530,7 +16542,7 @@ function mPaint(first){
   const el=document.getElementById('gr-mon'),s=M.st,p=s.phase;
   const ctl=(op,label,cls,extra)=>`<button class="gr-btn ${cls||''}" onclick="grpCtl('${op}'${extra?','+extra:''})">${label}</button>`;
   let c='';
-  if(p.state==='lobby')c=(s.groups.length?ctl('start','Start the test','fill'):'')+(s.cfg.mode==='random'?ctl('form','Make new random groups'):'');
+  if(p.state==='lobby')c=ctl('start','Start the test','fill')+(s.cfg.mode==='random'?ctl('form','Make random groups now'):'');
   else if(p.state==='running')c=ctl('pause','Pause')+ctl('next',p.idx+1<p.total?'Next phase':'End test')+ctl('extend','+2 min','','2')+ctl('end','End now','warn');
   else if(p.state==='paused')c=ctl('resume','Resume','fill')+ctl('end','End now','warn');
   else c=`<button class="gr-btn fill" onclick="grpSubmitAll()">Submit every group’s work</button>`+ctl('reopen','Reopen');
@@ -16539,7 +16551,7 @@ function mPaint(first){
     el.innerHTML=`<div class="gr-top" id="gr-mon-head"></div><div class="gr-mon-b"><div id="gr-mon-left"></div><div id="gr-mon-main"></div></div>`;
   }
   const hd=document.getElementById('gr-mon-head'),hs=c+p.state;
-  if(hd.dataset.sig!==hs){hd.dataset.sig=hs;hd.innerHTML=`<h1>${GE(M.a.title||M.t.title)} <span style="font-weight:500;opacity:.7">· group room</span></h1><span class="gr-pill" id="gr-mon-ph"></span>${c}<button class="gr-btn" onclick="grpMonitorClose()">Close</button>`;}
+  if(hd.dataset.sig!==hs){hd.dataset.sig=hs;hd.innerHTML=`<h1>${GE(M.a.title||M.t.title)} <span style="font-weight:500;opacity:.7">· group room</span></h1><span class="gr-pill" id="gr-mon-ph"></span>${c}<button class="gr-btn" onclick="grpCopyLink()">Copy student link</button><button class="gr-btn" onclick="grpMonitorClose()">Close</button>`;}
   const pill=document.getElementById('gr-mon-ph');pill.textContent=status;pill.className='gr-pill '+(p.kind==='solo'&&p.state==='running'?'solo':p.state==='running'?'':'wait');
   const list=s.groups.map(g=>{const on=g.members.filter(m=>m.online).length,rd=g.members.filter(m=>m.ready).length;return `<button class="gr-g ${g.id===M.sel?'on':''}" onclick="grpSel('${g.id}')"><b>${GE(g.name)}</b><small>${on}/${g.members.length} online · ${g.members.filter(m=>m.voice).length} on voice${rd?' · '+rd+' finished':''}</small><small>${g.members.map(m=>GE(m.name.split(' ')[0])).join(', ')}</small></button>`;}).join('')||'<div class="gr-note">No groups yet.</div>';
   const un=s.unplaced.length?`<div class="gr-card"><h3>Not in a group (${s.unplaced.length})</h3><div class="gr-note">${s.unplaced.map(u=>GE(u.name)).join(', ')}</div></div>`:'';
@@ -16608,7 +16620,7 @@ window.grpSubmitAll=async function(){
   if(!confirm('Hand in every group’s work for grading? Each member gets one copy of the group’s answers. Anything students already submitted is overwritten with the same answers.'))return;
   const f=await mcall({action:'grpFinal',force:true});if(!f||!f.ok){toast((f&&f.error)||'Could not read the groups.','error');return;}
   let n=0;
-  for(const g of f.groups)for(const m of g.members){const sub=await buildSub(M.a,M.t,g,m,g.startedAt);sub.scanStudentKey=m.key;
+  for(const g of f.groups)for(const m of g.members){const sub=await buildSub(M.a,M.t,g,m,g.startedAt);if(!String(m.key).startsWith('g~'))sub.scanStudentKey=m.key;
     const r=await apiPost({action:'upsertSubmission',submission:sub});if(r&&r.ok){n++;sub.studentKey=m.key;APP.submissions=(APP.submissions||[]).filter(s=>s.id!==sub.id);APP.submissions.push(sub);}}
   try{cacheLocally();}catch(e){}
   toast(n+' submissions created. Grade any member’s copy and it applies to the whole group.','success');
@@ -16649,7 +16661,7 @@ window.grpFields=function(a,t){
     <div class="form-group"><label class="form-label">Timeline</label><div id="gp-ph"></div><button type="button" class="btn btn-secondary btn-sm" onclick="grpAddPh()">Add a phase</button><div class="text-muted" style="font-size:12px;margin-top:6px">Independent time: everyone answers alone and cannot see others. Group time: picks are shared, chat and voice open, and written answers become one shared answer.</div></div>
     <label class="checkbox-wrap mb-2"><input type="checkbox" id="gp-chat" ${g.chat!==false?'checked':''}><span style="font-size:13px">Group chat (you can read and join every chat)</span></label>
     <label class="checkbox-wrap mb-2"><input type="checkbox" id="gp-voice" ${g.voice!==false?'checked':''}><span style="font-size:13px">Voice chat (students can mute and unmute)</span></label>
-    <div class="text-muted" style="font-size:12px">Group tests need a class and signed-in students. Multiple choice follows the majority pick. Each group hands in one answer, and your grade applies to every member.</div>
+    <div class="text-muted" style="font-size:12px">Students can join without an account by entering a name, or with their account if you require one. Multiple choice follows the majority pick. Each group hands in one answer, and your grade applies to every member.</div>
    </div></div>`;
 };
 function paintPh(){const el=document.getElementById('gp-ph');if(!el)return;el.innerHTML=GP.ph.map((p,i)=>`<div class="gr-row"><select class="gr-sel" onchange="GPph(${i},'k',this.value)"><option value="solo" ${p.k==='solo'?'selected':''}>Independent time</option><option value="group" ${p.k==='group'?'selected':''}>Group time</option></select><input type="number" min="1" max="240" class="gr-sel" style="width:76px" value="${p.min}" onchange="GPph(${i},'min',this.value)"> min <button type="button" class="btn btn-ghost btn-sm" onclick="GPdel(${i})" ${GP.ph.length<2?'disabled':''}>✕</button></div>`).join('');}
@@ -16659,7 +16671,7 @@ window.grpAddPh=()=>{if(GP.ph.length>=8)return;GP.ph.push({k:GP.ph.length&&GP.ph
 window.grpExtras=function(){
   const on=document.getElementById('gp-on');if(!on)return {};
   if(!on.checked)return {group:{on:false}};
-  return {group:{on:true,size:Math.max(2,Math.min(8,parseInt(document.getElementById('gp-size').value,10)||3)),mode:document.getElementById('gp-mode').value,phases:GP.ph.map(p=>({k:p.k,min:p.min})),chat:document.getElementById('gp-chat').checked,voice:document.getElementById('gp-voice').checked},requireAccount:true};
+  return {group:{on:true,size:Math.max(2,Math.min(8,parseInt(document.getElementById('gp-size').value,10)||3)),mode:document.getElementById('gp-mode').value,phases:GP.ph.map(p=>({k:p.k,min:p.min})),chat:document.getElementById('gp-chat').checked,voice:document.getElementById('gp-voice').checked}};
 };
 window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-sec'))return;host.insertAdjacentHTML('beforeend',grpFields(a,t));paintPh();};
 {const ex=window.fxAsgExtras;if(typeof ex==='function'){window.fxAsgExtras=function(){return Object.assign(ex.apply(this,arguments),grpExtras());};}}
@@ -16668,7 +16680,7 @@ window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-s
 /* where teachers open the live view of an assignment */
 {const o=window.fxLiveOpen;if(typeof o==='function'){window.fxLiveOpen=function(id){const a=APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on){grpMonitorOpen(id);return;}return o.apply(this,arguments);};}}
 /* where students open a test */
-{const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&typeof stuToken==='function'&&stuToken()){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
+{const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&!(a.requireAccount&&!(typeof stuToken==='function'&&stuToken()))){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
 })();
 
 </script>
