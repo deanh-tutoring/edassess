@@ -12476,7 +12476,8 @@ function mk(){if(bar)return;bar=document.createElement('div');bar.id='ea-prog';d
 function start(){mk();n++;if(n>1)return;w=8;bar.style.opacity='1';bar.style.width=w+'%';clearInterval(tm);tm=setInterval(()=>{w+=(92-w)*.12;bar.style.width=w+'%';},180);}
 function done(){n=Math.max(0,n-1);if(n)return;clearInterval(tm);bar.style.width='100%';setTimeout(()=>{if(!n){bar.style.opacity='0';setTimeout(()=>{if(!n)bar.style.width='0';},260);}},180);}
 const ap=window.apiPost;
-if(typeof ap==='function')window.apiPost=function(){start();let p;try{p=ap.apply(this,arguments);}catch(e){done();throw e;}return Promise.resolve(p).then(r=>{done();return r;},e=>{done();throw e;});};
+const QUIET=/^(syncSubs|studentNotifs|studentMe|listClasses|tourState|collabSync|upsertSubmission|grp[A-Za-z]*)$/;
+if(typeof ap==='function')window.apiPost=function(b,o){if((b&&QUIET.test(b.action||''))||(o&&o.silent))return ap.apply(this,arguments);start();let p;try{p=ap.apply(this,arguments);}catch(e){done();throw e;}return Promise.resolve(p).then(r=>{done();return r;},e=>{done();throw e;});};
 /* mark real navigation so list entrance animations never replay on background refreshes */
 let navT=null;const sp=window.showPage;
 if(typeof sp==='function')window.showPage=function(){document.body.setAttribute('data-nav','1');clearTimeout(navT);navT=setTimeout(()=>document.body.removeAttribute('data-nav'),900);return sp.apply(this,arguments);};
@@ -16060,7 +16061,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.1.1',date:'December 7, 2026',items:[
+const REL={v:'3.1.2',date:'December 7, 2026',items:[
+'The loading bar at the top of the page no longer flashes during background refreshes. It only appears when you do something yourself, like saving or creating.',
 'The Live Monitor and group rooms no longer redraw themselves every few seconds. Only the parts that actually changed are updated, so scrolling, typing and hovering are no longer interrupted.',
 'Group tests now look like standard tests: the same test page with one question at a time, with chat, members and voice in a Group popup. The group room is the first tab of the Live Monitor (keeping announcements, schedule, messages and deleting), and grading shows one row per group.',
 'Group tests now work without student accounts (students enter a name), the group room has a Copy student link button, and Start makes random groups from whoever has joined.',
@@ -16100,7 +16102,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.1.1';let shown=false;
+const BUILD='3.1.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

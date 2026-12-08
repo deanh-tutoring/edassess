@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.1.2 (2026-12-07)
+
+### Fixed
+- The green loading bar at the top of the page appeared every few seconds because background refreshes (live monitor, group rooms, notifications, autosave) triggered it. Those now run silently. The bar still shows for actions you start yourself.
+
 ## 3.1.1 (2026-12-07)
 
 ### Fixed
