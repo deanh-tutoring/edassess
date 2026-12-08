@@ -3462,11 +3462,25 @@ async function restoreFromTrash(kind,id){
 // older UI hooks
 async function fetchVersionHistory(){return [];}
 
+/* a group hands in one piece of work: grading lists one row per group */
+function grpCollapse(list){
+  const seen=new Map(),out=[];
+  list.forEach(s=>{
+    if(!s.groupId||!/^g_/.test(String(s.id))){out.push(s);return;}
+    const k=s.assignmentId+'|'+s.groupId;
+    if(!seen.has(k)){const r=Object.assign({},s,{_gn:1,_gnames:(s.groupMembers||[s.studentName]).join(', ')});seen.set(k,r);out.push(r);}
+    else{seen.get(k)._gn++;}
+  });
+  return out;
+}
+function grpSiblings(sid){const s=(APP.submissions||[]).find(x=>x.id===sid);return s&&s.groupId&&/^g_/.test(String(s.id))?APP.submissions.filter(x=>x.assignmentId===s.assignmentId&&x.groupId===s.groupId&&x.id!==sid).map(x=>x.id):[];}
 function deleteSubmission(sid,opts){
   opts=opts||{};
   const s=APP.submissions.find(ss=>ss.id===sid);
   if(!s) return;
-  if(!opts.skipConfirm && !confirm(`Delete ${s.studentName}'s response? This permanently removes their answers and cannot be undone.`)) return;
+  const sibs=opts.noSib?[]:grpSiblings(sid);
+  if(!opts.skipConfirm && !confirm(sibs.length?`Delete ${s.groupName||'this group'}'s work? This removes the answers for all ${sibs.length+1} members and cannot be undone.`:`Delete ${s.studentName}'s response? This permanently removes their answers and cannot be undone.`)) return;
+  sibs.forEach(x=>deleteSubmission(x,{skipConfirm:true,noSib:true}));
   APP.submissions=APP.submissions.filter(ss=>ss.id!==sid);
   delete _lastSynced.submissions[sid];
   cacheLocally();
@@ -11375,7 +11389,7 @@ function fxSetOverride(sid){
 function renderGrading(){
   if(!fxGr.open||!APP.assignments.find(a=>a.id===fxGr.open)){fxGr.open=null;return fxAsgLanding('grade','page-grading','Grade Center');}
   const el=document.getElementById('page-grading');
-  const subs=APP.submissions.filter(s=>s.status==='submitted'&&s.assignmentId===fxGr.open);
+  const subs=grpCollapse(APP.submissions.filter(s=>s.status==='submitted'&&s.assignmentId===fxGr.open));
   const groups={};subs.forEach(s=>{(groups[s.assignmentId||'none']=groups[s.assignmentId||'none']||[]).push(s);});
   const keys=Object.keys(groups).sort((x,y)=>{const ax=APP.assignments.find(a=>a.id===x),ay=APP.assignments.find(a=>a.id===y);return new Date((ay&&ay.createdAt)||0)-new Date((ax&&ax.createdAt)||0);});
   el.innerHTML=`<div class="topbar"><div class="flex items-center gap-3">${fxBackBtn('fxGradeBack','All assignments')}<h1 class="page-title">Grade Center</h1></div><span class="badge badge-ochre">${subs.length} submission${subs.length!==1?'s':''}</span></div>
@@ -11389,7 +11403,7 @@ function renderGrading(){
       <div class="flex gap-2"><button class="btn btn-secondary btn-sm" onclick="fxOpenCurve('${aid}')" ${a.testId?'':'disabled'}>Curve${a.curve&&a.curve.enabled?' ✓':''}</button><button class="btn btn-secondary btn-sm" onclick="fxExportCsv('${aid}')">Export CSV</button></div></div>
       ${list.map(s=>{const totalPts=calcTotalPoints(t,s),ng=needsGrading(s,t),c=fxCurvedFor(s,t,a);return `<div class="student-row">
         <div class="student-avatar" style="background:${avatarColor(s.studentName)};color:#fff;width:38px;height:38px;flex-shrink:0;font-size:11px;font-weight:700">${initials(s.studentName)}</div>
-        <div style="flex:1"><div style="font-size:13px;font-weight:600">${sxE(s.studentName)}</div><div class="text-sm text-muted">Submitted ${formatTime(s.submittedAt)}${s.reopened?' · reopened':''}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600">${s.groupId?sxE(s.groupName||'Group')+' <span class="badge badge-slate" style="font-size:10px">'+(s._gn||1)+' members</span>':sxE(s.studentName)}</div>${s.groupId?`<div class="text-sm text-muted">${sxE(s._gnames||'')}</div>`:''}<div class="text-sm text-muted">Submitted ${formatTime(s.submittedAt)}${s.reopened?' · reopened':''}</div>
         ${s.note?`<div style="font-size:10px;color:var(--rust);margin-top:2px">Note: ${sxE(s.note)}</div>`:''}
         ${s.ultraLockdown?`<div style="margin-top:4px"><span class="badge ${s.noiseFlags&&s.noiseFlags.length?'badge-rust':'badge-slate'}" style="font-size:9px">Ultra-Lockdown${s.noiseFlags&&s.noiseFlags.length?` · ${s.noiseFlags.length} noise flag${s.noiseFlags.length!==1?'s':''}`:''}</span></div>`:''}</div>
         <div style="text-align:right;margin-right:12px"><div style="font-weight:700;font-size:18px">${s.score||0}/${totalPts}</div>${c?`<span class="fx-curved">curved ${fxCurvedLabel(c)}</span>`:''}
@@ -16045,7 +16059,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.0.2',date:'December 7, 2026',items:[
+const REL={v:'3.1.0',date:'December 7, 2026',items:[
+'Group tests now look like standard tests: the same test page with one question at a time, with chat, members and voice in a Group popup. The group room is the first tab of the Live Monitor (keeping announcements, schedule, messages and deleting), and grading shows one row per group.',
 'Group tests now work without student accounts (students enter a name), the group room has a Copy student link button, and Start makes random groups from whoever has joined.',
 'Group tests open in a waiting room. The questions stay hidden until the teacher clicks Start.',
 'Group tests: choose group size, random or assigned groups, and a timeline of independent time then group time. Groups get live chat and voice with mute, see each member\'s pick (multiple choice follows the majority), and share one written answer protected by a pen lock and version history. You can watch, chat and listen in from the group room.',
@@ -16083,7 +16098,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.0.2';let shown=false;
+const BUILD='3.1.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16203,9 +16218,7 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 .gr-qn{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#0B8F47);margin-bottom:8px}
 .gr-stem{font-size:17px;line-height:1.6;margin-bottom:14px}
 .gr-pas{border-left:4px solid var(--accent,#0B8F47);padding:10px 14px;margin-bottom:14px;font-size:15.5px;line-height:1.65;background:var(--paper-aged,transparent);border-radius:0 var(--r,8px) var(--r,8px) 0}
-.gr-opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);background:transparent;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
-.gr-opt:hover{border-color:var(--accent,#0B8F47)}.gr-opt.on{border-color:var(--accent,#0B8F47);background:color-mix(in srgb,var(--accent,#0B8F47) 12%,transparent);font-weight:600}
-.gr-opt.lead{box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}
+.gr-ans .gr-who{margin-left:auto}.gr-ans.lead{box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}
 .gr-let{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:700}
 .gr-ot{flex:1;min-width:0}.gr-who{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .gr-chip{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
@@ -16229,13 +16242,19 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 .gr-send{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border,#ccc)}.gr-send input{flex:1;min-width:0;padding:9px 11px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);font:inherit;background:var(--paper,#fff);color:inherit}
 .gr-note{padding:10px 14px;font-size:13px;color:var(--ink-soft,#555);line-height:1.5}
 .gr-center{max-width:560px;margin:12vh auto;padding:0 18px;text-align:center}.gr-center h2{font-size:26px;margin:0 0 10px}
-.gr-mon{position:fixed;inset:0;z-index:7000;background:var(--paper,#fff);color:var(--ink,#111);overflow:auto;font-family:var(--f-body,Inter,system-ui,sans-serif)}
+.gr-mon.emb{position:static;z-index:auto;overflow:visible;background:transparent}.gr-mon.emb .gr-top h1{font-size:15px}.gr-mon.emb .gr-top h1 span{display:none}.gr-mon.emb .gr-top{position:static;border-bottom:1px solid var(--border,#ccc)}.gr-mon.emb .gr-mon-b{padding:12px 0;max-width:none}.gr-mon{position:fixed;inset:0;z-index:7000;background:var(--paper,#fff);color:var(--ink,#111);overflow:auto;font-family:var(--f-body,Inter,system-ui,sans-serif)}
 .gr-mon-b{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;margin:0 auto;align-items:start}
 @media(max-width:900px){.gr-mon-b{grid-template-columns:1fr}}
 .gr-g{display:block;width:100%;text-align:left;padding:10px 12px;border:1.5px solid var(--border-dark,var(--border,#ccc));border-radius:var(--r,8px);background:var(--cream,#fff);color:inherit;font:inherit;margin-bottom:8px;cursor:pointer}
 .gr-g.on{border-color:var(--accent,#0B8F47);box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}.gr-g small{display:block;color:var(--ink-soft,#555);margin-top:2px}
 .gr-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.gr-tabs button.on{background:var(--accent,#0B8F47);color:#fff}
 .gr-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:14px}
+#student-page.gr-sp .student-content{padding-bottom:90px}.gr-wrap{max-width:880px;margin:0 auto}
+.gr-pop{position:fixed;right:18px;bottom:78px;width:360px;max-width:calc(100vw - 36px);max-height:calc(100vh - 140px);overflow:auto;z-index:60;background:var(--cream,#fff);border:2px solid var(--accent,#0B8F47);border-radius:var(--r-lg,12px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.gr-pop.hidden{display:none}.gr-pop .gr-card{border:0;border-radius:0;margin:0;border-bottom:1px solid var(--border,#ccc)}
+.gr-badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#b91c1c;color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
+.gr-navp{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:60;background:var(--cream,#fff);border:2px solid var(--accent,#0B8F47);border-radius:var(--r-lg,12px);padding:14px;display:flex;flex-wrap:wrap;gap:8px;max-width:min(520px,92vw)}
+.gr-navp button{width:40px;height:40px;border-radius:8px;border:1.5px solid var(--border-dark,#bbb);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}.gr-navp button.done{background:color-mix(in srgb,var(--accent,#0B8F47) 15%,transparent);border-color:var(--accent,#0B8F47)}.gr-navp button.cur{outline:3px solid var(--accent,#0B8F47)}
 @media(prefers-reduced-motion:no-preference){.gr-msg{animation:grin .25s ease-out}@keyframes grin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
 `;document.head.appendChild(css);
 
@@ -16256,7 +16275,7 @@ async function buildSub(a,t,grp,member,startedAt){
 }
 
 /* ═════════════════════ STUDENT ROOM ═════════════════════ */
-const R={aid:null,a:null,t:null,items:[],st:null,own:{},drafts:{},chatSince:'',chatN:0,timer:null,busy:false,lastKind:'',holding:'',typing:0,open:{},pv:{},sentRev:{},done:false,seen:{}};
+const R={cur:0,unread:0,aid:null,a:null,t:null,items:[],st:null,own:{},drafts:{},chatSince:'',chatN:0,timer:null,busy:false,lastKind:'',holding:'',typing:0,open:{},pv:{},sentRev:{},done:false,seen:{}};
 const V={on:false,muted:true,stream:null,peers:{},queue:{},last:0};
 const wrap=()=>document.getElementById('student-wrapper');
 const call=body=>apiPost(Object.assign({aid:R.aid},R.guest||{},body));
@@ -16304,42 +16323,67 @@ function onState(){
   if(s.phase.state==='ended'){return finish();}
   const kind=phaseKind();
   if(!document.getElementById('gr-q')||kind!==R.lastKind){R.lastKind=kind;shell();}
-  paintTop();paintMembers();paintChat();if(kind!=='lobby')items().forEach(it=>paintQ(it));
+  paintTop();paintMembers();paintChat();if(kind!=='lobby'&&R.items[R.cur])paintQ(R.items[R.cur]);
   voiceSync(s);
 }
 const items=()=>R.items;
 function shell(){
-  const s=R.st,kind=phaseKind(),sy=window.scrollY;
-  const banner=kind==='lobby'?''
-   :kind==='solo'?`<div class="gr-banner solo"><b>Independent work</b>Answer on your own. Your group cannot see your answers yet, and chat is off until group time.</div>`
-   :kind==='group'?`<div class="gr-banner"><b>Group time</b>You can see how everyone answered. Talk it through, change your pick if you like, and write one shared answer for each written question. Your teacher can see this room.</div>`:`<div class="gr-banner wait"><b>Paused</b>Your teacher paused the test.</div>`;
-  wrap().innerHTML=`<div class="gr-app">
-   <div class="gr-top"><h1>${GE(R.a.title||R.t.title||'Group test')} <span style="font-weight:500;opacity:.7">· ${GE(s.group.name)}</span></h1><span class="gr-pill" id="gr-ph"></span>
-    ${s.cfg.voice?`<button class="gr-btn" id="gr-mic" onclick="grpVoice()">${ICO.mic} Join voice</button>`:''}
-    <button class="gr-btn" id="gr-rd" onclick="grpReady()">We are finished</button></div>
-   <div class="gr-body"><main id="gr-q">${kind==='lobby'?`<div class="gr-q" style="text-align:center;padding:40px 20px"><div class="gr-qn">Waiting room</div><h2 style="margin:6px 0 10px;font-size:26px">${GE(R.a.title||R.t.title||'Group test')}</h2><p style="font-size:16px;line-height:1.6;max-width:480px;margin:0 auto">You are in <b>${GE(s.group.name)}</b>. The questions stay hidden until your teacher starts the test. Say hello to your group, and try your microphone if you plan to use voice.</p><p class="gr-tally" style="margin-top:14px">${R.items.length} question${R.items.length===1?'':'s'} · ${(R.a.group&&R.a.group.phases||[]).reduce((n,p)=>n+(+p.min||0),0)||''} minutes</p></div>`:banner+R.items.map(qHtml).join('')}</main>
-   <aside><div class="gr-card"><h3>Your group</h3><div id="gr-mem"></div></div>
-   ${s.cfg.chat?`<div class="gr-card"><h3>Group chat <span style="margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;font-size:12px;opacity:.7">your teacher can read this</span></h3><div class="gr-chat"><div class="gr-log" id="gr-log"></div><form class="gr-send" onsubmit="return grpSend(event)"><input id="gr-in" maxlength="500" autocomplete="off" placeholder="Message your group"><button class="gr-btn fill" type="submit" aria-label="Send">${ICO.send}</button></form></div></div>`:''}
-   <div id="gr-aud"></div></aside></div></div>`;
-  R.chatN=0;R.chatSince='';window.scrollTo(0,sy);
+  const s=R.st,sy=window.scrollY,title=GE(R.a.title||R.t.title||'Group test');
+  const had=document.getElementById('gr-pop');const popOpen=had&&!had.classList.contains('hidden');
+  wrap().innerHTML=`<div id="student-page" class="gr-sp">
+   <div class="student-header"><div style="min-width:0;display:flex;flex-direction:column;gap:2px"><div class="student-header-title">${title}</div><div style="font-size:12px;opacity:.75">${GE(s.group.name)}</div></div>
+    <div class="student-timer-center"><span class="student-timer-display" id="gr-ph" style="font-family:var(--f-mono,inherit)"></span></div>
+    <div class="student-header-tools">
+     ${s.cfg.voice?`<button class="bb-tool-btn" id="gr-mic" onclick="grpVoice()">${ICO.mic} Join voice</button>`:''}
+     <button class="bb-tool-btn" id="gr-chatbtn" onclick="grpPanel()">Group <span id="gr-badge"></span></button>
+     <button class="bb-tool-btn" id="gr-rd" onclick="grpReady()">We are finished</button></div></div>
+   <div class="student-content" id="gr-q"></div>
+   <div class="student-qbar" id="gr-bar"></div>
+   <div class="gr-pop ${popOpen?'':'hidden'}" id="gr-pop"><div class="gr-card"><h3>Your group</h3><div id="gr-mem"></div></div>
+   ${s.cfg.chat?`<div class="gr-card"><h3>Group chat <span style="margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;font-size:12px;opacity:.7">your teacher can read this</span></h3><div class="gr-chat"><div class="gr-log" id="gr-log"></div><form class="gr-send" onsubmit="return grpSend(event)"><input id="gr-in" maxlength="500" autocomplete="off" placeholder="Message your group"><button class="gr-btn fill" type="submit" aria-label="Send">${ICO.send}</button></form></div></div>`:''}</div>
+   <div id="gr-aud"></div></div>`;
+  R.chatN=0;R.chatSince='';renderCur();window.scrollTo(0,sy);
 }
-function docsFor(it){if(!it.passageQ)return '';const k='doc'+it.idx;if(R.seen[k])return '';R.seen[k]=1;const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);return ds.length?`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`:'';}
-function qHtml(it,i){
+function banner(kind){
+  return kind==='solo'?`<div class="gr-banner solo"><b>Independent work</b>Answer on your own. Your group cannot see your answers yet, and chat is off until group time.</div>`
+   :kind==='group'?`<div class="gr-banner"><b>Group time</b>You can see how everyone answered. Talk it through in the Group panel, change your pick if you like, and write one shared answer for each written question. Your teacher can see this room.</div>`
+   :kind==='paused'?`<div class="gr-banner wait"><b>Paused</b>Your teacher paused the test.</div>`:'';
+}
+function renderCur(){
+  const host=document.getElementById('gr-q'),bar=document.getElementById('gr-bar');if(!host)return;const kind=phaseKind();
+  if(kind==='lobby'){
+    host.innerHTML=`<div class="gr-wrap"><div class="gr-q" style="text-align:center;padding:40px 20px"><div class="gr-qn">Waiting room</div><h2 style="margin:6px 0 10px;font-size:26px">${GE(R.a.title||R.t.title||'Group test')}</h2><p style="font-size:16px;line-height:1.6;max-width:480px;margin:0 auto">You are in <b>${GE(R.st.group.name)}</b>. The questions stay hidden until your teacher starts the test. Open the Group panel to say hello, and try your microphone if you plan to use voice.</p><p class="gr-tally" style="margin-top:14px">${R.items.length} question${R.items.length===1?'':'s'} · ${(R.a.group&&R.a.group.phases||[]).reduce((n,p)=>n+(+p.min||0),0)||''} minutes</p></div></div>`;bar.style.display='none';return;
+  }
+  bar.style.display='';if(R.cur>=R.items.length)R.cur=R.items.length-1;if(R.cur<0)R.cur=0;
+  const it=R.items[R.cur],last=R.cur===R.items.length-1;
+  host.innerHTML=`<div class="gr-wrap animate-in">${banner(kind)}${qHtml(it)}</div>`;
+  bar.innerHTML=`<div class="student-header-name">${GE(R.st.me.name)}</div><button class="student-nav-btn prev" onclick="grpGo(-1)" ${R.cur===0?'disabled':''}>Back</button><button class="student-qpill" onclick="grpNavPop()">Question ${R.cur+1} of ${R.items.length}</button>${last?`<button class="student-nav-btn next" onclick="grpGo(0)" style="background:var(--sage);border-color:var(--sage)">Review</button>`:`<button class="student-nav-btn next" onclick="grpGo(1)">Next</button>`}`;
+  const h=host.querySelector('[id^="gr-x-"]');if(h)h.dataset.m='';
+  paintQ(it);
+}
+window.grpGo=function(d){if(d===0){grpNavPop();return;}R.cur=Math.max(0,Math.min(R.items.length-1,R.cur+d));renderCur();window.scrollTo(0,0);};
+window.grpNavPop=function(){let p=document.getElementById('gr-navp');if(p){p.remove();return;}p=document.createElement('div');p.id='gr-navp';p.className='gr-navp';
+  p.innerHTML=R.items.map((it,i)=>{const own=ownPick(it.key),ans=isTextQ(it.q)?((R.st.resp||{})[it.key]||{}).text||loadDraft(it.key):own;const d=ans!==undefined&&ans!==''&&!(Array.isArray(ans)&&!ans.length);return `<button class="${d?'done':''} ${i===R.cur?'cur':''}" onclick="R.cur=${i};document.getElementById('gr-navp').remove();grpRender()">${i+1}</button>`;}).join('');
+  document.getElementById('student-page').appendChild(p);};
+window.grpRender=function(){renderCur();window.scrollTo(0,0);};window.R_=R;
+window.grpPanel=function(){const p=document.getElementById('gr-pop');if(!p)return;p.classList.toggle('hidden');if(!p.classList.contains('hidden')){R.unread=0;paintBadge();const l=document.getElementById('gr-log');if(l)l.scrollTop=l.scrollHeight;}};
+function paintBadge(){const b=document.getElementById('gr-badge');if(b)b.innerHTML=R.unread?`<span class="gr-badge">${R.unread}</span>`:'';}
+function qHtml(it){
   const q=it.q,n=R.items.indexOf(it)+1,key=it.key,L='ABCDEFGH';
-  let pas='';if(it.passageQ){const prev=R.items[n-2];if(!prev||prev.idx!==it.idx){const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);if(ds.length)pas=`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`;}}
+  let pas='';if(it.passageQ){const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);if(ds.length)pas=`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`;}
   let body='';
-  if(q.type==='mc'||q.type==='ms'){body=(q.options||[]).map((o,j)=>`<button type="button" class="gr-opt" data-k="${key}" data-i="${j}" onclick="grpPick('${key}',${j})"><span class="gr-let">${L[j]}</span><span class="gr-ot">${renderStem(o)||'(empty)'}</span><span class="gr-who" id="gr-w-${key}-${j}"></span></button>`).join('')+`<div class="gr-tally" id="gr-t-${key}"></div>`;}
+  if(q.type==='mc'||q.type==='ms'){body=(q.options||[]).map((o,j)=>`<div class="answer-btn gr-ans" data-k="${key}" data-i="${j}" onclick="grpPick('${key}',${j})" style="cursor:pointer"><div class="answer-letter">${L[j]}</div><div class="answer-btn-text" style="font-family:var(--f-body);font-size:17px;line-height:1.5">${renderStem(o)||'(Empty option)'}</div><span class="gr-who" id="gr-w-${key}-${j}"></span></div>`).join('')+`<div class="gr-tally" id="gr-t-${key}"></div>`;}
   else body=`<div id="gr-x-${key}"></div>`;
-  return `<section class="gr-q" id="gr-c-${key}">${pas}<div class="gr-qn">Question ${n}${q.type==='ms'?' · select all that apply':''}</div><div class="gr-stem">${renderStem(q.stem)||''}</div>${body}</section>`;
+  return `${pas}<div class="student-q-header"><div class="student-q-num">${n}</div><div style="flex:1"></div>${q.type==='ms'?'<span class="text-muted" style="font-size:13px">Select all that apply</span>':''}</div><div style="font-family:var(--f-body);font-size:17px;line-height:1.65;margin-bottom:22px;color:var(--bb-text)">${renderStem(q.stem)||''}</div>${body}`;
 }
 function paintTop(){
   const p=R.st.phase,el=document.getElementById('gr-ph');if(!el)return;
-  let t='',c='';
-  if(p.state==='lobby'){t='Not started';c='wait';}else if(p.state==='paused'){t='Paused';c='wait';}
-  else{t=(p.kind==='solo'?'Independent time':'Group time')+` <span class="gr-clock">${fmt(p.left)}</span> <span style="opacity:.7;font-weight:500">${p.idx+1}/${p.total}</span>`;c=p.kind==='solo'?'solo':'';}
-  el.className='gr-pill '+c;el.innerHTML=t;
-  const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.className='gr-btn'+(me&&me.ready?' fill':'');rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
-  const mic=document.getElementById('gr-mic');if(mic){const dis=soloNow();mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.className='gr-btn'+(V.on&&!V.muted?' fill':'');mic.title=dis?'Voice is off during independent time':'';}
+  let t='';
+  if(p.state==='lobby')t='Waiting for start';else if(p.state==='paused')t='Paused';
+  else t=(p.kind==='solo'?'Independent · ':'Group · ')+fmt(p.left)+' · '+(p.idx+1)+'/'+p.total;
+  el.textContent=t;
+  const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.classList.toggle('active',!!(me&&me.ready));rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
+  const mic=document.getElementById('gr-mic');if(mic){mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.classList.toggle('active',V.on&&!V.muted);mic.title=soloNow()?'Voice is off during independent time':'';}
 }
 function paintMembers(){
   const el=document.getElementById('gr-mem');if(!el)return;const solo=soloNow();
@@ -16353,6 +16397,7 @@ function paintChat(){
   const fresh=msgs.filter(m=>m.id>R.chatSince);
   if(!R.chatSince&&!log.children.length||fresh.length){
     fresh.forEach(m=>{const d=document.createElement('div');d.className='gr-msg'+(m.teacher?' t':'');d.innerHTML=`<b style="color:${m.teacher?'var(--accent,#0B8F47)':colorOf(m.key)}">${GE(m.teacher?'Teacher · '+m.name:m.name)}</b><span>${GE(m.text)}</span>`;log.appendChild(d);});
+    const pop=document.getElementById('gr-pop');if(pop&&pop.classList.contains('hidden')){R.unread+=fresh.filter(m=>m.key!==R.st.me.key).length;paintBadge();}
     R.chatSince=msgs[msgs.length-1].id;if(near||fresh.length===msgs.length)log.scrollTop=log.scrollHeight;
   }
 }
@@ -16381,8 +16426,8 @@ function paintQ(it){
     const tl=tallyOf(key),info=R.st.info&&R.st.info[key];
     let lead=null;if(!solo&&tl.size){lead=[...tl.values()].sort((a,b)=>b.n-a.n)[0];}
     (q.options||[]).forEach((o,j)=>{
-      const b=document.querySelector(`.gr-opt[data-k="${key}"][data-i="${j}"]`);if(!b)return;
-      b.classList.toggle('on',!!has(j));b.disabled=lobby||R.st.phase.state==='paused';
+      const b=document.querySelector(`.gr-ans[data-k="${key}"][data-i="${j}"]`);if(!b)return;
+      b.classList.toggle('selected',!!has(j));b.style.pointerEvents=(lobby||R.st.phase.state==='paused')?'none':'';
       const leadHere=lead&&(Array.isArray(lead.v)?lead.v.includes(j)&&q.type==='ms':lead.v===j);b.classList.toggle('lead',!!leadHere&&!!group);
       const w=document.getElementById(`gr-w-${key}-${j}`);if(!w)return;
       if(solo||lobby){w.innerHTML='';return;}
@@ -16521,13 +16566,15 @@ function voiceSync(s){
 /* ═════════════════════ TEACHER MONITOR ═════════════════════ */
 const M={aid:null,a:null,t:null,st:null,sel:null,tab:'chat',timer:null,chatSince:{},logs:{},listen:null,tv:{peers:{},queue:{},on:false},edit:null,rev:0};
 const mcall=body=>apiPost(Object.assign({aid:M.aid},body));
-window.grpMonitorOpen=function(aid){
+window.grpMonitorOpen=function(aid,host){
   const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);if(!a||!t)return;
   Object.assign(M,{aid,a,t,st:null,sel:null,tab:'chat',chatSince:{},logs:{},listen:null,edit:null});
-  let el=document.getElementById('gr-mon');if(!el){el=document.createElement('div');el.id='gr-mon';el.className='gr-mon';document.body.appendChild(el);}
+  let el=document.getElementById('gr-mon');if(!el){el=document.createElement('div');el.id='gr-mon';el.className='gr-mon'+(host?' emb':'');(host||document.body).appendChild(el);}
+  M.emb=!!host;
   el.innerHTML='<div class="gr-center"><h2>Opening the group room…</h2></div>';
   clearTimeout(M.timer);mloop(true);
 };
+window.grpReset=async function(){if(!confirm('Reset the group room? Groups, chat, picks and shared answers are erased and everyone returns to the waiting room. Submissions already handed in are not touched.'))return;const r=await mcall({action:'grpCtl',op:'reset'});if(r&&r.error)toast(r.error,'error');else toast('Room reset.','success');const l=document.getElementById('gr-mon-left');if(l)l.dataset.sig='';M.logs={};M.chatSince={};M.sel=null;mloop(true);};
 window.grpCopyLink=function(){copyToClipboard(location.origin+'/?exam='+M.aid);};
 window.grpMonitorClose=function(){clearTimeout(M.timer);M.timer=null;mStopListen();const el=document.getElementById('gr-mon');if(el)el.remove();};
 async function mloop(first){
@@ -16551,7 +16598,7 @@ function mPaint(first){
     el.innerHTML=`<div class="gr-top" id="gr-mon-head"></div><div class="gr-mon-b"><div id="gr-mon-left"></div><div id="gr-mon-main"></div></div>`;
   }
   const hd=document.getElementById('gr-mon-head'),hs=c+p.state;
-  if(hd.dataset.sig!==hs){hd.dataset.sig=hs;hd.innerHTML=`<h1>${GE(M.a.title||M.t.title)} <span style="font-weight:500;opacity:.7">· group room</span></h1><span class="gr-pill" id="gr-mon-ph"></span>${c}<button class="gr-btn" onclick="grpCopyLink()">Copy student link</button><button class="gr-btn" onclick="grpMonitorClose()">Close</button>`;}
+  if(hd.dataset.sig!==hs+M.emb){hd.dataset.sig=hs;hd.innerHTML=`<h1>${GE(M.a.title||M.t.title)} <span style="font-weight:500;opacity:.7">· group room</span></h1><span class="gr-pill" id="gr-mon-ph"></span>${c}${M.emb?'':'<button class="gr-btn" onclick="grpCopyLink()">Copy student link</button>'}<button class="gr-btn warn" onclick="grpReset()">Reset room</button>${M.emb?'':'<button class="gr-btn" onclick="grpMonitorClose()">Close</button>'}`;}
   const pill=document.getElementById('gr-mon-ph');pill.textContent=status;pill.className='gr-pill '+(p.kind==='solo'&&p.state==='running'?'solo':p.state==='running'?'':'wait');
   const list=s.groups.map(g=>{const on=g.members.filter(m=>m.online).length,rd=g.members.filter(m=>m.ready).length;return `<button class="gr-g ${g.id===M.sel?'on':''}" onclick="grpSel('${g.id}')"><b>${GE(g.name)}</b><small>${on}/${g.members.length} online · ${g.members.filter(m=>m.voice).length} on voice${rd?' · '+rd+' finished':''}</small><small>${g.members.map(m=>GE(m.name.split(' ')[0])).join(', ')}</small></button>`;}).join('')||'<div class="gr-note">No groups yet.</div>';
   const un=s.unplaced.length?`<div class="gr-card"><h3>Not in a group (${s.unplaced.length})</h3><div class="gr-note">${s.unplaced.map(u=>GE(u.name)).join(', ')}</div></div>`:'';
@@ -16677,8 +16724,10 @@ window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-s
 {const ex=window.fxAsgExtras;if(typeof ex==='function'){window.fxAsgExtras=function(){return Object.assign(ex.apply(this,arguments),grpExtras());};}}
 {const o=window.openAssignModal;if(typeof o==='function'){window.openAssignModal=function(id){o.apply(this,arguments);const t=APP.tests.find(x=>x.id===id);if(t&&t.kind==='survey')return;grpMountFields(document.querySelector('#modal-container .modal-body'),null,t);};}}
 {const o=window.fxAsgAccessModal;if(typeof o==='function'){window.fxAsgAccessModal=function(aid){o.apply(this,arguments);const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);const b=document.querySelector('#modal-container .modal-body');if(b&&a){const sec=b.querySelector('.assign-section');if(sec)sec.insertAdjacentHTML('afterend',grpFields(a,t));paintPh();}};}}
-/* where teachers open the live view of an assignment */
-{const o=window.fxLiveOpen;if(typeof o==='function'){window.fxLiveOpen=function(id){const a=APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on){grpMonitorOpen(id);return;}return o.apply(this,arguments);};}}
+/* the group room lives in the normal Live Monitor, as its first tab */
+{const bt=window.fxBuildTabs;if(typeof bt==='function'){window.fxBuildTabs=function(){const a=activeAssignmentFilter&&APP.assignments.find(x=>x.id===activeAssignmentFilter);if(a&&a.group&&a.group.on){const el=document.getElementById('live-tabs');if(el){bt.apply(this,arguments);el.insertAdjacentHTML('afterbegin',`<div data-k="groups" class="fx-tab ${fxLive.tab==='groups'?'on':''}" onclick="fxLive.tab='groups';fxBuildTabs();fxLivePaint()">Groups</div>`);if(fxLive.tab==='groups'){const t=document.getElementById('live-tools');if(t)t.innerHTML='';}el.querySelectorAll('.fx-tab').forEach(x=>{if(x.dataset.k!=='groups')x.classList.toggle('on',fxLive.tab===x.dataset.k);});return;}}return bt.apply(this,arguments);};}}
+{const lp=window.fxLivePaint;if(typeof lp==='function'){window.fxLivePaint=function(){const a=activeAssignmentFilter&&APP.assignments.find(x=>x.id===activeAssignmentFilter);if(a&&a.group&&a.group.on&&fxLive.tab==='groups'){const st=document.getElementById('live-stats');if(st)st.innerHTML=fxLiveStatsHtml(getLiveSubs());const list=document.getElementById('live-list');if(list&&!document.getElementById('gr-mon')){list.innerHTML='';grpMonitorOpen(a.id,list);}return;}return lp.apply(this,arguments);};}}
+{const o=window.fxLiveOpen;if(typeof o==='function'){window.fxLiveOpen=function(id){o.apply(this,arguments);const a=APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on){fxLive.tab='groups';fxBuildTabs();fxLivePaint();}};}}
 /* where students open a test */
 {const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&!(a.requireAccount&&!(typeof stuToken==='function'&&stuToken()))){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
 })();

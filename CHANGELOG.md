@@ -4,6 +4,13 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.1.0 (2026-12-07)
+
+### Changed
+- The group test page uses the standard test layout (header with timer, one question at a time, question navigator, Back and Next). Chat, members and voice open in a Group popup with an unread badge.
+- The group room is now the Groups tab of the standard Live Monitor, next to Students, Questions, Messages and Announcements, so announcements, schedule, time grants and deleting all work as usual. Added Reset room.
+- Grading lists one row per group, with the group name and members. Grading one copy applies to all members.
+
 ## 3.0.2 (2026-12-07)
 
 ### Fixed

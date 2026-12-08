@@ -312,6 +312,7 @@ module.exports = function make(h) {
     const aid = body.aid, m = await getMeta(aid, w.asg), cfg = cfgOf(w.asg), t = now(); tick(m, t);
     m.phases = m.started ? m.phases : cfg.phases;
     switch (body.op) {
+      case 'reset': await wipe(aid); return reply(200, { ok: true });
       case 'form': { const ros = await roster(w.asg, m); const sz = Math.max(2, Math.min(8, Math.round(+body.size || cfg.size))); formRandom(m, ros, sz); break; }
       case 'setGroups': {
         const ros = await roster(w.asg, m); const seen = new Set(); const gs = [];
