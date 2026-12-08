@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.1.1 (2026-12-07)
+
+### Fixed
+- The Live Monitor (stats, control bar and lists) and the group room used to rewrite their markup on every refresh, which made the page flicker and interrupt scrolling and hovering. They now compare against what is already shown and only change what is different.
+
 ## 3.1.0 (2026-12-07)
 
 ### Changed

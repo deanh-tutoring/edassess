@@ -11500,9 +11500,9 @@ function fxPaintControl(){
   else if(st.k==='scheduled')btns=`<button class="btn btn-primary" onclick="fxAssignUpdate(fxSelA(),{opensAt:null},'Opened now.')">Open now</button>`;
   else if(st.k==='closed')btns=`<button class="btn btn-primary" onclick="fxAssignUpdate(fxSelA(),{closedAt:null,closesAt:null},'Entry reopened.')">Reopen entry</button>`;
   else btns=(a.classPaused?`<button class="btn btn-primary" onclick="fxPauseClass(false)">▶ Resume class</button>`:`<button class="btn btn-secondary" onclick="fxPauseClass(true)">Pause class</button>`)+`<button class="btn btn-danger" onclick="fxCloseNow()">⏹ Close &amp; submit all</button>`;
-  el.innerHTML=`<span class="fx-pill ${st.k==='live'?'live':''}" style="background:${st.color}"><i></i>${st.label}</span>
+  const _h=`<span class="fx-pill ${st.k==='live'?'live':''}" style="background:${st.color}"><i></i>${st.label}</span>
    <div style="font-size:13px;color:var(--ink-soft);line-height:1.6">${st.k==='scheduled'?`Opens ${fxDt(a.opensAt)}`:''}${a.closesAt&&st.k!=='closed'?`Closes ${fxDt(a.closesAt)}`:''}${st.k==='lobby'?`<strong style="color:var(--ink)">${wait}</strong> student${wait!==1?'s':''} waiting`:`<strong style="color:var(--ink)">${act}</strong> active · <strong style="color:var(--ink)">${done}</strong> submitted`}</div>
-   <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${btns}</div>`;
+   <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${btns}</div>`;if(el.__h!==_h){el.__h=_h;el.innerHTML=_h;}
 }
 async function fxStartClass(){const a=fxSelA();await fxAssignUpdate(a,{startedAt:fxIso(),classPaused:false},'Exam started for the class.');}
 async function fxPauseClass(on){
@@ -11682,12 +11682,13 @@ function fxLiveStatsHtml(subs){
 function fxLivePaint(){
   if(!document.getElementById('live-root'))return;
   const subs=getLiveSubs();
-  document.getElementById('live-stats').innerHTML=fxLiveStatsHtml(subs);
+  const _st=document.getElementById('live-stats'),_sh=fxLiveStatsHtml(subs);if(_st.__h!==_sh){_st.__h=_sh;_st.innerHTML=_sh;}
   fxPaintControl();
   const list=document.getElementById('live-list');
   const ae=document.activeElement,aid=ae&&ae.id&&list.contains(ae)?ae.id:null,ass=aid?ae.selectionStart:0;
-  list.innerHTML=fxLive.tab==='students'?fxStudentsHtml(subs):fxLive.tab==='questions'?fxQuestionsHtml(subs):fxLive.tab==='msgs'?fxMsgsHtml(subs):fxAnnHtml();
-  if(aid){const n=document.getElementById(aid);if(n){n.focus();try{n.setSelectionRange(ass,ass);}catch(e){}}}
+  const _lh=fxLive.tab==='students'?fxStudentsHtml(subs):fxLive.tab==='questions'?fxQuestionsHtml(subs):fxLive.tab==='msgs'?fxMsgsHtml(subs):fxAnnHtml();
+  if(list.__h!==_lh){list.__h=_lh;const _sy=list.scrollTop;list.innerHTML=_lh;list.scrollTop=_sy;}
+  if(aid&&list.__h===_lh){const n=document.getElementById(aid);if(n){n.focus();try{n.setSelectionRange(ass,ass);}catch(e){}}}
   fxMsgBadge();
   const tm=document.getElementById('live-update-time');if(tm)tm.textContent='Updated '+new Date().toLocaleTimeString();
 }
@@ -16059,7 +16060,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.1.0',date:'December 7, 2026',items:[
+const REL={v:'3.1.1',date:'December 7, 2026',items:[
+'The Live Monitor and group rooms no longer redraw themselves every few seconds. Only the parts that actually changed are updated, so scrolling, typing and hovering are no longer interrupted.',
 'Group tests now look like standard tests: the same test page with one question at a time, with chat, members and voice in a Group popup. The group room is the first tab of the Live Monitor (keeping announcements, schedule, messages and deleting), and grading shows one row per group.',
 'Group tests now work without student accounts (students enter a name), the group room has a Copy student link button, and Start makes random groups from whoever has joined.',
 'Group tests open in a waiting room. The questions stay hidden until the teacher clicks Start.',
@@ -16098,7 +16100,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.1.0';let shown=false;
+const BUILD='3.1.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16259,6 +16261,7 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 `;document.head.appendChild(css);
 
 /* ═════════ shared helpers ═════════ */
+const setH=(el,h)=>{if(el&&el.__h!==h){el.__h=h;el.innerHTML=h;}};
 const qkey=it=>it.passageIdx!==undefined?`p${it.passageIdx}_s${it.subIdx}`:String(it.idx);
 const isTextQ=q=>q.type==='short'||q.type==='essay';
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -16387,7 +16390,7 @@ function paintTop(){
 }
 function paintMembers(){
   const el=document.getElementById('gr-mem');if(!el)return;const solo=soloNow();
-  el.innerHTML=R.st.members.map((m,i)=>`<div class="gr-mem"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}" title="${m.online?'online':'offline'}"></span><span class="sp">${GE(m.name)}${m.key===R.st.me.key?' (you)':''}${m.typing?' <small>writing…</small>':''}</span>${m.voice?`<span title="${m.muted?'muted':'speaking allowed'}" style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+R.items.length}</small></div>`).join('');
+  setH(el,R.st.members.map((m,i)=>`<div class="gr-mem"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}" title="${m.online?'online':'offline'}"></span><span class="sp">${GE(m.name)}${m.key===R.st.me.key?' (you)':''}${m.typing?' <small>writing…</small>':''}</span>${m.voice?`<span title="${m.muted?'muted':'speaking allowed'}" style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+R.items.length}</small></div>`).join(''));
 }
 function paintChat(){
   const log=document.getElementById('gr-log');if(!log)return;const inp=document.getElementById('gr-in');
@@ -16432,14 +16435,14 @@ function paintQ(it){
       const w=document.getElementById(`gr-w-${key}-${j}`);if(!w)return;
       if(solo||lobby){w.innerHTML='';return;}
       const who=[];(R.st.members||[]).forEach((m,mi)=>{const p=m.picks&&m.picks[key];if(!p||p.v===undefined)return;if(Array.isArray(p.v)?p.v.includes(j):p.v===j)who.push(`<span class="gr-chip" style="background:${COLORS[mi%COLORS.length]}" title="${GE(m.name)}">${GE(initials(m.name))}</span>`);});
-      w.innerHTML=who.join('');
+      setH(w,who.join(''));
     });
     const t=document.getElementById('gr-t-'+key);
     if(t){
-      if(solo||lobby)t.innerHTML=solo?'Only you can see your answer right now.':'';
-      else if(!tl.size)t.innerHTML='Nobody has answered yet.';
-      else if(info&&info.tie)t.innerHTML=`<span class="gr-tie">Tied.</span> Talk it over: the group needs a majority.`;
-      else if(info)t.innerHTML=`Group answer: <b>${(Array.isArray(lead.v)?lead.v:[lead.v]).map(x=>'ABCDEFGH'[x]).join(', ')}</b> (${info.n} of ${R.st.members.length}${R.st.members.some(m=>!m.picks||!m.picks[key])?', some have not answered':''})`;
+      if(solo||lobby)setH(t,solo?'Only you can see your answer right now.':'');
+      else if(!tl.size)setH(t,'Nobody has answered yet.');
+      else if(info&&info.tie)setH(t,`<span class="gr-tie">Tied.</span> Talk it over: the group needs a majority.`);
+      else if(info)setH(t,`Group answer: <b>${(Array.isArray(lead.v)?lead.v:[lead.v]).map(x=>'ABCDEFGH'[x]).join(', ')}</b> (${info.n} of ${R.st.members.length}${R.st.members.some(m=>!m.picks||!m.picks[key])?', some have not answered':''})`);
     }
     return;
   }
@@ -16726,7 +16729,7 @@ window.grpMountFields=function(host,a,t){if(!host||document.getElementById('gp-s
 {const o=window.fxAsgAccessModal;if(typeof o==='function'){window.fxAsgAccessModal=function(aid){o.apply(this,arguments);const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);const b=document.querySelector('#modal-container .modal-body');if(b&&a){const sec=b.querySelector('.assign-section');if(sec)sec.insertAdjacentHTML('afterend',grpFields(a,t));paintPh();}};}}
 /* the group room lives in the normal Live Monitor, as its first tab */
 {const bt=window.fxBuildTabs;if(typeof bt==='function'){window.fxBuildTabs=function(){const a=activeAssignmentFilter&&APP.assignments.find(x=>x.id===activeAssignmentFilter);if(a&&a.group&&a.group.on){const el=document.getElementById('live-tabs');if(el){bt.apply(this,arguments);el.insertAdjacentHTML('afterbegin',`<div data-k="groups" class="fx-tab ${fxLive.tab==='groups'?'on':''}" onclick="fxLive.tab='groups';fxBuildTabs();fxLivePaint()">Groups</div>`);if(fxLive.tab==='groups'){const t=document.getElementById('live-tools');if(t)t.innerHTML='';}el.querySelectorAll('.fx-tab').forEach(x=>{if(x.dataset.k!=='groups')x.classList.toggle('on',fxLive.tab===x.dataset.k);});return;}}return bt.apply(this,arguments);};}}
-{const lp=window.fxLivePaint;if(typeof lp==='function'){window.fxLivePaint=function(){const a=activeAssignmentFilter&&APP.assignments.find(x=>x.id===activeAssignmentFilter);if(a&&a.group&&a.group.on&&fxLive.tab==='groups'){const st=document.getElementById('live-stats');if(st)st.innerHTML=fxLiveStatsHtml(getLiveSubs());const list=document.getElementById('live-list');if(list&&!document.getElementById('gr-mon')){list.innerHTML='';grpMonitorOpen(a.id,list);}return;}return lp.apply(this,arguments);};}}
+{const lp=window.fxLivePaint;if(typeof lp==='function'){window.fxLivePaint=function(){const a=activeAssignmentFilter&&APP.assignments.find(x=>x.id===activeAssignmentFilter);if(a&&a.group&&a.group.on&&fxLive.tab==='groups'){const st=document.getElementById('live-stats');const sh=fxLiveStatsHtml(getLiveSubs());if(st&&st.__h!==sh){st.__h=sh;st.innerHTML=sh;}const list=document.getElementById('live-list');if(list&&!document.getElementById('gr-mon')){list.innerHTML='';grpMonitorOpen(a.id,list);}return;}return lp.apply(this,arguments);};}}
 {const o=window.fxLiveOpen;if(typeof o==='function'){window.fxLiveOpen=function(id){o.apply(this,arguments);const a=APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on){fxLive.tab='groups';fxBuildTabs();fxLivePaint();}};}}
 /* where students open a test */
 {const o=window.loadStudentExam;if(typeof o==='function'){window.loadStudentExam=function(){const id=new URLSearchParams(location.search).get('exam'),a=id&&APP.assignments.find(x=>x.id===id);if(a&&a.group&&a.group.on&&!(a.requireAccount&&!(typeof stuToken==='function'&&stuToken()))){if(grpEnter(id))return;}return o.apply(this,arguments);};}}
