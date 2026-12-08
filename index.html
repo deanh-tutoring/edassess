@@ -16045,7 +16045,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.0.0',date:'December 7, 2026',items:[
+const REL={v:'3.0.1',date:'December 7, 2026',items:[
+'Group tests open in a waiting room. The questions stay hidden until the teacher clicks Start.',
 'Group tests: choose group size, random or assigned groups, and a timeline of independent time then group time. Groups get live chat and voice with mute, see each member\'s pick (multiple choice follows the majority), and share one written answer protected by a pen lock and version history. You can watch, chat and listen in from the group room.',
 'The teacher form can take file uploads. Files land in the primary teacher\'s Drive, move into Teacher collaboration automatically, and keep the uploader\'s name as the creator.',
 'Questions can now be worth 0 points, or marked Bonus so they add to a score without raising the total.',
@@ -16081,7 +16082,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.0.0';let shown=false;
+const BUILD='3.0.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16292,20 +16293,20 @@ function onState(){
   if(s.phase.state==='ended'){return finish();}
   const kind=phaseKind();
   if(!document.getElementById('gr-q')||kind!==R.lastKind){R.lastKind=kind;shell();}
-  paintTop();paintMembers();paintChat();items().forEach(it=>paintQ(it));
+  paintTop();paintMembers();paintChat();if(kind!=='lobby')items().forEach(it=>paintQ(it));
   voiceSync(s);
 }
 const items=()=>R.items;
 function shell(){
   const s=R.st,kind=phaseKind(),sy=window.scrollY;
-  const banner=kind==='lobby'?`<div class="gr-banner wait"><b>Waiting for your teacher to start</b>Meet your group below. Chat and voice are open. Answers unlock when the test starts.</div>`
+  const banner=kind==='lobby'?''
    :kind==='solo'?`<div class="gr-banner solo"><b>Independent work</b>Answer on your own. Your group cannot see your answers yet, and chat is off until group time.</div>`
    :kind==='group'?`<div class="gr-banner"><b>Group time</b>You can see how everyone answered. Talk it through, change your pick if you like, and write one shared answer for each written question. Your teacher can see this room.</div>`:`<div class="gr-banner wait"><b>Paused</b>Your teacher paused the test.</div>`;
   wrap().innerHTML=`<div class="gr-app">
    <div class="gr-top"><h1>${GE(R.a.title||R.t.title||'Group test')} <span style="font-weight:500;opacity:.7">· ${GE(s.group.name)}</span></h1><span class="gr-pill" id="gr-ph"></span>
     ${s.cfg.voice?`<button class="gr-btn" id="gr-mic" onclick="grpVoice()">${ICO.mic} Join voice</button>`:''}
     <button class="gr-btn" id="gr-rd" onclick="grpReady()">We are finished</button></div>
-   <div class="gr-body"><main id="gr-q">${banner}${R.items.map(qHtml).join('')}</main>
+   <div class="gr-body"><main id="gr-q">${kind==='lobby'?`<div class="gr-q" style="text-align:center;padding:40px 20px"><div class="gr-qn">Waiting room</div><h2 style="margin:6px 0 10px;font-size:26px">${GE(R.a.title||R.t.title||'Group test')}</h2><p style="font-size:16px;line-height:1.6;max-width:480px;margin:0 auto">You are in <b>${GE(s.group.name)}</b>. The questions stay hidden until your teacher starts the test. Say hello to your group, and try your microphone if you plan to use voice.</p><p class="gr-tally" style="margin-top:14px">${R.items.length} question${R.items.length===1?'':'s'} · ${(R.a.group&&R.a.group.phases||[]).reduce((n,p)=>n+(+p.min||0),0)||''} minutes</p></div>`:banner+R.items.map(qHtml).join('')}</main>
    <aside><div class="gr-card"><h3>Your group</h3><div id="gr-mem"></div></div>
    ${s.cfg.chat?`<div class="gr-card"><h3>Group chat <span style="margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;font-size:12px;opacity:.7">your teacher can read this</span></h3><div class="gr-chat"><div class="gr-log" id="gr-log"></div><form class="gr-send" onsubmit="return grpSend(event)"><input id="gr-in" maxlength="500" autocomplete="off" placeholder="Message your group"><button class="gr-btn fill" type="submit" aria-label="Send">${ICO.send}</button></form></div></div>`:''}
    <div id="gr-aud"></div></aside></div></div>`;

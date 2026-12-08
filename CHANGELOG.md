@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.0.1 (2026-12-07)
+
+### Changed
+- A group test opens in a waiting room. Students see their group, chat and voice, but no questions, until the teacher clicks Start.
+
 ## 3.0.0 (2026-12-07)
 
 ### Added
