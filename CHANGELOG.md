@@ -4,6 +4,20 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.2.0 (2026-12-09)
+
+### Added
+- Font choices (Standard, Modern, Professional, Plain) for each test and for each printout. The built-in fonts are copied into the print window so they print the same everywhere.
+- Student ID chip in the student header and a large Student ID card on the student home page.
+
+### Changed
+- Choosing an answer updates only that choice. Other buttons on the test page patch the page in place instead of rebuilding it, and the student pages repaint only what changed when data refreshes in the background.
+- The update notice is a small corner card, not a full-screen dialog, and it never appears in the builder or live monitor.
+
+### Fixed
+- Bubble sheets: prefilled class names stay on one line, and the answer-column letters sit below the ID blocks. Row positions moved down slightly, so reprint sheets made with older versions before scanning.
+- A save that only differed by revision number no longer raises a "changed elsewhere" conflict.
+
 ## 3.1.3 (2026-12-07)
 
 ### Fixed

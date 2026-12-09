@@ -2219,6 +2219,18 @@ body.fx-ui-dark #tr-root .tr-skip{color:#a9c1b6!important}
 #tr-root .tr-prog em{font-style:normal;font-size:12px;font-weight:600;color:#5a6b62;white-space:nowrap}
 body.fx-ui-dark #tr-root .tr-bar{background:#24473a}body.fx-ui-dark #tr-root .tr-bar i{background:#2BBF6A}body.fx-ui-dark #tr-root .tr-prog em{color:#a9c1b6}
 @media (prefers-reduced-motion:reduce){#tr-root .tr-bar i{transition:none}}
+
+.stu-sid{margin-left:auto;margin-right:10px;font:600 12px Inter,sans-serif;letter-spacing:.04em;padding:6px 11px;border-radius:999px;border:1.5px solid var(--accent,#0B8F47);color:var(--accent,#0B8F47);white-space:nowrap}.stu-sid b{font-weight:800;letter-spacing:.12em;color:var(--ink,#0C2428)}
+.stu-sidcard{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--accent,#0B8F47);color:#fff;border-radius:16px;padding:16px 22px;margin-bottom:18px}.stu-sidcard small{display:block;font-weight:700;letter-spacing:.14em;font-size:11px;opacity:.9}.stu-sidcard b{display:block;font:800 34px/1.1 Inter,sans-serif;letter-spacing:.22em;margin-top:2px}.stu-sidcard span{font-size:13px;opacity:.95;max-width:320px}
+
+.ea-fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.ea-fgrid{grid-template-columns:1fr}}
+.ea-fcard{text-align:left;border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;background:var(--surface,#fff);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .18s,transform .18s,box-shadow .18s}.ea-fcard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 22px rgba(12,36,40,.10)}.ea-fcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.ea-fcard b{font-size:17px}.ea-fcard span{font-size:12.5px;color:var(--ink-soft)}.ea-fcard i{font-style:normal;font-size:14px;line-height:1.45;margin-top:4px}
+
+/* calm, consistent motion */
+.btn,.answer-btn,.nav-item,.stu-btn,.q-nav-dot,.bb-tool-btn,.student-nav-btn,.test-card,.fxc-card,.lms-row,.rub-tile,.gr-btn{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .15s ease,opacity .18s ease}
+.btn:active,.answer-btn:active,.student-nav-btn:active,.stu-btn:active{transform:scale(.985)}
+.answer-btn .answer-letter{transition:background-color .18s ease,border-color .18s ease,color .18s ease}
+@media (prefers-reduced-motion:reduce){.btn,.answer-btn,.nav-item,.stu-btn,.q-nav-dot,.test-card,.fxc-card,.lms-row{transition:none!important}.btn:active,.answer-btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -2804,6 +2816,11 @@ async function eaPushOnce(kind,id,timeout){
     const res=await apiPost(body,{timeout});
     if(res===null) return {ok:false,retry:true,error:'No connection to the server (or it took too long).'};
     if(res.__httpError){
+      if(res.status===409&&res.conflict&&kind==='tests'&&!res.deleted&&res.server&&res.serverRev!==undefined){
+        /* only a real change by someone else is a conflict: if the server copy is what we last synced, or identical to ours, just adopt its revision and save again */
+        let same=false;try{same=eaStable(eaStripRev(res.server))===eaStable(eaStripRev(obj))||(_lastSynced.tests[id]!==undefined&&eaSyncStr('tests',res.server)===_lastSynced.tests[id]);}catch(e){}
+        if(same){m.rev=res.serverRev;m.conflict=null;m.error=null;return {ok:false,retry:true,error:''};}
+      }
       if(res.status===409&&res.conflict){m.conflict={server:res.server||null,deleted:!!res.deleted,serverRev:res.serverRev,at:Date.now()};m.error=res.error;return {ok:false,conflict:true,error:res.error};}
       if(res.status===400&&/Unknown action/i.test(res.error||'')){_legacyServer=true;eaShowServerOutdated();return await eaLegacyPush(kind,id,str,timeout);}
       if(res.status===413){m.fatal=true;m.error=res.error||'This is too large to save. Shrink or remove large images.';return {ok:false,fatal:true,error:m.error};}
@@ -7407,6 +7424,34 @@ function groupQuestionsForShuffle(questions){
   return questions.map(q=>[q]);
 }
 
+/* Smooth repaint: same question → patch only what changed (no flash, no lost scroll/focus); new question → normal fresh render */
+function eaMorph(a,b){
+  const ac=Array.from(a.childNodes),bc=Array.from(b.childNodes),n=Math.max(ac.length,bc.length);
+  for(let i=0;i<n;i++){
+    const x=ac[i],y=bc[i];
+    if(!y){a.removeChild(x);continue;}
+    if(!x){a.appendChild(y);continue;}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.id!==y.id)){a.replaceChild(y,x);continue;}
+    if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue;}
+    Array.from(x.attributes).forEach(at=>{if(!y.hasAttribute(at.name))x.removeAttribute(at.name);});
+    Array.from(y.attributes).forEach(at=>{if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);});
+    const tag=x.nodeName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){
+      if(document.activeElement!==x){if(tag==='TEXTAREA')x.value=y.value;else if(tag==='INPUT'&&y.hasAttribute('value'))x.value=y.getAttribute('value');}
+      continue;
+    }
+    if((x.dataset&&x.dataset.quill)||x.isContentEditable||x.classList.contains('ql-container')||x.classList.contains('ql-toolbar'))continue;
+    eaMorph(x,y);
+  }
+}
+function eaPaint(el,key,html){
+  if(el.__pk===key&&el.firstElementChild){
+    const t=document.createElement('div');t.innerHTML=html;
+    el.querySelectorAll('.animate-in').forEach(n=>n.classList.remove('animate-in'));
+    eaMorph(el,t);return;
+  }
+  el.__pk=key;el.innerHTML=html;
+}
 function renderStudentExam(){
   if(sxStudentGate()) return;                 // section intro / break / finished screens
   const {sub,a,t}=APP.currentStudentExam;
@@ -7425,7 +7470,8 @@ function renderStudentExam(){
     <svg class="timer-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="student-timer-display${(timerHidden&&!_timerLocked)?' hidden-timer':''}" id="timer-display">${formatTimerDisplay(computeRemainingSecs())}</span>
     ${_timerLocked?'':`<button class="timer-toggle-btn" onclick="toggleTimer()">${timerHidden?'Show':'Hide'}</button>`}
   </div>`:`<div class="student-timer-center"><span style="font-size:13px;color:var(--bb-text-soft);font-weight:600">∞ No time limit</span></div>`;
-  sw.innerHTML=`
+  eaApplyTestFont(sw,t&&t.font);
+  eaPaint(sw,qKey+'|'+(timerHidden?1:0),`
   <div id="student-page">
     <div class="student-header">
       <div class="flex items-center gap-3" style="min-width:0;flex-direction:column;align-items:flex-start;gap:2px">
@@ -7514,7 +7560,7 @@ function renderStudentExam(){
         <button onclick="showCheckWork()" style="background:var(--fill);color:var(--on-fill);border:none;border-radius:var(--r);padding:8px 16px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;font-family:var(--f-body)">${SX?sxFinishLabel(SX):'Submit Exam'}</button>
       </div>
     </div>
-  </div>`;
+  </div>`);
   renderMath(sw);
   reapplyAllHighlights();
   initSplitDivider();
@@ -8019,7 +8065,7 @@ function renderSingleStudentQ(q,key,a,fqs){
       const origIdx=(sxShufC(a)&&sub.shuffledChoices&&sub.shuffledChoices[key])?sub.shuffledChoices[key][j]:j;
       const selected=ans===origIdx;
       const crossed=eliminated.includes(j);
-      return`<div class="answer-btn ${selected?'selected':''}${crossed?' crossed':''}" ${crossed?'':`onclick="selectAnswer('${key}',${j},'mc')"`} style="cursor:${crossed?'default':'pointer'}">
+      return`<div class="answer-btn ${selected?'selected':''}${crossed?' crossed':''}" ${crossed?'':`onclick="selectAnswer('${key}',${j},'mc',this)"`} style="cursor:${crossed?'default':'pointer'}">
         <div class="answer-letter">${letters[j]}</div>
         <div class="answer-btn-text" style="font-family:var(--f-body);font-size:17px;line-height:1.5">${renderStem(opt)||'(Empty option)'}</div>
         ${eliminatorMode?`<div class="answer-actions"><div class="answer-crossout${crossed?' is-crossed':''}" onclick="event.stopPropagation();toggleEliminated('${key}',${j})" title="${crossed?'Restore this choice':'Cross out this choice'}">${crossed?'':letters[j]}</div></div>`:''}
@@ -8031,7 +8077,7 @@ function renderSingleStudentQ(q,key,a,fqs){
       const origIdx=(sxShufC(a)&&sub.shuffledChoices&&sub.shuffledChoices[key])?sub.shuffledChoices[key][j]:j;
       const selected=Array.isArray(ans)&&ans.includes(origIdx);
       const crossed=eliminated.includes(j);
-      return`<div class="answer-btn ${selected?'selected':''}${crossed?' crossed':''}" ${crossed?'':`onclick="selectAnswer('${key}',${j},'ms')"`} style="cursor:${crossed?'default':'pointer'}">
+      return`<div class="answer-btn ${selected?'selected':''}${crossed?' crossed':''}" ${crossed?'':`onclick="selectAnswer('${key}',${j},'ms',this)"`} style="cursor:${crossed?'default':'pointer'}">
         <div style="width:20px;height:20px;border-radius:4px;border:1.5px solid ${selected?'var(--bb-blue)':'#8B98A9'};background:${selected?'var(--bb-blue)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s">
           ${selected?`<svg fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24" width="12" height="12"><path d="M5 13l4 4L19 7"/></svg>`:''}
         </div>
@@ -8065,7 +8111,7 @@ function renderSingleStudentQ(q,key,a,fqs){
   return html;
 }
 
-function selectAnswer(key,displayJ,type){
+function selectAnswer(key,displayJ,type,el){
   const sub=APP.currentStudentExam.sub;
   const a=APP.currentStudentExam.a;
   let j=displayJ;
@@ -8074,7 +8120,14 @@ function selectAnswer(key,displayJ,type){
   }
   if(type==='mc'){sub.answers[key]=j;}
   else{if(!Array.isArray(sub.answers[key]))sub.answers[key]=[];const arr=sub.answers[key];const idx=arr.indexOf(j);if(idx>=0)arr.splice(idx,1);else arr.push(j);}
-  save();saveLocalResume();renderStudentExam();
+  save();saveLocalResume();
+  /* update just the choice that was clicked: no re-render, so nothing flashes or jumps */
+  if(el&&el.classList&&el.classList.contains('answer-btn')){
+    if(type==='mc'){el.parentNode.querySelectorAll('.answer-btn.selected').forEach(x=>{if(x!==el)x.classList.remove('selected');});el.classList.add('selected');}
+    else{const on=el.classList.toggle('selected');const bx=el.firstElementChild;if(bx&&!bx.classList.contains('answer-letter')){bx.style.borderColor=on?'var(--bb-blue)':'#8B98A9';bx.style.background=on?'var(--bb-blue)':'transparent';bx.innerHTML=on?'<svg fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24" width="12" height="12"><path d="M5 13l4 4L19 7"/></svg>':'';}}
+    return;
+  }
+  renderStudentExam();
 }
 
 const studentEssayEditors={};
@@ -10970,7 +11023,7 @@ window.addQuestion=function(type){
 };
 function fxDecorateBuilder(){
   const bar=document.querySelector('#page-builder .topbar > .flex.gap-2');
-  if(bar&&!bar.querySelector('.fx-pv-btn'))bar.insertAdjacentHTML('afterbegin','<button class="btn btn-secondary btn-sm fx-pv-btn" onclick="fxPrevReturn=\'builder\';fxOpenPreviewDialog()">Preview</button><button class="btn btn-secondary btn-sm fx-pv-btn" onclick="fxTextSizePreview()">Text size</button>');
+  if(bar&&!bar.querySelector('.fx-pv-btn'))bar.insertAdjacentHTML('afterbegin','<button class="btn btn-secondary btn-sm fx-pv-btn" onclick="fxPrevReturn=\'builder\';fxOpenPreviewDialog()">Preview</button><button class="btn btn-secondary btn-sm fx-pv-btn" onclick="fxTextSizePreview()">Text size</button><button class="btn btn-secondary btn-sm fx-pv-btn" onclick="fxFontPick()">Font</button>');
   const g=document.querySelector('#page-builder .q-type-grid');
   if(g&&!g.querySelector('.fx-up-type'))g.insertAdjacentHTML('beforeend','<div class="q-type-btn fx-up-type" onclick="addQuestion(\'upload\')"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span>Upload<br>Work</span></div>');
   fxDecorateEditor();
@@ -12466,6 +12519,28 @@ function fxCreditPill(h){if(!h)return;let e=document.getElementById('fx-credit')
 {const o=window.loadStudentResults;window.loadStudentResults=function(sid){o(sid);const s=APP.submissions.find(x=>x.id===sid);if(!s)return;const a=APP.assignments.find(x=>x.id===s.assignmentId);const t=APP.tests.find(x=>x.id===s.testId);fxCreditPill(fxCreditLine(a,t,s));};}
 </script>
 
+<script id="ea-fonts">
+/* Font choices for printed pages and the student test page. All of these are built in, so they print the same everywhere. */
+window.eaSid=()=>{try{if(window.STU&&STU.data&&STU.data.student&&STU.data.student.sid)return String(STU.data.student.sid);const a=stuLoad();return(a&&a.student&&a.student.sid)?String(a.student.sid):''}catch(x){return''}};
+window.EA_FONTS={
+ '':{n:'Standard',d:'The EdAssess default look.',stack:null},
+ modern:{n:'Modern',d:'Clean, even sans-serif. Easy on screens and printouts.',stack:'"Inter","Helvetica Neue",Arial,sans-serif',fam:['Inter']},
+ pro:{n:'Professional',d:'A quiet, bookish serif. Looks like a published exam.',stack:'"Source Serif 4",Georgia,"Times New Roman",serif',fam:['Source Serif 4']},
+ plain:{n:'Plain',d:'Arial. Nothing fancy, prints the same on any computer.',stack:'Arial,Helvetica,sans-serif',fam:[]}
+};
+window.eaFontStack=k=>((window.EA_FONTS[k||'']||window.EA_FONTS['']).stack)||null;
+/* the print window is a separate page, so copy the font files it needs into it */
+window.eaFontFaceCss=k=>{const f=(window.EA_FONTS[k||'']||{}).fam||[];if(!f.length)return '';let out='';
+  try{for(const sh of Array.from(document.styleSheets)){let rules;try{rules=sh.cssRules}catch(e){continue}
+    for(const r of Array.from(rules||[])){if(r.type===5&&f.some(n=>(r.style.getPropertyValue('font-family')||'').replace(/['"]/g,'').trim()===n))out+=r.cssText;}}}catch(e){}
+  return out;};
+window.eaApplyTestFont=(el,k)=>{if(!el)return;const st=window.eaFontStack(k);if(st){el.style.setProperty('--f-body',st);el.style.setProperty('--f-display',st);}else{el.style.removeProperty('--f-body');el.style.removeProperty('--f-display');}};
+window.fxFontPick=function(){const t=APP.currentTest;if(!t)return;const cur=t.font||'';
+  const card=(k,f)=>`<button type="button" class="ea-fcard${cur===k?' on':''}" onclick="fxFontSet('${k}')" style="font-family:${f.stack||'var(--f-body)'}"><b>${f.n}</b><span>${f.d}</span><i>The quick brown fox jumps over 12 lazy dogs. Which of these is correct? (A) 3/4 (B) 0.75</i></button>`;
+  openModal(`<div class="modal-header"><h2 class="serif" style="font-size:22px">Test font</h2><button class="btn btn-ghost btn-icon" onclick="closeModal()">✕</button></div><div class="modal-body"><p style="margin:0 0 12px;font-size:13px;color:var(--ink-soft)">Used for this test on the student page and when you print it. You can still change it for a single printout in the Print Center.</p><div class="ea-fgrid">${Object.keys(window.EA_FONTS).map(k=>card(k,window.EA_FONTS[k])).join('')}</div></div>`,'620px');};
+window.fxFontSet=function(k){const t=APP.currentTest;if(!t)return;t.font=k||undefined;if(!k)delete t.font;try{save();}catch(e){}closeModal();toast('Font set to '+window.EA_FONTS[k||''].n+'.','success');};
+</script>
+
 <script id="ea-polish">
 /* EdAssess polish: top progress bar, confetti, count-up numbers */
 (function(){
@@ -12916,9 +12991,11 @@ function stuPaint(){
   let body='';
   if(!STU.data)body=STU.error?`<div class="stu-empty">${E(STU.error)}</div>`:'<div class="stu-empty">Loading…</div>';
   else body=STU.page==='assignments'?stuAssignments():STU.page==='grades'?stuGrades():stuHome();
+  const sidV=window.eaSid();
+  if(sidV&&STU.page==='home'&&body.indexOf('Your student ID')<0)body=`<div class="stu-sidcard"><div><small>YOUR STUDENT ID</small><b>${E(sidV)}</b></div><span>Write this on paper answer sheets and fill in the bubbles under it.</span></div>`+body;
   const todoN=STU.data?STU.data.assignments.filter(a=>['todo','progress'].includes(stuState(a,stuSubFor(a.id)))).length:0;
-  app.innerHTML=`<header class="stu-top"><div class="stu-brand"><svg class="ea-logo" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="eag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B84FF"/><stop offset="1" stop-color="#1B38B8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#eag)"/><g fill="#fff"><rect x="16" y="14" width="9" height="36" rx="4.5"/><rect x="16" y="14" width="26" height="8" rx="4"/><rect x="16" y="42" width="26" height="8" rx="4"/></g><path d="M30.5 31l6 6.5L54 17.5" fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EdAssess</span></div><nav>${nav.map(([k,l])=>`<a class="${STU.page===k?'on':''}" onclick="stuGo('${k}')">${l}${k==='assignments'&&todoN?`<i>${todoN}</i>`:''}</a>`).join('')}</nav>
-   <button class="stu-me" onclick="stuMenu(event)"><span>${E((s.name||'?')[0])}</span>${E(s.name)}</button></header><main class="stu-main">${body}</main>`;
+  eaPaint(app,STU.page+'|'+(STU.data?1:0),`<header class="stu-top"><div class="stu-brand"><svg class="ea-logo" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="eag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B84FF"/><stop offset="1" stop-color="#1B38B8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#eag)"/><g fill="#fff"><rect x="16" y="14" width="9" height="36" rx="4.5"/><rect x="16" y="14" width="26" height="8" rx="4"/><rect x="16" y="42" width="26" height="8" rx="4"/></g><path d="M30.5 31l6 6.5L54 17.5" fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EdAssess</span></div><nav>${nav.map(([k,l])=>`<a class="${STU.page===k?'on':''}" onclick="stuGo('${k}')">${l}${k==='assignments'&&todoN?`<i>${todoN}</i>`:''}</a>`).join('')}</nav>
+   ${sidV?`<span class="stu-sid" title="Your student ID">ID <b>${E(sidV)}</b></span>`:''}<button class="stu-me" onclick="stuMenu(event)"><span>${E((s.name||'?')[0])}</span>${E(s.name)}</button></header><main class="stu-main">${body}</main>`);
 }
 function stuMenu(e){
   e.stopPropagation();document.getElementById('stu-menu')?.remove();
@@ -13708,7 +13785,9 @@ window.stuPaint=function(){
   if(!STU.data)body=STU.error?`<div class="lms-panel lms-empty">${E(STU.error)}</div>`:'<div class="lms-panel lms-empty">Loading…</div>';
   else body=STU.page==='review'?stuReviewView():STU.page==='class'?lmsClassView():STU.page==='assignments'?stuAssignments():STU.page==='grades'?stuGrades():stuHome();
   const n=STU.data?STU.data.assignments.filter(a=>['todo','progress'].includes(stuState(a,stuSubFor(a.id)))).length+stuPeerOpen().length:0;
-  app.innerHTML=`<header class="stu-top"><div class="stu-brand" onclick="stuGo('home')" style="cursor:pointer"><svg class="ea-logo" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="eag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B84FF"/><stop offset="1" stop-color="#1B38B8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#eag)"/><g fill="#fff"><rect x="16" y="14" width="9" height="36" rx="4.5"/><rect x="16" y="14" width="26" height="8" rx="4"/><rect x="16" y="42" width="26" height="8" rx="4"/></g><path d="M30.5 31l6 6.5L54 17.5" fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EdAssess</span></div><nav>${nav.map(([k,l])=>`<a class="${cur===k?'on':''}" onclick="stuGo('${k}')">${l}${k==='assignments'&&n?` (${n})`:''}</a>`).join('')}</nav><button class="stu-me" onclick="stuMenu(event)">${E(s.name)} ▾</button></header><main class="stu-main">${body}</main>`;
+  const sidV=window.eaSid();
+  if(sidV&&(STU.page==='home')&&body.indexOf('Your student ID')<0)body=`<div class="stu-sidcard"><div><small>YOUR STUDENT ID</small><b>${E(sidV)}</b></div><span>Write this on paper answer sheets and fill in the bubbles under it.</span></div>`+body;
+  eaPaint(app,STU.page+'|'+(STU.data?1:0),`<header class="stu-top"><div class="stu-brand" onclick="stuGo('home')" style="cursor:pointer"><svg class="ea-logo" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="eag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B84FF"/><stop offset="1" stop-color="#1B38B8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#eag)"/><g fill="#fff"><rect x="16" y="14" width="9" height="36" rx="4.5"/><rect x="16" y="14" width="26" height="8" rx="4"/><rect x="16" y="42" width="26" height="8" rx="4"/></g><path d="M30.5 31l6 6.5L54 17.5" fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EdAssess</span></div><nav>${nav.map(([k,l])=>`<a class="${cur===k?'on':''}" onclick="stuGo('${k}')">${l}${k==='assignments'&&n?` (${n})`:''}</a>`).join('')}</nav>${sidV?`<span class="stu-sid" title="Your student ID">ID <b>${E(sidV)}</b></span>`:''}<button class="stu-me" onclick="stuMenu(event)">${E(s.name)} ▾</button></header><main class="stu-main">${body}</main>`);
 };
 /* join: class code OR an assignment code */
 window.stuJoinModal=function(){
@@ -14702,7 +14781,7 @@ const items=t=>{try{return flatQuestions(t)}catch(x){return[]}};
 function css(o){o=o||{};const sz=o.size||11;
 return `@page{size:${o.paper||'letter'}${o.land?' landscape':''};margin:${o.margin||0.6}in;@bottom-left{content:"${(o.foot||'').replace(/"/g,'')}";font:8pt Helvetica,Arial,sans-serif;color:#666}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#666}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font:${sz}pt/1.4 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#111;background:var(--cream)}
+body{margin:0;font:${sz}pt/1.4 ${eaFontStack(o.font)||'"Inter","Helvetica Neue",Helvetica,Arial,sans-serif'};color:#111;background:var(--cream)}
 h1{font-size:${sz+9}pt;margin:0 0 2pt;letter-spacing:-.01em;line-height:1.15}h2{font-size:${sz+3}pt;margin:12pt 0 4pt}h3{font-size:${sz}pt;margin:0}
 .sub{color:#555;font-size:${sz-1.5}pt}
 .pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}
@@ -14736,8 +14815,8 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .sf{position:relative;width:7in;height:9.6in;margin:0 auto;font-family:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}.an{position:absolute;background:#000;display:block;transform:translate(-50%,-50%)}
 .sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;border:1pt solid #000;border-radius:.1in;display:block}
 .cx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:7pt;color:#222}.cx.lb{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}.cx.dg{font-size:6.5pt;color:#444}.cx.rn{font-size:8.5pt;font-weight:700;transform:translate(-100%,-50%)}.cx.il{font-size:5.5pt;color:#999}.cx.ig{font-size:5pt;color:#999}.cx.wd{font-size:10pt;font-weight:700;color:#111}.cx.cn{font-size:7pt;font-weight:800;max-width:1.2in;overflow:hidden;text-overflow:ellipsis}.tm{position:absolute;width:.1in;height:.05in;background:#000;display:block}.wb{position:absolute;width:.17in;height:.17in;border:1pt solid #000;display:block;box-sizing:border-box;background:var(--cream)}.cx.lb2{font-size:7pt;font-weight:700}.cx.qc{font-size:6.5pt;color:#444}.qrb{position:absolute;background:var(--cream)}.qrb svg{width:100%;height:100%;display:block}
-.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.24in;overflow:hidden}
-.sfl{position:absolute;border-bottom:1pt solid #000;font-size:9.5pt;height:.26in;display:flex;align-items:flex-end;gap:5pt;padding-bottom:1pt}.sfl span{font-size:6.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}
+.sfl{position:absolute;border-bottom:1pt solid #000;font-size:9.5pt;height:.26in;display:flex;align-items:flex-end;gap:5pt;padding-bottom:1pt}.sfl{overflow:hidden}.sfl .fv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}.sfl span{flex:none;font-size:6.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
 .sech{border-top:3pt solid #111;padding-top:6pt;margin:2pt 0 10pt}.sl2{font-size:${sz-2}pt;text-transform:uppercase;letter-spacing:.12em;color:#555;font-weight:700}.ins.sp{border-width:2pt}
 .un[data-odd]{break-before:page;page-break-before:page}.blankpg{break-before:page;page-break-before:page;min-height:2in;display:flex;align-items:flex-end;justify-content:center;color:#999;font-size:8pt;padding-bottom:4in}.stop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:7.6in;border:7pt solid #111;border-radius:12pt;padding:30pt;break-inside:avoid}
 .stop h1{font-size:110pt;letter-spacing:.12em;margin:0;line-height:1}.stl{font-size:${sz+7}pt;font-weight:800;margin:6pt 0 14pt;text-transform:uppercase;letter-spacing:.08em}.stop p{font-size:${sz+3}pt;max-width:5in;margin:0 0 10pt}.stop .dn{font-weight:800}
@@ -14746,7 +14825,7 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 @media screen{body{padding:24px;max-width:8.5in;margin:0 auto;background:var(--cream)}.pg{border-bottom:1px dashed #bbb;margin-bottom:24px;padding-bottom:24px}}`;}
 
 function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}">`).join('')}
-function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()}<style>${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${body}</body></html>`}
+function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${body}</body></html>`}
 
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
@@ -14826,7 +14905,7 @@ function paperBody(t,o,ver){
   return units.map(u=>`<div class="un"${u.odd?' data-odd="1"':''}>${u.h}</div>`).join('');}
 
 /* ───────── bubble sheet: fixed geometry shared by the printer and the scanner ───────── */
-const SHW=7,SHH=9.6,ANC=[[.2,.2],[SHW-.2,.2],[SHW-.2,SHH-.2],[.2,SHH-.2]],GY=2.6,GYMAX=8.6,QRB={x:5.62,y:8.74,s:.86};
+const SHW=7,SHH=9.6,ANC=[[.2,.2],[SHW-.2,.2],[SHW-.2,SHH-.2],[.2,SHH-.2]],GY=2.85,GYMAX=8.6,QRB={x:5.62,y:8.74,s:.86};
 const SDEF={opts:0,cols:0,pitch:.3,bsize:.15,shape:'circle',labels:'A',band:true,inside:false,name:true,date:true,cls:true,showId:true,showCls:true,title:'',note:'',extra:'',studentScan:true,versions:1};
 const cfgOf=(t,o)=>Object.assign({},SDEF,(t&&t.sheetCfg)||{},(o&&o.sheetCfg)||{});
 /* ID blocks: digits run down each column. Student ID is 6 digits, class ID is 4. */
@@ -14860,9 +14939,9 @@ function sheetHtml(t,o,ver,page,stu){
   g.bands.forEach(b=>{h+=`<i class="bd" style="left:${f(b.x)}in;top:${f(b.y)}in;width:${f(b.w)}in;height:${f(b.h)}in"></i>`});
   h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">Answer sheet${g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:''}</div>`;
   let y=.72;
-  if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span>${stu?e(stu.name):''}</div>`;y+=.34}
+  if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span><i class="fv">${stu?e(stu.name):''}</i></div>`;y+=.34}
   const row2=[];if(c.date)row2.push('Date');if(c.cls)row2.push('Class');
-  if(row2.length){const w=row2.length===2?1.38:2.9;row2.forEach((l,i)=>{h+=`<div class="sfl" style="left:${.8+i*(w+.14)}in;top:${y+.04}in;width:${w}in"><span>${l}</span>${l==='Class'&&o.className?e(o.className):''}</div>`});y+=.34}
+  if(row2.length){const w=row2.length===2?1.38:2.9;row2.forEach((l,i)=>{h+=`<div class="sfl" style="left:${.8+i*(w+.14)}in;top:${y+.04}in;width:${w}in"><span>${l}</span><i class="fv">${l==='Class'&&o.className?e(o.className):''}</i></div>`});y+=.34}
   const ex=String(c.extra||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,2);
   if(ex.length){const w=ex.length===2?1.38:2.9;ex.forEach((l,i)=>{h+=`<div class="sfl" style="left:${.8+i*(w+.14)}in;top:${y+.04}in;width:${w}in"><span>${e(l)}</span></div>`});y+=.34}
   h+=`<div class="sht2" style="left:.8in;top:${Math.max(1.72,y+.02)}in;width:2.9in">${e(c.note||'Fill each bubble completely with dark pen or pencil. Write your ID digits in the boxes, then fill the matching bubbles. Fill in your version. Keep the four black squares clear.')}</div>`;
@@ -14881,6 +14960,7 @@ function sheetHtml(t,o,ver,page,stu){
   if(o.qrUrl){let svg='';try{const q=qrcode(0,'L');q.addData(o.qrUrl);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
     if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,'Scan to turn in','lb2','transform:translate(-100%,-50%)')+(o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
   return h+'</div>';}
+window.eaSheetHtml=sheetHtml;
 function bubbleSheet(t,o,ver){
   const g=sheetGeom(t,o,ver,0);let out='';
   const stus=o.sheetStudents&&o.sheetStudents.length?o.sheetStudents:[null];
@@ -15022,7 +15102,7 @@ function build(){
     o.land=k==='gradebook'&&((APP.assignments||[]).filter(a=>(a.classIds||[]).includes(c.id)).length>6);
     return{title:c.name,html:wrap(c.name,k==='gradebook'?gradebook(c,o):roster(c,o),o)};}
   const t=curTest();if(!t)return{title:'Print',html:wrap('Print','<p>Nothing to print yet. Create an assessment first.</p>',o)};
-  ensureCfg();o.sheetCfg=PR.o.sheetCfg;qrApply(t,o);{const c=(APP.classes||[]).find(x=>x.id===o.sheetCls);o.className=c?c.name:'';o.classNo=c&&c.no?c.no:''}o.foot=(t.title||'')+' · EdAssess';o.dbl=k==='paper'&&secOn(t)&&o.stops!==false;
+  if(o.font===undefined)o.font=t.font||'';ensureCfg();o.sheetCfg=PR.o.sheetCfg;qrApply(t,o);{const c=(APP.classes||[]).find(x=>x.id===o.sheetCls);o.className=c?c.name:'';o.classNo=c&&c.no?c.no:''}o.foot=(t.title||'')+' · EdAssess';o.dbl=k==='paper'&&secOn(t)&&o.stops!==false;
   let body='';
   if(k==='paper')body=paperTest(t,o);
   else if(k==='key')body=answerKeyDoc(t,o);
@@ -15060,9 +15140,11 @@ window.prSecIns=(id,v)=>{PR.o.secIns=PR.o.secIns||{};PR.o.secIns[id]=v;preview()
 function panel(){
   const k=PR.kind,K=kindOf(k);let h='';
   const needT=['paper','key','sheet','results','summary','rubric','survey'].includes(k),needC=['gradebook','roster'].includes(k);
+  const fontSel=()=>{const t=curTest();const v=PR.o.font!==undefined?PR.o.font:((t&&t.font)||'');return `<label class="form-label" style="margin-top:8px">Font</label>${sel('pr-f',Object.keys(window.EA_FONTS).map(x=>[x,window.EA_FONTS[x].n+' — '+window.EA_FONTS[x].d.split('.')[0]]),v,"prSet('font',this.value)")}`};
   if(k==='page')return `<p style="margin:0 0 10px">Prints the page you are on with the menus hidden. Close this window first if you want the page behind it.</p><button class="btn btn-primary" onclick="prPage()">Print this page</button>`;
   if(needT){const l=k==='survey'?tests().filter(t=>t.kind==='survey'):tests().filter(t=>t.kind!=='survey');
     h+=`<label class="form-label">${k==='survey'?'Survey':'Assessment'}</label>${sel('pr-t',l.map(t=>[t.id,t.title||'Untitled']),PR.tid||(l[0]&&l[0].id),"prPick('tid',this.value)")}`;}
+  if(['paper','key','results','summary','rubric','survey','gradebook','roster'].includes(k))h+=fontSel();
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
   if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
@@ -16061,7 +16143,12 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.1.3',date:'December 7, 2026',items:[
+const REL={v:'3.2.0',date:'December 9, 2026',items:[
+'Fonts: choose Modern, Professional or Plain for a test and for any printout. Set it with the Font button in the test builder, or per printout in the Print Center.',
+'Student ID now shows at the top of every student page and as a large card on the student home page.',
+'Smoother everywhere: choosing an answer or pressing a button updates just that spot instead of redrawing the page, and background refreshes no longer show.',
+'Bubble answer sheets: long class names no longer wrap over the line, and the answer letters no longer touch the ID blocks.',
+'Fixed a false "changed elsewhere" warning while editing a test, and the update notice is now a small corner card that never appears while you build or monitor.',
 'Faster pages: background page watchers now batch their work instead of running on every tiny change, and group timers count down every second on their own.',
 'The loading bar at the top of the page no longer flashes during background refreshes. It only appears when you do something yourself, like saving or creating.',
 'The Live Monitor and group rooms no longer redraw themselves every few seconds. Only the parts that actually changed are updated, so scrolling, typing and hovering are no longer interrupted.',
@@ -16103,22 +16190,23 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.1.3';let shown=false;
+const BUILD='3.2.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
     const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok||!/json/.test(r.headers.get('content-type')||''))return;
     const j=await r.json();if(!j||!j.v||j.v===BUILD)return;
     if(document.getElementById('tr-root'))return;
+    if(APP&&(APP.currentPage==='builder'||APP.currentPage==='live'))return;
     /* Ask once per version in this tab, never in a loop */
     try{if(sessionStorage.getItem('ea-upd-asked')===j.v)return;sessionStorage.setItem('ea-upd-asked',j.v);}catch(e){return;}
     if(document.querySelector('#student-page:not(.hidden) .exam-active,#exam-shell'))return;
     shown=true;
     const d=document.createElement('div');d.id='ea-upd';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Refresh required');
     d.innerHTML='<div class="ea-wn-c"><small>UPDATED</small><h2>Please refresh</h2><p style="margin:0 0 16px;line-height:1.55">EdAssess was updated. Refresh when you are ready to use the latest version. Your work is saved.</p><div class="ea-wn-a"><button class="btn btn-primary" id="ea-upd-b">Refresh now</button></div></div>';
-    d.style.cssText='position:fixed;inset:0;z-index:5000;display:grid;place-items:center;background:rgba(10,20,30,.55);padding:16px';
+    d.style.cssText='position:fixed;right:16px;bottom:16px;max-width:min(360px,calc(100vw - 32px));z-index:5000;animation:eaIn .25s ease both';
     document.body.appendChild(d);
-    d.querySelector('#ea-upd-b').onclick=()=>location.reload();d.querySelector('#ea-upd-b').focus();
+    d.querySelector('#ea-upd-b').onclick=()=>location.reload();
   }catch(e){}
 }
 setTimeout(check,4000);setInterval(check,60000);
