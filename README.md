@@ -257,3 +257,8 @@ It was designed and directed by its maintainer and built with the help of [Claud
 <div align="center">
 <sub>Made with care for classrooms. Questions or ideas? Open an issue.</sub>
 </div>
+
+
+## Voice in group tests
+
+Group voice is peer to peer, so most home and school connections just work. Some school networks block that, and for those you can add a relay server. In Netlify, set `CF_TURN_KEY_ID` and `CF_TURN_API_TOKEN` (Cloudflare's free TURN service), or `METERED_DOMAIN` and `METERED_API_KEY`, or your own `EA_TURN_URLS`, `EA_TURN_USER` and `EA_TURN_CRED`. Redeploy and voice will use it automatically. Until you do, a shared public relay is used, which is fine for trying it out but not something to rely on in a full class.

@@ -4,6 +4,13 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.3.0 (2026-12-10)
+
+### Changed
+- Voice chat works like a call. A bar above the question shows everyone in the room with a speaking ring, mute state and connection status. It reconnects by itself, remembers setup messages that arrive early, and keeps its audio outside the page so a screen refresh cannot cut it off. There is a volume slider, an M key shortcut for mute, and a "Can't hear? Fix audio" button.
+- Voice uses relay (TURN) servers from a new `grpIce` action. Set `EA_TURN_URLS` with `EA_TURN_USER` and `EA_TURN_CRED`, or `CF_TURN_KEY_ID` with `CF_TURN_API_TOKEN` (Cloudflare), or `METERED_DOMAIN` with `METERED_API_KEY`. With none set, a public relay is used as a fallback.
+- The Test on paper and Answer key printouts use a plain layout by default (no boxes, rounded corners or colors). Untick "Plain layout" in the Print Center for the previous design.
+
 ## 3.2.0 (2026-12-09)
 
 ### Added

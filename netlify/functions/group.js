@@ -352,7 +352,32 @@ module.exports = function make(h) {
     const qs = await questionsOf(asg), ms = await members(sub.assignmentId, g), r = await resp(sub.assignmentId, g.id);
     return { answers: finalOf(qs, ms, r.q).answers, groupName: g.name, members: g.members.map((x) => x.name) };
   }
-  const ACTIONS = { grpPoll: poll, grpPick: pick, grpReady: ready, grpChat: chat, grpPen: pen, grpText: text, grpRestore: restore, grpVersion: version, grpSignal: signal, grpFinal: final, grpMonitor: monitor, grpCtl: ctl, grpDelChat: delChat };
+  /* relay (TURN) servers so audio works on school and other strict networks. Set one of these in Netlify:
+       EA_TURN_URLS (comma list), EA_TURN_USER, EA_TURN_CRED            any TURN server
+       CF_TURN_KEY_ID + CF_TURN_API_TOKEN                               Cloudflare Realtime TURN (free tier)
+       METERED_DOMAIN + METERED_API_KEY                                 Metered TURN                       */
+  let iceCache = null;
+  async function ice(body, user, student) {
+    const w = await who(body, user, student); if (w.err) return w.err;
+    if (iceCache && iceCache.until > now()) return reply(200, { ok: true, iceServers: iceCache.list, relay: iceCache.relay });
+    const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }];
+    let relay = false;
+    const env = process.env;
+    try {
+      if (env.EA_TURN_URLS) { list.push({ urls: env.EA_TURN_URLS.split(',').map((x) => x.trim()).filter(Boolean), username: env.EA_TURN_USER || '', credential: env.EA_TURN_CRED || '' }); relay = true; }
+      else if (env.CF_TURN_KEY_ID && env.CF_TURN_API_TOKEN) {
+        const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(env.CF_TURN_KEY_ID) + '/credentials/generate', { method: 'POST', headers: { authorization: 'Bearer ' + env.CF_TURN_API_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 43200 }) });
+        const j = await r.json(); if (j && j.iceServers) { list.push(...[].concat(j.iceServers)); relay = true; }
+      } else if (env.METERED_DOMAIN && env.METERED_API_KEY) {
+        const r = await fetch('https://' + env.METERED_DOMAIN + '/api/v1/turn/credentials?apiKey=' + encodeURIComponent(env.METERED_API_KEY));
+        const j = await r.json(); if (Array.isArray(j)) { list.push(...j); relay = true; }
+      }
+    } catch (e) { /* fall through to the public relay below */ }
+    if (!relay) list.push({ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' });
+    iceCache = { until: now() + (relay ? 3600 : 600) * 1000, list, relay };
+    return reply(200, { ok: true, iceServers: list, relay });
+  }
+  const ACTIONS = { grpPoll: poll, grpPick: pick, grpReady: ready, grpChat: chat, grpPen: pen, grpText: text, grpRestore: restore, grpVersion: version, grpSignal: signal, grpIce: ice, grpFinal: final, grpMonitor: monitor, grpCtl: ctl, grpDelChat: delChat };
   async function action(body, user, student) {
     const fn = ACTIONS[body.action]; if (!fn) return null;
     return fn(body, user, student);

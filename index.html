@@ -14822,7 +14822,28 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .stop h1{font-size:110pt;letter-spacing:.12em;margin:0;line-height:1}.stl{font-size:${sz+7}pt;font-weight:800;margin:6pt 0 14pt;text-transform:uppercase;letter-spacing:.08em}.stop p{font-size:${sz+3}pt;max-width:5in;margin:0 0 10pt}.stop .dn{font-weight:800}
 
 @media print{.tb{display:none}}
-@media screen{body{padding:24px;max-width:8.5in;margin:0 auto;background:var(--cream)}.pg{border-bottom:1px dashed #bbb;margin-bottom:24px;padding-bottom:24px}}`;}
+@media screen{body{padding:24px;max-width:8.5in;margin:0 auto;background:var(--cream)}.pg{border-bottom:1px dashed #bbb;margin-bottom:24px;padding-bottom:24px}}
+${o.plain?`
+/* plain layout: just the words on the page */
+body{font-family:${eaFontStack(o.font)||'"Times New Roman",Times,Georgia,serif'};color:#000;background:#fff;line-height:1.35}
+h1{font-size:${sz+4}pt;letter-spacing:0;font-weight:700}h2{font-size:${sz+1}pt}
+.sub{color:#000}
+.hd{border-bottom:.75pt solid #000;padding-bottom:4pt;margin-bottom:6pt}
+.ver{font-size:${sz+2}pt;font-weight:700;border:0;border-radius:0;padding:0}
+.fld div{border-bottom:.75pt solid #000;color:#000}
+.ins{border:0;border-radius:0;padding:0;margin:6pt 0 8pt;font-style:italic}
+.q>.n{font-weight:400}
+.pts{color:#000}
+.bub,.bub.sq{width:auto;height:auto;min-width:0;border:0;border-radius:0;font-size:inherit;font-weight:400;margin:0;display:inline}
+.bub::after{content:"."}.bub.sq::before{content:"["}.bub.sq::after{content:"]"}
+.bub.on,.bub.ok{background:none;color:#000;font-weight:700;text-decoration:underline}
+.bx{border:.75pt solid #000;border-radius:0}.rl{border-bottom:.5pt solid #000}
+.pas{border:0;border-radius:0;background:none;padding:0 0 0 12pt;font-size:inherit}
+.key{border:0;border-radius:0;background:none;padding:0;font-weight:700}
+th{background:none}table,th,td{border-color:#000}
+.sc>div,.res{border-radius:0;border-color:#000}.res{border-left-width:.75pt}
+@page{@bottom-left{color:#000}@bottom-right{color:#000}}
+`:''}`;}
 
 function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}">`).join('')}
 function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${body}</body></html>`}
@@ -15078,7 +15099,7 @@ function printHtml(html){
 function openTab(html){const b=new Blob([html],{type:'text/html'}),u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w)toast('Your browser blocked the new tab.','error');setTimeout(()=>URL.revokeObjectURL(u),60000)}
 
 /* ───────── Print Center ───────── */
-const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:11,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
+const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{plain:true,points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:11,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
 const KINDS=[
  ['paper','Test on paper','Printable test with name line, bubbles and ruled lines',1],
  ['key','Answer key','Correct answers for every question',1],
@@ -15102,7 +15123,7 @@ function build(){
     o.land=k==='gradebook'&&((APP.assignments||[]).filter(a=>(a.classIds||[]).includes(c.id)).length>6);
     return{title:c.name,html:wrap(c.name,k==='gradebook'?gradebook(c,o):roster(c,o),o)};}
   const t=curTest();if(!t)return{title:'Print',html:wrap('Print','<p>Nothing to print yet. Create an assessment first.</p>',o)};
-  if(o.font===undefined)o.font=t.font||'';ensureCfg();o.sheetCfg=PR.o.sheetCfg;qrApply(t,o);{const c=(APP.classes||[]).find(x=>x.id===o.sheetCls);o.className=c?c.name:'';o.classNo=c&&c.no?c.no:''}o.foot=(t.title||'')+' · EdAssess';o.dbl=k==='paper'&&secOn(t)&&o.stops!==false;
+  if(o.font===undefined)o.font=t.font||'';o.plain=!!PR.o.plain&&(PR.kind==='paper'||PR.kind==='key');ensureCfg();o.sheetCfg=PR.o.sheetCfg;qrApply(t,o);{const c=(APP.classes||[]).find(x=>x.id===o.sheetCls);o.className=c?c.name:'';o.classNo=c&&c.no?c.no:''}o.foot=(t.title||'')+' · EdAssess';o.dbl=k==='paper'&&secOn(t)&&o.stops!==false;
   let body='';
   if(k==='paper')body=paperTest(t,o);
   else if(k==='key')body=answerKeyDoc(t,o);
@@ -15148,7 +15169,7 @@ function panel(){
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
   if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
-    ${secPanel()}${PR.o.sheet?sheetPanel():''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
+    ${secPanel()}${PR.o.sheet?sheetPanel():''}${chk('plain','Plain layout (no boxes, colors or decoration)')}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
   if(k==='sheet')h+=sheetPanel()+idPanel();
   if(k==='key'||k==='sheet')h+=`<div class="pr-g"><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>`;
   if(k==='results'||k==='summary'){const t=curTest(),subs=t?subsOf(t):[];const cl=[...new Set(subs.flatMap(classOfSub))];const sl=t?resultSubs(t).slice().sort((a,b)=>(a.studentName||'').localeCompare(b.studentName||'')):[];
@@ -16143,7 +16164,10 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.2.0',date:'December 9, 2026',items:[
+const REL={v:'3.3.0',date:'December 10, 2026',items:[
+'Voice chat rebuilt to work like a call: a bar shows who is in voice, who is speaking and whether each person is connected. It retries on its own, has a volume slider, an M shortcut for mute, and a Can\u2019t hear? Fix audio button.',
+'Voice now uses relay servers when a school network blocks direct audio. Your teacher can add their own in site settings (see the README).',
+'Printed tests now use a plain layout by default: just the words on the page, no boxes or colors. Turn it off in the Print Center if you want the old look.',
 'Fonts: choose Modern, Professional or Plain for a test and for any printout. Set it with the Font button in the test builder, or per printout in the Print Center.',
 'Student ID now shows at the top of every student page and as a large card on the student home page.',
 'Smoother everywhere: choosing an answer or pressing a button updates just that spot instead of redrawing the page, and background refreshes no longer show.',
@@ -16190,7 +16214,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.2.0';let shown=false;
+const BUILD='3.3.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16314,6 +16338,15 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 .gr-ans .gr-who{margin-left:auto}.gr-ans.lead{box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}
 .gr-let{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:700}
 .gr-ot{flex:1;min-width:0}.gr-who{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.gr-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:2px solid var(--ink,#0C2428);background:var(--surface,#fff)}
+.gr-vl{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:200px}
+.gr-vp{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border:2px solid var(--border,#d7dee0);border-radius:999px;transition:box-shadow .15s ease,border-color .2s ease,opacity .2s ease}
+.gr-vp b{display:block;font-size:13px;line-height:1.1}.gr-vp small{display:block;font-size:11px;color:var(--ink-soft,#4b5d61)}
+.gr-vp.ok{border-color:var(--accent,#0B8F47)}.gr-vp.wait{border-color:#C98A00}.gr-vp.bad{border-color:#C0392B}.gr-vp.off{opacity:.55}.gr-vp.mute{border-style:dashed}
+.gr-vp.speaking,.gr-chip.speaking{box-shadow:0 0 0 3px var(--accent,#0B8F47)}
+.gr-vc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gr-vol{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}.gr-vol input{width:90px;accent-color:var(--accent,#0B8F47)}
+.gr-vh{flex-basis:100%;font-size:12.5px;font-weight:600;color:#9A2A1E}
+.gr-chip{transition:box-shadow .15s ease}
 .gr-chip{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
 .gr-tally{font-size:13.5px;margin-top:6px;color:var(--ink-soft,#555)}.gr-tally b{color:var(--ink,#111)}
 .gr-tie{color:#b45309;font-weight:700}
@@ -16370,7 +16403,7 @@ async function buildSub(a,t,grp,member,startedAt){
 
 /* ═════════════════════ STUDENT ROOM ═════════════════════ */
 const R={cur:0,unread:0,aid:null,a:null,t:null,items:[],st:null,own:{},drafts:{},chatSince:'',chatN:0,timer:null,busy:false,lastKind:'',holding:'',typing:0,open:{},pv:{},sentRev:{},done:false,seen:{}};
-const V={on:false,muted:true,stream:null,peers:{},queue:{},last:0};
+const V={on:false,muted:true,stream:null,peers:{},queue:{},last:0,vol:1,an:{},tries:{},fail:{},pending:[],relay:false,blocked:false,timer:null};
 const wrap=()=>document.getElementById('student-wrapper');
 const call=body=>apiPost(Object.assign({aid:R.aid},R.guest||{},body));
 const colorOf=key=>{const i=(R.st&&R.st.members||[]).findIndex(m=>m.key===key);return COLORS[(i<0?0:i)%COLORS.length];};
@@ -16477,11 +16510,12 @@ function paintTop(){
   else t=(p.kind==='solo'?'Independent · ':'Group · ')+fmt(lf(R.st))+' · '+(p.idx+1)+'/'+p.total;
   if(el.textContent!==t)el.textContent=t;
   const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.classList.toggle('active',!!(me&&me.ready));rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
-  const mic=document.getElementById('gr-mic');if(mic){mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.classList.toggle('active',V.on&&!V.muted);mic.title=soloNow()?'Voice is off during independent time':'';}
+  const mic=document.getElementById('gr-mic');if(mic){mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.classList.toggle('active',V.on&&!V.muted);mic.title=soloNow()?'Voice opens at group time':'';}
+  if(V.on)paintVbar();
 }
 function paintMembers(){
   const el=document.getElementById('gr-mem');if(!el)return;const solo=soloNow();
-  setH(el,R.st.members.map((m,i)=>`<div class="gr-mem"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}" title="${m.online?'online':'offline'}"></span><span class="sp">${GE(m.name)}${m.key===R.st.me.key?' (you)':''}${m.typing?' <small>writing…</small>':''}</span>${m.voice?`<span title="${m.muted?'muted':'speaking allowed'}" style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+R.items.length}</small></div>`).join(''));
+  setH(el,R.st.members.map((m,i)=>`<div class="gr-mem"><span class="gr-chip" data-k="${GE(m.key)}" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span class="gr-dot ${m.online?'on':''}" title="${m.online?'online':'offline'}"></span><span class="sp">${GE(m.name)}${m.key===R.st.me.key?' (you)':''}${m.typing?' <small>writing…</small>':''}</span>${m.voice?`<span title="${m.muted?'muted':'speaking allowed'}" style="opacity:${m.muted?.5:1}">${m.muted?ICO.off:ICO.mic}</span>`:''}<small>${m.ready?'finished':m.answered+'/'+R.items.length}</small></div>`).join(''));
 }
 function paintChat(){
   const log=document.getElementById('gr-log');if(!log)return;const inp=document.getElementById('gr-in');
@@ -16610,39 +16644,80 @@ async function finish(){
   wrap().innerHTML=`<div class="gr-app"><div class="gr-center"><h2>${ok?'Your group’s work is in':'We could not save yet'}</h2><p>${ok?'Your teacher will grade one answer for your group. Results show here once released.':GE(msg||'Check your connection and reload this page. Nothing is lost.')}</p>${typeof fxBackBtn==='function'?fxBackBtn():''}</div></div>`;
 }
 
-/* ═════════ voice: a small peer-to-peer mesh. The server only passes the setup messages along. ═════════ */
-const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+/* ═════════ voice: a small peer-to-peer mesh (like a Zoom call, audio only). The server only passes setup messages along. ═════════ */
+let ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};let iceAt=0;
+async function iceCfg(force){
+  if(!force&&Date.now()-iceAt<25*60*1000)return ICE;
+  try{const r=await call({action:'grpIce'});if(r&&r.ok&&Array.isArray(r.iceServers)){ICE={iceServers:r.iceServers};V.relay=!!r.relay;iceAt=Date.now();}}catch(e){}
+  return ICE;
+}
+function vAud(){let c=document.getElementById('ea-vaud');if(!c){c=document.createElement('div');c.id='ea-vaud';c.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';document.body.appendChild(c);}return c;}
+function vAc(){if(!V.ac){try{V.ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(V.ac&&V.ac.state==='suspended')V.ac.resume().catch(()=>{});return V.ac;}
+function vWatch(key,stream){
+  try{const ac=vAc();if(!ac||!stream)return;if(V.an[key]){try{V.an[key].src.disconnect();}catch(e){}}
+    const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);V.an[key]={src,an,buf:new Uint8Array(an.fftSize),lv:0};}catch(e){}
+}
+function vLevels(){
+  const out={};
+  Object.keys(V.an).forEach(k=>{const o=V.an[k];try{o.an.getByteTimeDomainData(o.buf);let m=0;for(let i=0;i<o.buf.length;i++){const d=Math.abs(o.buf[i]-128);if(d>m)m=d;}o.lv=m/128;}catch(e){o.lv=0;}
+    const me=R.st&&R.st.me&&k===R.st.me.key;out[k]=o.lv>0.06&&!(me&&V.muted);});
+  document.querySelectorAll('.gr-vp[data-k],.gr-chip[data-k]').forEach(el=>{el.classList.toggle('speaking',!!out[el.dataset.k]);});
+}
 window.grpVoice=async function(){
-  if(V.on){V.muted=!V.muted;applyMute();paintTop();if(V.muted&&false)voiceStop();return;}
-  if(soloNow()){toast('Voice is off during independent time.','info');return;}
+  if(V.on){V.muted=!V.muted;applyMute();paintTop();return;}
+  if(soloNow()){toast('Voice opens at group time.','info');return;}
   try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch(e){toast('Could not use your microphone. Allow microphone access in your browser, then try again.','error');return;}
-  V.on=true;V.muted=false;applyMute();paintTop();
-  if(!document.getElementById('gr-leave')){const m=document.getElementById('gr-mic');if(m)m.insertAdjacentHTML('afterend','<button class="gr-btn warn" id="gr-leave" onclick="grpLeaveVoice()">Leave voice</button>');}
+  vAc();await iceCfg();
+  V.on=true;V.muted=false;V.tries={};applyMute();
+  if(R.st&&R.st.me)vWatch(R.st.me.key,V.stream);
+  vAud();
+  if(!V.timer)V.timer=setInterval(voiceTick,150);
+  (V.pending||[]).splice(0).forEach(sg=>onSignal(sg).catch(()=>{}));
+  paintTop();paintVbar();
+  if(R.timer){clearTimeout(R.timer);}loop();
 };
-window.grpLeaveVoice=function(){voiceStop();const l=document.getElementById('gr-leave');if(l)l.remove();paintTop();};
+window.grpLeaveVoice=function(){voiceStop();paintTop();paintVbar();};
+window.grpFixAudio=async function(){
+  vAc();Object.values(V.peers).forEach(p=>{if(p.el){p.el.muted=soloNow();p.el.volume=V.vol;p.el.play&&p.el.play().catch(()=>{});}});
+  V.blocked=false;Object.keys(V.peers).forEach(k=>{const p=V.peers[k];if(p.state!=='connected')closePeer(k);});V.tries={};
+  await iceCfg(true);toast('Reconnecting audio. This takes a few seconds.','info');paintVbar();
+};
+window.grpVol=function(v){V.vol=Math.max(0,Math.min(1,+v));Object.values(V.peers).forEach(p=>{if(p.el)p.el.volume=V.vol;});};
 function applyMute(){if(V.stream)V.stream.getAudioTracks().forEach(t=>t.enabled=!V.muted&&!soloNow());}
-function voiceStop(){V.on=false;V.muted=true;Object.keys(V.peers).forEach(k=>closePeer(k));if(V.stream){V.stream.getTracks().forEach(t=>t.stop());V.stream=null;}}
-function closePeer(k){const p=V.peers[k];if(!p)return;try{p.pc.close();}catch(e){}if(p.el&&p.el.parentNode)p.el.remove();delete V.peers[k];}
+function voiceStop(){V.on=false;V.muted=true;Object.keys(V.peers).forEach(k=>closePeer(k));if(V.stream){V.stream.getTracks().forEach(t=>t.stop());V.stream=null;}if(V.timer){clearInterval(V.timer);V.timer=null;}Object.keys(V.an).forEach(k=>{try{V.an[k].src.disconnect();}catch(e){}});V.an={};document.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'));}
+function closePeer(k){const p=V.peers[k];if(!p)return;try{p.pc.close();}catch(e){}if(p.el&&p.el.parentNode)p.el.remove();if(V.an[k]&&k!==(R.st&&R.st.me&&R.st.me.key)){try{V.an[k].src.disconnect();}catch(e){}delete V.an[k];}delete V.peers[k];}
 function mkPeer(key){
   if(V.peers[key])return V.peers[key];
-  const pc=new RTCPeerConnection(ICE),p={pc,el:null,ready:false};V.peers[key]=p;
+  const pc=new RTCPeerConnection(ICE),p={pc,el:null,ready:false,state:'connecting',since:Date.now()};V.peers[key]=p;
   if(V.stream)V.stream.getTracks().forEach(t=>pc.addTrack(t,V.stream));
   pc.onicecandidate=e=>{if(e.candidate)call({action:'grpSignal',to:key,data:{t:'ice',c:e.candidate}});};
-  pc.ontrack=e=>{let a=p.el;if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;p.el=a;(document.getElementById('gr-aud')||document.body).appendChild(a);}a.srcObject=e.streams[0];a.muted=soloNow();a.play&&a.play().catch(()=>{});};
-  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){closePeer(key);}};
+  pc.ontrack=e=>{let a=p.el;if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;p.el=a;vAud().appendChild(a);}
+    const st=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);a.srcObject=st;a.volume=V.vol;a.muted=soloNow();vWatch(key,st);
+    const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(()=>{V.blocked=true;paintVbar();});};
+  pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected'){p.state='connected';p.ok=Date.now();V.tries[key]=0;paintVbar();}
+    else if(s==='failed'||s==='closed'){V.tries[key]=(V.tries[key]||0)+1;V.fail[key]=Date.now();closePeer(key);paintVbar();}
+    else if(s==='disconnected'){p.state='connecting';p.lost=Date.now();paintVbar();}else if(s==='connecting'){p.state='connecting';}};
   return p;
 }
-async function offerTo(key){
-  const p=mkPeer(key);if(!V.stream)p.pc.addTransceiver('audio',{direction:'recvonly'});
+async function offerTo(key,restart){
+  const p=mkPeer(key);
   const o=await p.pc.createOffer();await p.pc.setLocalDescription(o);call({action:'grpSignal',to:key,data:{t:'offer',sdp:p.pc.localDescription}});
 }
 async function onSignal(sg){
   const d=sg.data,key=sg.from;
-  if(!V.on)return;
+  if(!V.on){(V.pending=V.pending||[]).push(sg);if(V.pending.length>40)V.pending.shift();return;}
   if(d.t==='offer'){closePeer(key);const p=mkPeer(key);await p.pc.setRemoteDescription(d.sdp);p.ready=true;(V.queue[key]||[]).splice(0).forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);call({action:'grpSignal',to:key,data:{t:'answer',sdp:p.pc.localDescription}});}
   else if(d.t==='answer'){const p=V.peers[key];if(p&&p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d.sdp);p.ready=true;(V.queue[key]||[]).splice(0).forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));}}
   else if(d.t==='ice'){const p=V.peers[key];if(p&&p.ready)p.pc.addIceCandidate(d.c).catch(()=>{});else(V.queue[key]=V.queue[key]||[]).push(d.c);}
+}
+/* retries: a peer that has not connected within 12 seconds is rebuilt, up to 5 times */
+function voiceTick(){
+  vLevels();
+  const now=Date.now();
+  if(now-(V.lastChk||0)<1000)return;V.lastChk=now;
+  Object.keys(V.peers).forEach(k=>{const p=V.peers[k];if(p.state!=='connected'&&now-p.since>12000){V.tries[k]=(V.tries[k]||0)+1;V.fail[k]=now;closePeer(k);paintVbar();}
+    else if(p.state==='connecting'&&p.lost&&now-p.lost>6000&&p.pc.connectionState==='disconnected'){closePeer(k);V.fail[k]=now;}});
 }
 function voiceSync(s){
   (s.signals||[]).forEach(sg=>{onSignal(sg).catch(()=>{});});
@@ -16652,10 +16727,33 @@ function voiceSync(s){
   const me=s.me.key;
   s.members.forEach(m=>{
     if(m.key===me)return;
-    if(m.voice&&!V.peers[m.key]&&me<m.key){offerTo(m.key).catch(()=>closePeer(m.key));}
-    if(!m.voice&&V.peers[m.key]&&!m.online)closePeer(m.key);
+    const wait=Math.min(8000,1200*Math.pow(2,Math.min(V.tries[m.key]||0,3)));
+    if(m.voice&&!V.peers[m.key]&&me<m.key&&(V.tries[m.key]||0)<6&&Date.now()-(V.fail[m.key]||0)>wait){offerTo(m.key).catch(()=>{closePeer(m.key);V.fail[m.key]=Date.now();V.tries[m.key]=(V.tries[m.key]||0)+1;});}
+    if(!m.voice&&V.peers[m.key])closePeer(m.key);
   });
 }
+/* the voice bar: who is in the call, who is speaking, and whether each person is connected */
+function paintVbar(){
+  let vb=document.getElementById('gr-vbar');
+  if(!V.on||!R.st||!R.st.members){if(vb)vb.remove();return;}
+  if(!vb){const q=document.getElementById('gr-q');if(!q||!q.parentNode)return;vb=document.createElement('div');vb.id='gr-vbar';vb.className='gr-vbar';
+    vb.innerHTML='<div class="gr-vl"></div><div class="gr-vc"><button type="button" class="gr-btn" onclick="grpFixAudio()" title="Reconnects everyone and turns sound back on">Can’t hear? Fix audio</button><label class="gr-vol" title="Volume of other people">Volume <input type="range" min="0" max="1" step="0.05" value="'+V.vol+'" oninput="grpVol(this.value)"></label><button type="button" class="gr-btn warn" onclick="grpLeaveVoice()">Leave voice</button></div><div class="gr-vh"></div>';
+    q.parentNode.insertBefore(vb,q);}
+  const me=R.st.me.key;let bad=0,tough=0;
+  const h=R.st.members.map((m,i)=>{
+    let st,cls;
+    if(m.key===me){st=V.muted?'You are muted':'You are on';cls=V.muted?'mute':'ok';}
+    else if(!m.voice){st='Not in voice';cls='off';}
+    else{const p=V.peers[m.key];if(p&&p.state==='connected'){st=m.muted?'Muted':'Connected';cls=m.muted?'mute':'ok';}
+      else if((V.tries[m.key]||0)>=3){st='Can’t connect';cls='bad';bad++;}
+      else{st='Connecting…';cls='wait';}}
+    if((V.tries[m.key]||0)>=3)tough++;
+    return `<div class="gr-vp ${cls}" data-k="${GE(m.key)}"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span><b>${GE(m.name)}${m.key===me?' (you)':''}</b><small>${st}</small></span></div>`;}).join('');
+  setH(vb.querySelector('.gr-vl'),h);
+  const hint=V.blocked?'Your browser is blocking sound. Press “Can’t hear? Fix audio”.':bad?('Some people cannot connect. '+(V.relay?'Try “Fix audio”, or switch to another network.':'Their network is blocking direct audio. Your teacher can fix this for everyone by adding a relay server in the site settings (see the README, “Voice”).')):'';
+  const hd=vb.querySelector('.gr-vh');if(hd.textContent!==hint){hd.textContent=hint;hd.style.display=hint?'':'none';}
+}
+document.addEventListener('keydown',e=>{if(!V.on||e.key.toLowerCase()!=='m'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;e.preventDefault();grpVoice();});
 
 /* ═════════════════════ TEACHER MONITOR ═════════════════════ */
 const M={aid:null,a:null,t:null,st:null,sel:null,tab:'chat',timer:null,chatSince:{},logs:{},listen:null,tv:{peers:{},queue:{},on:false},edit:null,rev:0};
@@ -16770,7 +16868,7 @@ window.grpSubmitAll=async function(){
 /* teacher listening in: receive-only */
 window.grpListen=async function(gid){
   mStopListen();if(!gid){M.listen=null;grpTab('voice');return;}
-  M.listen=gid;M.tv.on=true;grpTab('voice');
+  M.listen=gid;M.tv.on=true;try{const r=await mcall({action:'grpIce'});if(r&&r.ok&&r.iceServers)ICE={iceServers:r.iceServers};}catch(e){}grpTab('voice');
 };
 function mStopListen(){Object.keys(M.tv.peers).forEach(k=>{try{M.tv.peers[k].pc.close();}catch(e){}if(M.tv.peers[k].el)M.tv.peers[k].el.remove();});M.tv.peers={};M.tv.on=false;M.listen=null;}
 async function tSignal(sg){
