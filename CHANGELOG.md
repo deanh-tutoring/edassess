@@ -4,6 +4,22 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.0 (2026-12-11)
+
+### Added
+- Short answer questions on the bubble sheet as a write-in box. The scanner crops the box and sends the picture to grading.
+- Number bubbles for short answer and numeric questions: write-in boxes over digit columns, a fixed decimal point and an optional negative column. Whole digits and decimals can be set per question and default from the correct answer.
+- Essay pages on the sheet with a per-question style (lined, box, blank) and length (half page to four pages). Half page essays share a page. Each page carries a page code and a student ID block.
+- The scanner lists every page each student should have and marks missing ones, in both live scan and photo upload.
+- Essay print settings also apply to the printed booklet.
+
+### Changed
+- Version letters appear on every printed test (cover and footer), answer key and answer sheet, including single version tests.
+
+### Fixed
+- Two sheets per page overlapped. They now stack with a cut line.
+- Printing sheets no longer inserts blank pages between them.
+
 ## 3.4.0 (2026-12-10)
 
 ### Changed

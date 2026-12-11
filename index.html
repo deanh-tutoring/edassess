@@ -9508,6 +9508,7 @@ function sxQuestionAward(q,key,s){
   const ans=s.answers?s.answers[key]:undefined;
   if(qtAuto(q)){
     if(s.mcOverrides&&s.mcOverrides[key]!==undefined) return s.mcOverrides[key];
+    if(s.scanImg&&s.scanImg[key]) return 0;
     return qtAward(q,ans);
   }
   if(q.type==='essay'){
@@ -9518,7 +9519,7 @@ function sxQuestionAward(q,key,s){
   return 0;
 }
 function sxItemNeedsGrading(q,key,s){
-  if(q.type!=='essay') return false;
+  if(q.type!=='essay') return !!(s.scanImg&&s.scanImg[key]&&!(s.mcOverrides&&s.mcOverrides[key]!==undefined));
   if(q.rubric&&q.rubric.length) return !q.rubric.every((row,ri)=>(row.kind&&row.kind!=='std')||(s.rubricScores&&s.rubricScores[key]&&s.rubricScores[key][ri]!==undefined));
   return !(s.manualScores&&s.manualScores[key]!==undefined&&s.manualScores[key]!=='');
 }
@@ -14781,7 +14782,8 @@ const items=t=>{try{return flatQuestions(t)}catch(x){return[]}};
 function css(o){o=o||{};const sz=o.size||11;
 return `@page{size:${o.paper||'letter'}${o.land?' landscape':''};margin:${o.margin||0.6}in;@bottom-left{content:"${(o.foot||'').replace(/"/g,'')}";font:8pt Helvetica,Arial,sans-serif;color:#666}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#666}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@page up2{size:${o.paper||'letter'} landscape;margin:.25in}.pg.up2{page:up2;display:flex;justify-content:space-between;align-items:flex-start;position:relative}.pg.up2 .sf{zoom:.73;margin:0}.pg.up2 .cut{position:absolute;left:50%;top:0;bottom:0;border-left:.75pt dashed #888}
+@page up2{size:${o.paper||'letter'};margin:.25in}.pg.up2{page:up2;position:relative;height:${o.paper==='A4'?'10.95':'10.4'}in;overflow:hidden}.pg.up2 .cell{position:relative;width:3.78in;height:5.19in;margin:0 auto .06in;overflow:hidden}.pg.up2 .cell .sf{margin:0;transform:scale(.54);transform-origin:0 0}.pg.up2 .cut{position:absolute;left:0;right:0;top:5.22in;border-top:.75pt dashed #888}
+${[0,1,2,3].map(v=>`@page v${v}{@bottom-right{content:"Version ${LET[v]}${o.plain?'':'  ·  Page " counter(page) " of " counter(pages)'}";font:8pt Helvetica,Arial,sans-serif;color:#444}}.pg.v${v}{page:v${v}}`).join('')}
 body{margin:0;font:${sz}pt/1.4 ${eaFontStack(o.font)||'"Inter","Helvetica Neue",Helvetica,Arial,sans-serif'};color:#111;background:var(--cream)}
 h1{font-size:${sz+9}pt;margin:0 0 2pt;letter-spacing:-.01em;line-height:1.15}h2{font-size:${sz+3}pt;margin:12pt 0 4pt}h3{font-size:${sz}pt;margin:0}
 .sub{color:#555;font-size:${sz-1.5}pt}
@@ -14814,6 +14816,7 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .bs{display:grid;grid-template-columns:repeat(${o.bscols||3},1fr);gap:0 18pt}.bs .r{display:flex;align-items:center;gap:5pt;padding:2.2pt 0;border-bottom:.5pt solid #ddd}.bs .r b{min-width:20pt;text-align:right;font-size:${sz-2}pt}
 .tb{position:sticky;top:0;background:#111;color:#fff;padding:8px 14px;font:13px Helvetica,Arial;display:flex;justify-content:space-between}.tb button{background:#2f6bff;color:#fff;border:0;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer}
 .sf{position:relative;width:7in;height:9.6in;margin:0 auto;font-family:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}.an{position:absolute;background:#000;display:block;transform:translate(-50%,-50%)}
+.wl{position:absolute;border:1.2pt solid #000;border-radius:.05in;display:block;box-sizing:border-box}.eb{position:absolute;display:block;box-sizing:border-box}.eb.box{border:1.2pt solid #000;border-radius:.05in}.eb.lined{border:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent .285in,#8a8a8a .285in,#8a8a8a .3in)}.eb.blank{border:.5pt dashed #bbb;border-radius:.05in}.cx.wd2{font-size:11pt;font-weight:800;color:#111}
 .sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;border:1pt solid #000;border-radius:.1in;display:block}
 .cx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:7pt;color:#222}.cx.lb{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}.cx.dg{font-size:6.5pt;color:#444}.cx.rn{font-size:8.5pt;font-weight:700;transform:translate(-100%,-50%)}.cx.il{font-size:5.5pt;color:#999}.cx.ig{font-size:5pt;color:#999}.cx.wd{font-size:10pt;font-weight:700;color:#111}.cx.cn{font-size:7pt;font-weight:800;max-width:1.2in;overflow:hidden;text-overflow:ellipsis}.tm{position:absolute;width:.1in;height:.05in;background:#000;display:block}.wb{position:absolute;width:.17in;height:.17in;border:1pt solid #000;display:block;box-sizing:border-box;background:var(--cream)}.cx.lb2{font-size:7pt;font-weight:700}.cx.qc{font-size:6.5pt;color:#444}.qrb{position:absolute;background:var(--cream)}.qrb svg{width:100%;height:100%;display:block}
 .sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}
@@ -14862,17 +14865,18 @@ function wrap(title,body,o){return `<!doctype html><html><head><meta charset="ut
 
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
+const onSheet=o=>!!o.sheet&&cfgOf(null,o).written!==false;
 function qBody(q,n,o,ver,key,sh){
   const t=q.type;let h='';const pts=o.points!==false?`<span class="pts">${fmt(QP(q))} pt${(QP(q))===1?'':'s'}</span>`:'';
   const head=`<div class="st">${pts}${stem(q.stem)||''}</div>${q.image?`<img src="${e(q.image)}" alt="">`:''}`;
   if(t==='mc'||t==='ms'){const ord=orderFor(q,ver,key),opts=ord.map(i=>pl(q.options[i]));const long=opts.some(x=>x.length>34);
     h=`<div class="op ${long?'':'c2'}">${ord.map((i,p)=>`<div><span class="bub ${t==='ms'?'sq':''}">${LET[p]}</span><span>${stem(q.options[i])}</span></div>`).join('')}</div>`+(t==='ms'?'<div class="sm" style="margin-top:3pt">Select all that apply.</div>':'');}
-  else if(t==='short'){h=`<div style="margin-top:6pt" class="rl"></div>`;}
-  else if(t==='essay'){const L=o.lines||6;h=o.boxes?`<div class="bx" style="margin-top:4pt"></div>`:Array.from({length:L},()=>'<div class="rl"></div>').join('');}
+  else if(t==='short'){h=onSheet(o)?'<div class="sm" style="margin-top:4pt"><i>Record your answer on the answer sheet.</i></div>':`<div style="margin-top:6pt" class="rl"></div>`;}
+  else if(t==='essay'){const PP=essayPr(q),L=q.print&&q.print.pages?Math.round(PP.pages*24):(o.lines||6),st=q.print&&q.print.style?PP.style:(o.boxes?'box':'lined');h=onSheet(o)?'<div class="sm" style="margin-top:4pt"><i>Write your response on the answer sheet pages.</i></div>':st==='box'?`<div class="bx" style="margin-top:4pt${q.print&&q.print.pages?';height:'+(PP.pages*8)+'in':''}"></div>`:st==='blank'?`<div style="height:${(q.print&&q.print.pages?PP.pages:.5)*8}in"></div>`:Array.from({length:L},()=>'<div class="rl"></div>').join('');}
   else if(t==='ranking'){const it=shuf((q.items||[]).map((x,i)=>i),'r'+key+(ver||''));h=`<div class="sm">Write the numbers 1 to ${it.length} in the boxes to put these in order.</div><div class="op">${it.map(i=>`<div><span class="bub sq" style="width:18pt;border-radius:2pt"></span><span>${stem(q.items[i])}</span></div>`).join('')}</div>`;}
   else if(t==='matching'){const p=q.pairs||[],r=shuf(p.map((x,i)=>i),'m'+key+(ver||''));h=`<div class="sm">Write the letter of the matching item on the line.</div><div class="mt"><div>${p.map((x,i)=>`<div class="l" style="margin-bottom:4pt"><i></i><span>${i+1}. ${stem(x.l)}</span></div>`).join('')}</div><div>${r.map((i,k)=>`<div style="margin-bottom:4pt">${LET[k]}. ${stem(p[i].r)}</div>`).join('')}</div></div>`;}
   else if(t==='cloze'){try{const pr=QT.cloze.parse(q);h=`<div style="line-height:2">${pr.parts.map(x=>x.b!==undefined?`<span class="ans" style="min-width:70pt"></span>`:stem(x.t)).join('')}</div>`;}catch(x){h=''}return `<div class="q"><div class="n">${n}.</div><div class="b"><div class="st">${pts}</div>${h}</div></div>`}
-  else if(t==='numeric'){const u=(q.num&&q.num.unit)||'';h=`<div style="margin-top:6pt">Answer: <span class="ans" style="min-width:110pt"></span> ${e(u)}</div>`;}
+  else if(t==='numeric'){const u=(q.num&&q.num.unit)||'';h=onSheet(o)?'<div class="sm" style="margin-top:4pt"><i>Record your answer on the answer sheet.</i></div>':`<div style="margin-top:6pt">Answer: <span class="ans" style="min-width:110pt"></span> ${e(u)}</div>`;}
   else if(t==='rating'){const s=q.scale||{max:5,style:'stars'},lo=s.style==='nps'?0:1,hi=s.style==='nps'?10:(s.max||5);h=`<div class="rate">${Array.from({length:hi-lo+1},(_,i)=>`<span><span class="bub">${lo+i}</span></span>`).join('')}</div>${s.low||s.high?`<div class="sm">${e(s.low||'')}${s.high?' to '+e(s.high):''}</div>`:''}`;}
   else if(t==='matrix'){const cols=q.cols||[];h=`<table style="margin-top:4pt"><thead><tr><th></th>${cols.map(c=>`<th class="c">${e(pl(c))}</th>`).join('')}</tr></thead><tbody>${(q.rows||[]).map(r=>`<tr><td>${e(pl(r))}</td>${cols.map(()=>'<td class="c"><span class="bub">&nbsp;</span></td>').join('')}</tr>`).join('')}</tbody></table>`;}
   else if(t==='availability'){h='<div class="sm"><i>Availability is collected online. Write your best times below.</i></div><div class="rl"></div><div class="rl"></div>';}
@@ -14919,7 +14923,7 @@ function secHead(sec,bi,nb,o){
 function stopPage(sec,bi,nb,o){
   const last=bi===nb-1;const nx=!last;
   return `<div class="stop"><h1>STOP</h1><div class="stl">${last?'End of the test':'End of Section '+(bi+1)}</div><p>${e(o.stopText||'If you finish before time is called, you may check your work on this section only. Do not turn to the next section.').replace(/\n/g,'<br>')}</p><p class="dn">${nx?'Do not turn the page until you are told to.':'Hand in your test and answer sheet when you are told to.'}</p></div>`;}
-function coverPage(t,o,bl,its,tot,nm){
+function coverPage(t,o,bl,its,tot,nm,ver){
   const mins=bl.reduce((a,b)=>a+((b.sec&&+b.sec.timeLimitMin)||0),0),calc=bl.some(b=>b.sec&&b.sec.calculator);
   const hasMC=its.some(x=>x.q.type==='mc'||x.q.type==='ms'),hasW=its.some(x=>x.q.type!=='mc'&&x.q.type!=='ms');
   const secName=bl.length===1&&bl[0].sec?bl[0].sec.title:(hasMC&&!hasW?'Multiple Choice':hasW&&!hasMC?'Written Response':'');
@@ -14931,16 +14935,16 @@ function coverPage(t,o,bl,its,tot,nm){
   if(hasW)P.push('Write your response to each written question in the space provided.');
   P.push('Use your time effectively, working as quickly as you can without losing accuracy. Do not spend too much time on any one question. Go on to other questions and come back to the ones you have not answered if you have time.');
   if(o.instructions)P.push(e(o.instructions).replace(/\n/g,'<br>'));
-  return `<div class="cv"><h1>${e(t.title||'Test')}</h1>${secName?`<div class="pill">${e(secName)}</div>`:''}${t.subject||o.teacher?`<div class="sub" style="margin:0 0 10pt">${[t.subject,o.teacher].filter(Boolean).map(e).join(' · ')}</div>`:''}<p class="dn">Do not open this booklet until you are told to do so.</p>${nm}<div class="row"><div class="gl"><h4>At a Glance</h4><div>${gl.map(x=>`<b>${e(x[0])}</b><span>${e(x[1])}</span>`).join('')}</div></div><div class="ix"><h3>Instructions</h3>${P.map(x=>`<p>${x.indexOf('<br>')<0&&x.indexOf('&')<0?e(x):x}</p>`).join('')}</div></div></div>`;}
+  return `<div class="cv"><div style="float:right;border:2pt solid #111;padding:3pt 12pt;font-weight:800;font-size:13pt;letter-spacing:.04em">Version ${LET[ver||0]}</div><h1>${e(t.title||'Test')}</h1>${secName?`<div class="pill">${e(secName)}</div>`:''}${t.subject||o.teacher?`<div class="sub" style="margin:0 0 10pt">${[t.subject,o.teacher].filter(Boolean).map(e).join(' · ')}</div>`:''}<p class="dn">Do not open this booklet until you are told to do so.</p>${nm}<div class="row"><div class="gl"><h4>At a Glance</h4><div>${gl.map(x=>`<b>${e(x[0])}</b><span>${e(x[1])}</span>`).join('')}</div></div><div class="ix"><h3>Instructions</h3>${P.map(x=>`<p>${x.indexOf('<br>')<0&&x.indexOf('&')<0?e(x):x}</p>`).join('')}</div></div></div>`;}
 function paperBody(t,o,ver){
   const bl=blocks(t,o,ver),its=items(t);
   const tot=its.reduce((a,x)=>a+(QPT(x.q)),0);
   const nm=o.name!==false?`<div class="fld"><div>Name</div><div class="s">Date</div><div class="s">Class</div>${o.score!==false?'<div class="s">Score / '+fmt(tot)+'</div>':''}</div>`:'';
   const plain=!!o.plain&&o.cover!==false;
-  let n=0,lastP=-1,h=plain?'':`<div class="hd"><div><h1>${e(t.title||'Test')}</h1><div class="sub">${[t.subject,o.teacher,its.length+' questions',fmt(tot)+' points',secOn(t)?bl.length+' sections':''].filter(Boolean).map(e).join(' · ')}</div></div>${o.versions>1?`<div class="ver">${LET[ver||0]}</div>`:''}</div>${nm}`;
+  let n=0,lastP=-1,h=plain?'':`<div class="hd"><div><h1>${e(t.title||'Test')}</h1><div class="sub">${[t.subject,o.teacher,its.length+' questions',fmt(tot)+' points',secOn(t)?bl.length+' sections':''].filter(Boolean).map(e).join(' · ')}</div></div><div class="ver">${LET[ver||0]}</div></div>${nm}`;
   if(o.instructions&&!plain)h+=`<div class="ins">${e(o.instructions).replace(/\n/g,'<br>')}</div>`;
   const units=[];let cur=h;
-  if(plain)units.push({h:coverPage(t,o,bl,its,tot,nm)});
+  if(plain)units.push({h:coverPage(t,o,bl,its,tot,nm,ver)});
   bl.forEach((b,bi)=>{
     const body=[];
     b.items.forEach(it=>{n++;
@@ -14959,7 +14963,7 @@ function paperBody(t,o,ver){
 
 /* ───────── bubble sheet: fixed geometry shared by the printer and the scanner ───────── */
 const SHW=7,SHH=9.6,ANC=[[.2,.2],[SHW-.2,.2],[SHW-.2,SHH-.2],[.2,SHH-.2]],GY=2.85,GYMAX=8.6,QRB={x:5.62,y:8.74,s:.86};
-const SDEF={opts:0,cols:0,pitch:.3,bsize:.15,shape:'circle',labels:'A',band:true,inside:false,name:true,date:true,cls:true,showId:true,showCls:true,title:'',note:'',extra:'',studentScan:true,versions:1};
+const SDEF={opts:0,cols:0,pitch:.3,bsize:.15,shape:'circle',labels:'A',band:true,inside:false,name:true,date:true,cls:true,showId:true,showCls:true,title:'',note:'',extra:'',studentScan:true,versions:1,written:true};
 const cfgOf=(t,o)=>Object.assign({},SDEF,(t&&t.sheetCfg)||{},(o&&o.sheetCfg)||{});
 /* ID blocks: digits run down each column. Student ID is 6 digits, class ID is 4. */
 const IDY=d=>.9+.165*d,SIDX=k=>4.2+.2*k,CIDX=k=>5.5+.2*k,IDMARK=4.0;
@@ -14967,6 +14971,54 @@ const idPos=(r,d)=>({x:SIDX(r),y:IDY(d)}),cidPos=(r,d)=>({x:CIDX(r),y:IDY(d)}),v
 const lab=(c,i)=>c.labels==='a'?'abcdef'[i]:c.labels==='1'?String(i+1):LET[i];
 function sheetRows(t,o,ver){return numbered(t,o,ver).filter(x=>x.q.type==='mc'||x.q.type==='ms')}
 function perCol(c){let n=0;while(GY+n*c.pitch+Math.floor(n/5)*.06<=GYMAX)n++;return n}
+
+/* ───────── written questions on the sheet: short answer lines, number bubbles, essay pages ───────── */
+const NUMRE=/^[+-]?(\d+\.?\d*|\.\d+)$/,WY0=2.95,WY1=8.6,WX0=.3,WX1=6.7;
+function numCfg(q){const sn=q.sheetNum||{};if(sn.mode==='line')return null;
+  const ca=(q.type==='numeric'?[q.num&&q.num.answer]:(q.correctAnswers||[])).map(x=>String(x==null?'':x).trim()).filter(Boolean),ok=ca.filter(x=>NUMRE.test(x));
+  const auto=q.type==='numeric'||(ca.length&&ok.length===ca.length);if(sn.mode!=='num'&&!auto)return null;
+  let i=1,d=0,sg=false;ok.forEach(x=>{const b=x.replace(/^[+-]/,'').split('.');i=Math.max(i,(b[0]||'0').replace(/^0+(?=\d)/,'').length);d=Math.max(d,(b[1]||'').length);if(x[0]==='-')sg=true});
+  const I=Math.max(1,Math.min(8,+sn.i>0?+sn.i:i)),D=Math.max(0,Math.min(6,sn.d!==undefined&&sn.d!==''&&!isNaN(+sn.d)?+sn.d:d));
+  return{i:I,d:D,sign:sn.sign!==undefined?!!sn.sign:sg,auto:{i,d,sg}}}
+const essayPr=q=>{const p=q.print||{};return{style:['lined','box','blank'].includes(p.style)?p.style:'lined',pages:+p.pages>0?+p.pages:1}};
+const wItems=(t,o,ver)=>numbered(t,o,ver).filter(x=>x.q.type==='short'||x.q.type==='numeric');
+const eItems=(t,o,ver)=>numbered(t,o,ver).filter(x=>x.q.type==='essay');
+function numCols(p){const cf=p.cf,n0=cf.sign?1:0,n=n0+cf.i+cf.d,xs=[];let x=p.x+.67;for(let c=0;c<n;c++){if(cf.d&&c===n0+cf.i)x+=.1;xs.push(x);x+=.24}return xs}
+const numY=(p,d)=>p.y+.62+.165*d;
+function wPlan(items){const pages=[[]];let y=WY0,shelf=null;const np=()=>{pages.push([]);y=WY0;shelf=null};
+  items.forEach(it=>{const cf=numCfg(it.q),pg=()=>pages[pages.length-1];
+    if(!cf){if(y+.62>WY1)np();pg().push({kind:'line',n:it.n,key:it.key,x:WX0,y,w:WX1-WX0,h:.52});y+=.62;shelf=null;return}
+    const w=.62+((cf.sign?1:0)+cf.i+cf.d)*.24+(cf.d?.1:0)+.1,h=2.35;
+    if(shelf&&shelf.x+w<=WX1+.001){pg().push({kind:'num',n:it.n,key:it.key,cf,x:shelf.x,y:shelf.y,w,h});shelf.x+=w;return}
+    if(y+h>WY1)np();pg().push({kind:'num',n:it.n,key:it.key,cf,x:WX0,y,w,h});shelf={x:WX0+w,y};y+=h});
+  return pages.filter(x=>x.length)}
+function ePlan(items){const pages=[];let half=null;
+  items.forEach(it=>{const p=essayPr(it.q);
+    if(p.pages<=.5){if(!half||half.regs.length>=2){half={regs:[]};pages.push(half)}half.regs.push({it,p:0,of:1,s:half.regs.length+1});}
+    else{half=null;const k=Math.ceil(p.pages);for(let i=0;i<k;i++)pages.push({regs:[{it,p:i,of:k,s:0}]})}});
+  return pages}
+const eRect=r=>r.s===0?{x:.3,y:WY0,w:6.4,h:WY1-WY0}:{x:.3,y:WY0+(r.s-1)*2.9,w:6.4,h:2.8};
+function sheetPlan(t,o,ver){const c=cfgOf(t,o),mcN=sheetRows(t,o,ver).length,g=sheetGeom(t,o,ver,0),out=[];
+  const W=c.written!==false?wPlan(wItems(t,o,ver)):[],E=c.written!==false?ePlan(eItems(t,o,ver)):[];
+  if(mcN||!(W.length||E.length))for(let p=0;p<g.pages;p++)out.push({kind:'M',page:p,k:'M'+p,label:'Multiple choice'+(g.pages>1?' sheet '+(p+1):'')});
+  W.forEach((pl,i)=>out.push({kind:'W',pi:i,pl,k:'W'+i,label:'Short answers'+(W.length>1?' page '+(i+1):''),title:'Short answers'+(W.length>1?' · page '+(i+1)+' of '+W.length:''),payload:['EA1',t.id,ver||0,'W',i].join('|')}));
+  E.forEach(pg=>out.push({kind:'E',regs:pg.regs,k:'E'+pg.regs.map(r=>r.it.n+'.'+r.p).join('+'),label:'Essay '+pg.regs.map(r=>'Q'+r.it.n+(r.of>1?' page '+(r.p+1)+' of '+r.of:'')).join(' and '),title:'Essay responses',payload:['EA1',t.id,ver||0,'E',pg.regs.map(r=>[r.it.n,r.p,r.of,r.s].join(':')).join(';')].join('|')}));
+  return out}
+function drawW(X,f,at,bub){let s='';const sm='width:.13in;height:.13in;border-radius:50%';
+  X.pl.forEach(p=>{
+    if(p.kind==='line'){s+=at(p.x+.3,p.y+.26,p.n+'.','rn')+`<i class="wl" style="left:${f(p.x+.4)}in;top:${f(p.y)}in;width:${f(p.w-.4)}in;height:${f(p.h)}in"></i>`;return}
+    const cols=numCols(p),n0=p.cf.sign?1:0;s+=at(p.x+.3,p.y+.12,p.n+'.','rn');
+    cols.forEach((cx,c)=>{s+=`<i class="wb" style="left:${f(cx-.085)}in;top:${f(p.y+.3)}in"></i>`;
+      if(c<n0)s+=bub(cx-.065,numY(p,0)-.065,false,'',sm)+at(cx,numY(p,0),'−','ig');
+      else for(let d=0;d<10;d++)s+=bub(cx-.065,numY(p,d)-.065,false,'',sm)+at(cx,numY(p,d),d,'ig')});
+    if(p.cf.d){const k=n0+p.cf.i;s+=at((cols[k-1]+cols[k])/2,p.y+.3+.095,'.','wd2')}
+    if(n0)s+=at(cols[0],p.y+.2,'−','lb')});
+  return s}
+function drawE(X,f,at){let s='';
+  X.regs.forEach(r=>{const R=eRect(r),st=essayPr(r.it.q).style;
+    s+=at(R.x,R.y+.1,'Question '+r.it.n+(r.of>1?' · page '+(r.p+1)+' of '+r.of:''),'lb','transform:translate(0,-50%)');
+    s+=`<i class="eb ${st}" style="left:${f(R.x)}in;top:${f(R.y+.24)}in;width:${f(R.w)}in;height:${f(R.h-.24)}in"></i>`});
+  return s}
 function sheetGeom(t,o,ver,page){
   const c=cfgOf(t,o),all=sheetRows(t,o,ver),PER=perCol(c);
   const mxo=Math.min(6,Math.max(2,c.opts||Math.max(2,...all.map(x=>(x.q.options||[]).length))));
@@ -14980,8 +15032,8 @@ function sheetGeom(t,o,ver,page){
     rows.push({n:x.n,key:x.key,type:x.q.type,ord,x0,y,col:cc,r,mark:{x:x0,y},opts:Array.from({length:m},(_,i)=>({x:x0+.5+bp*(i+.5),y}))})});
   if(c.band)for(let cc=0;cc<useCols;cc++){const rs=rows.filter(r=>r.col===cc);for(let g=0;g*5<rpc;g++){if(g%2)continue;const a=rs.filter(r=>Math.floor(r.r/5)===g);if(a.length)bands.push({x:a[0].x0+.1,y:a[0].y-c.pitch/2,w:.4+bw+.1,h:a.length*c.pitch})}}
   return{rows,pages,cols,colW,bp,mxo,bands,cfg:c,over:all.some(x=>(x.q.options||[]).length>6),cap,PER};}
-function sheetHtml(t,o,ver,page,stu){
-  const g=sheetGeom(t,o,ver,page),c=g.cfg,f=v=>v.toFixed(3);
+function sheetHtml(t,o,ver,page,stu,X){
+  const g=X?{rows:[],pages:1,cols:0,bands:[],cfg:cfgOf(t,o),mxo:0,bp:0}:sheetGeom(t,o,ver,page),c=g.cfg,f=v=>v.toFixed(3);
   const at=(x,y,s,cls,st)=>`<span class="cx ${cls||''}" style="left:${f(x)}in;top:${f(y)}in;${st||''}">${s}</span>`;
   const bs=c.bsize,shape=c.shape==='oval'?`width:${f(bs*1.35)}in;height:${f(bs*.9)}in;border-radius:50%`:c.shape==='square'?`width:${f(bs)}in;height:${f(bs)}in;border-radius:.03in`:`width:${f(bs)}in;height:${f(bs)}in;border-radius:50%`;
   const bub=(x,y,on,a,sz)=>`<i class="sb${on?' on':''}" ${a||''} style="left:${f(x)}in;top:${f(y)}in;${sz||shape}"></i>`;
@@ -14990,7 +15042,7 @@ function sheetHtml(t,o,ver,page,stu){
   let h=`<div class="sf">`;
   [.18,.12,.12,.12].forEach((s,i)=>{h+=`<i class="an" style="left:${f(ANC[i][0])}in;top:${f(ANC[i][1])}in;width:${f(s*2)}in;height:${f(s*2)}in"></i>`});
   g.bands.forEach(b=>{h+=`<i class="bd" style="left:${f(b.x)}in;top:${f(b.y)}in;width:${f(b.w)}in;height:${f(b.h)}in"></i>`});
-  h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">Answer sheet${g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:''}</div>`;
+  h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">${X?e(X.title):'Answer sheet'+(g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:'')}</div>`;
   let y=.72;
   if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span><i class="fv">${stu?e(stu.name):''}</i></div>`;y+=.34}
   const row2=[];if(c.date)row2.push('Date');if(c.cls)row2.push('Class');
@@ -15006,35 +15058,38 @@ function sheetHtml(t,o,ver,page,stu){
   if(c.showCls!==false){h+=blk(CIDX(0),4,'Class ID',10,cidPos,o.classNo?String(o.classNo).padStart(4,'0'):null);
     if(o.className)h+=at(CIDX(0)-.07,.24,e(String(o.className).slice(0,26)),'cn','transform:translate(0,-50%)');}
   for(let d=0;d<10;d++)h+=tm(IDMARK,IDY(d));
-  const hasVer=Math.max(c.versions||1,o.versions||1)>1,hasPg=g.pages>1;
+  const hasVer=!X&&Math.max(c.versions||1,o.versions||1)>1,hasPg=!X&&g.pages>1;
+  if(!hasVer)h+=at(1.3,9.3,'Version '+LET[ver||0],'lb','transform:translate(0,-50%)');
   if(hasVer)h+=at(1.225,9.09,'Version (fill one)','lb','transform:translate(0,-50%)');
   if(hasPg)h+=at(3.375,9.09,'Sheet','lb','transform:translate(0,-50%)');
   for(let i=0;i<4;i++){const p=verPos(i),q=pgPos(i);if(hasVer)h+=bub(p.x-.075,p.y-.075,false,'',sm)+at(p.x,9.3+.16,LET[i],'dg');if(hasPg)h+=bub(q.x-.075,q.y-.075,i===page,'',sm)+at(q.x,9.3+.16,i+1,'dg')}
   for(let cc=0;cc<g.cols;cc++){const r0=g.rows.find(r=>r.col===cc);if(!r0)continue;for(let i=0;i<g.mxo;i++)h+=at(r0.x0+.5+g.bp*(i+.5),GY-.27,lab(c,i),'dg')}
   g.rows.forEach(r=>{h+=tm(r.mark.x,r.y)+at(r.x0+.38,r.y,r.n,'rn');r.opts.forEach((p,i)=>{h+=bub(p.x-(c.shape==='oval'?c.bsize*.675:c.bsize/2),p.y-(c.shape==='oval'?c.bsize*.45:c.bsize/2),false,`data-n="${r.n}" data-p="${i}"`)+(c.inside?at(p.x,p.y,lab(c,i),'il'):'')})});
-  if(o.qrUrl){let svg='';try{const q=qrcode(0,'L');q.addData(o.qrUrl);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
-    if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,'Scan to turn in','lb2','transform:translate(-100%,-50%)')+(o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
+  if(X)h+=X.kind==='W'?drawW(X,f,at,bub):drawE(X,f,at);
+  const qu=X?X.payload:o.qrUrl;
+  if(qu){let svg='';try{const q=qrcode(0,'L');q.addData(qu);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
+    if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,(X?'Page code':'Scan to turn in'),'lb2','transform:translate(-100%,-50%)')+(!X&&o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
   return h+'</div>';}
 window.eaSheetHtml=sheetHtml;
 function bubbleSheet(t,o,ver){
-  const g=sheetGeom(t,o,ver,0);let out='';
+  const plan=sheetPlan(t,o,ver);let out='';
   const stus=o.sheetStudents&&o.sheetStudents.length?o.sheetStudents:[null];
-  const cells=[];stus.forEach(st=>{for(let p=0;p<g.pages;p++)cells.push(sheetHtml(t,o,ver,p,st))});
-  if(o.up===2){if(cells.length===1&&!stus[0])cells.push(cells[0]);for(let i=0;i<cells.length;i+=2)out+=`<div class="pg up2"><div class="cut"></div>${cells[i]}${cells[i+1]||''}</div>`;return out;}
+  const cells=[];stus.forEach(st=>plan.forEach(pg=>cells.push(pg.kind==='M'?sheetHtml(t,o,ver,pg.page,st):sheetHtml(t,o,ver,0,st,pg))));
+  if(o.up===2){if(cells.length===1&&!stus[0])cells.push(cells[0]);for(let i=0;i<cells.length;i+=2)out+=`<div class="pg up2"><div class="cell">${cells[i]}</div><div class="cut"></div>${cells[i+1]?`<div class="cell">${cells[i+1]}</div>`:''}</div>`;return out;}
   cells.forEach(c=>{out+=`<div class="pg">${c}</div>`});
-  return out;}
+  return out}
 function keyBodyV(t,o,ver){
-  let h=`<div class="hd"><div><h1>Answer key</h1><div class="sub">${e(t.title||'')}${o.versions>1?' · Version '+LET[ver||0]:''}</div></div>${o.versions>1?`<div class="ver">${LET[ver||0]}</div>`:''}</div>`;
+  let h=`<div class="hd"><div><h1>Answer key</h1><div class="sub">${e(t.title||'')} · Version ${LET[ver||0]}</div></div><div class="ver">${LET[ver||0]}</div></div>`;
   const rows=numbered(t,o,ver);
   return h+`<table><thead><tr><th class="c" style="width:30pt">#</th><th>Answer</th><th class="c" style="width:40pt">Pts</th></tr></thead><tbody>${rows.map((x,i)=>{const hd=x.sec&&(i===0||rows[i-1].sec!==x.sec)?`<tr><th colspan="3" style="background:#ddd">${e(x.sec.title||'Section')}</th></tr>`:'';return hd+`<tr><td class="c">${x.n}</td><td>${keyText(x.q,ver,x.key)}</td><td class="c">${fmt(QP(x.q))}</td></tr>`}).join('')}</tbody></table>`;}
 function paperTest(t,o){
   const V=Math.max(1,o.versions||1);let out=[];
   for(let v=0;v<V;v++){
-    out.push(`<div class="pg">${paperBody(t,o,v)}</div>`);
+    out.push(`<div class="pg v${v}">${paperBody(t,o,v)}</div>`);
     if(o.sheet)out.push(bubbleSheet(t,Object.assign({},o,{sheetStudents:null}),v));}
-  if(o.key)for(let v=0;v<V;v++)out.push(`<div class="pg">${keyBodyV(t,o,v)}</div>`);
+  if(o.key)for(let v=0;v<V;v++)out.push(`<div class="pg v${v}">${keyBodyV(t,o,v)}</div>`);
   return out.join('');}
-function answerKeyDoc(t,o){const V=Math.max(1,o.versions||1);let out=[];for(let v=0;v<V;v++)out.push(`<div class="pg">${keyBodyV(t,o,v)}</div>`);return out.join('');}
+function answerKeyDoc(t,o){const V=Math.max(1,o.versions||1);let out=[];for(let v=0;v<V;v++)out.push(`<div class="pg v${v}">${keyBodyV(t,o,v)}</div>`);return out.join('');}
 
 /* ───────── results ───────── */
 function pctOf(s,t){const T=total(t,s);return T?Math.round(s.score/T*1000)/10:0}
@@ -15108,7 +15163,7 @@ function surveyResults(t,o){
 
 /* Chromium ignores break-before:right, so odd pages are made by measuring each section and inserting blank pages. */
 async function paginate(html,o){
-  if(html.indexOf('data-odd')<0)return html;
+  if(html.indexOf('data-odd="1"')<0)return html;
   const A4=o.paper==='A4',M=o.margin||0.6,W=(A4?8.27:8.5)-2*M,Hh=(A4?11.69:11)-2*M;
   const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}in;height:${Hh}in;border:0`;document.body.appendChild(f);
   f.srcdoc=html;await new Promise(r=>{f.onload=r});const d=f.contentDocument;
@@ -15184,13 +15239,25 @@ function idPanel(){const cl=APP.classes||[],c=cl.find(x=>x.id===PR.o.sheetCls),n
   <label class="checkbox-wrap" style="display:flex;gap:8px;align-items:center;margin:6px 0;${c?'':'opacity:.45'}"><input type="checkbox" ${PR.o.sheetEach?'checked':''} ${c?'':'disabled'} onchange="prSet('sheetEach',this.checked)"><span>One sheet per student with name and student ID pre-printed${c?' ('+n+' sheets)':''}</span></label>
   ${noSid&&PR.o.sheetEach?'<div class="sm" style="color:var(--rust,#b3261e)">'+noSid+' student'+(noSid===1?' has':'s have')+' no ID yet. IDs are created when a student first signs in. Those sheets print with the ID left blank.</div>':''}
   <div class="sm">Every student's ID is on their EdAssess home screen. The version is never pre-printed: students fill in their own.</div></div>`}
+function wqPanel(){const t=curTest();if(!t)return'';const c=ensureCfg(),its=numbered(t,{},0),sh=its.filter(x=>x.q.type==='short'||x.q.type==='numeric'),es=its.filter(x=>x.q.type==='essay');if(!sh.length&&!es.length)return'';
+  const row=(l,inner)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0"><b style="min-width:34px">${l}</b>${inner}</div>`,S=(key,f,opts,val)=>`<select class="form-control" style="width:auto" onchange="prQ('${e(key)}','${f}',this.value)">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
+  let h=`<div class="pr-sec"><b>Written questions on the sheet</b><label class="checkbox-wrap" style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" ${c.written!==false?'checked':''} onchange="prCfg('written',this.checked)"><span>Add pages for short answer, number and essay questions</span></label>`;
+  if(c.written!==false){
+    sh.forEach(x=>{const cf=numCfg(x.q),sn=x.q.sheetNum||{};h+=row('Q'+x.n,S(x.key,'mode',[['num','Number bubbles'],['line','Write-in line']],cf?'num':'line')+(cf?`<span class="sm">Whole digits</span>${S(x.key,'i',[1,2,3,4,5,6,7,8].map(n=>[n,n]),cf.i)}<span class="sm">Decimals</span>${S(x.key,'d',[0,1,2,3,4,5,6].map(n=>[n,n]),cf.d)}<label class="sm" style="display:flex;gap:4px;align-items:center"><input type="checkbox" ${cf.sign?'checked':''} onchange="prQ('${e(x.key)}','sign',this.checked)">Negative</label>`:''))});
+    es.forEach(x=>{const p=essayPr(x.q);h+=row('Q'+x.n,S(x.key,'style',[['lined','Lined'],['box','Box'],['blank','Blank']],p.style)+S(x.key,'pages',[[.5,'Half page'],[1,'1 page'],[2,'2 pages'],[3,'3 pages'],[4,'4 pages']],p.pages)+'<span class="sm">essay</span>')});
+    h+='<div class="sm">Every essay page and written page carries a page code and a student ID block. When you scan, the scanner lists each student\'s pages and flags any you missed.</div>'}
+  return h+'</div>'}
+window.prQ=(key,f,v)=>{const t=curTest();if(!t)return;const x=numbered(t,{},0).find(z=>z.key===key);if(!x)return;const q=x.q;
+  if(f==='style'||f==='pages'){q.print=Object.assign({},q.print||{});q.print[f]=f==='pages'?+v:v}
+  else{q.sheetNum=Object.assign({},q.sheetNum||{});if(f==='sign')q.sheetNum.sign=!!v;else if(f==='mode'){q.sheetNum.mode=v;if(v==='num'){const cf=numCfg(q);if(cf){q.sheetNum.i=cf.i;q.sheetNum.d=cf.d}}}else q.sheetNum[f]=+v}
+  try{save()}catch(z){}render()};
 function sheetPanel(){const c=ensureCfg(),S=(k,l,opts)=>`<div><label class="form-label">${l}</label>${sel('pc-'+k,opts,c[k],`prCfg('${k}',${typeof opts[0][0]==='number'?'+':''}this.value)`)}</div>`,K=(k,l)=>`<label class="checkbox-wrap" style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" ${c[k]?'checked':''} onchange="prCfg('${k}',this.checked)"><span>${l}</span></label>`;
   return `<div class="pr-sec"><b>Sheet design</b>
   <label class="form-label">Title</label><input class="form-control" placeholder="Defaults to the test title" value="${e(c.title)}" oninput="prCfg('title',this.value,1)">
   <label class="form-label" style="margin-top:6px">Instructions line</label><textarea class="form-control" rows="2" placeholder="Fill each bubble completely..." oninput="prCfg('note',this.value,1)">${e(c.note)}</textarea>
   <label class="form-label" style="margin-top:6px">Extra header fields (comma separated, up to 2)</label><input class="form-control" placeholder="Teacher, Period" value="${e(c.extra)}" oninput="prCfg('extra',this.value,1)">
   <div class="pr-g" style="margin-top:6px">${S('opts','Bubbles per question',[[0,'Auto'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}${S('labels','Letters',[['A','A B C D'],['a','a b c d'],['1','1 2 3 4']])}${S('shape','Bubble shape',[['circle','Circle'],['oval','Oval'],['square','Rounded square']])}${S('bsize','Bubble size',[[.13,'Small'],[.15,'Medium'],[.18,'Large']])}${S('pitch','Row spacing',[[.26,'Tight'],[.3,'Normal'],[.34,'Roomy']])}${S('cols','Columns',[[0,'Auto'],[1,'1'],[2,'2'],[3,'3'],[4,'4']])}</div>
-  ${K('name','Name line')}${K('date','Date line')}${K('cls','Class line')}${K('showId','Student number block')}${K('band','Shaded row groups')}${K('inside','Letters inside bubbles (light gray)')}${K('studentScan','Let students scan their own sheet during the test')}</div>${qrSel()}`;}
+  ${K('name','Name line')}${K('date','Date line')}${K('cls','Class line')}${K('showId','Student number block')}${K('band','Shaded row groups')}${K('inside','Letters inside bubbles (light gray)')}${K('studentScan','Let students scan their own sheet during the test')}</div>${qrSel()}${wqPanel()}`;}
 function secPanel(){const t=curTest();if(!t||!secOn(t))return'';
   return `<div class="pr-sec"><b>Sections</b>${chk('stops','Add a STOP page after each section (starts on an odd page)')}<label class="form-label">STOP page message</label><textarea class="form-control" rows="2" placeholder="If you finish early, check this section only. Do not turn the page." oninput="prSet('stopText',this.value,1)">${e(PR.o.stopText)}</textarea>${t.sections.map((sc,i)=>`<label class="form-label" style="margin-top:6px">Special instructions: ${e(sc.title||'Section '+(i+1))}</label><textarea class="form-control" rows="2" placeholder="Optional, printed at the top of this section" oninput="prSecIns('${e(sc.id)}',this.value)">${e((PR.o.secIns||{})[sc.id]||'')}</textarea>`).join('')}</div>`;}
 window.prSecIns=(id,v)=>{PR.o.secIns=PR.o.secIns||{};PR.o.secIns[id]=v;preview()};
@@ -15295,6 +15362,28 @@ function readSheet(img,t,opt){
   const pick=(list,th,offf)=>{const m=list.map((p,i)=>dark(p.x,p.y,offf?offf(i):gOff));const sorted=m.map(x=>x.d).sort((a,b)=>b-a),mx=sorted[0];if(mx<th)return{i:-1,m};if(sorted[1]>=mx*.6&&sorted[1]>=th)return{i:-2,m};return{i:m.findIndex(x=>x.d===mx),m}};
   const readId=(n,posf)=>{let s='',ok=true;for(let k=0;k<n;k++){const p=pick(Array.from({length:10},(_,d)=>posf(k,d)),.3,d=>idM[d]);if(p.i<0){s+='?';ok=false}else s+=p.i}return{str:s,val:ok?s:null}};
   const sidR=readId(6,idPos),cnoR=readId(4,cidPos);
+  const qd=qrDecode(P,H);
+  if(qd&&qd.indexOf('EA1|')===0){const xp=qd.split('|');
+    if(xp[1]!==t.id)return{ok:false,err:'This page is from a different test. Check the test chosen above.',P};
+    const xv=+xp[2]||0,o2=opt.o||{},ans=[],marks=[],inkOf=(x,y,w,h)=>{let n=0,c=0;const[u0,v0]=proj(H,x+w/2,y+h/2),ref=Math.max(40,P.mean(Math.round(u0),Math.round(v0),Math.round(pxin*.6)));for(let j=0;j<22;j++)for(let i=0;i<50;i++){const[u,v]=proj(H,x+.08+(w-.16)*i/49,y+.08+(h-.16)*j/21),g=bil(P,u+gOff[0],v+gOff[1]);n++;if(g<ref*.5)c++}return c/n};
+    let pkey='',plabel='';
+    if(xp[3]==='W'){const WP=wPlan(wItems(t,o2,xv))[+xp[4]];if(!WP)return{ok:false,err:'This short answer page does not match the current test. Reprint the sheets.',P};
+      pkey='W'+xp[4];plabel='Short answers page '+(+xp[4]+1);
+      WP.forEach(p=>{
+        if(p.kind==='line'){const bx=p.x+.4,bw=p.w-.4;ans.push({n:p.n,key:p.key,type:'short',kind:'line',status:'ok',blank:inkOf(bx,p.y,bw,p.h)<.0015,img:warpCrop(P,H,bx,p.y,bw,p.h,110),ord:[]});return}
+        const cols=numCols(p),n0=p.cf.sign?1:0;let neg=false;
+        if(n0){const d=dark(cols[0],numY(p,0));neg=d.d>=.3;marks.push({u:d.u,v:d.v,on:neg,bad:false})}
+        const parts=[];for(let c=n0;c<cols.length;c++){const lst=Array.from({length:10},(_,d)=>({x:cols[c],y:numY(p,d)})),pk=pick(lst,.3);pk.m.forEach((m,d)=>marks.push({u:m.u,v:m.v,on:pk.i===d,bad:pk.i===-2}));parts.push(pk.i)}
+        const I=p.cf.i;let status='ok',value=null,raw='';
+        if(parts.some(v=>v>=0)){let bad=parts.some(v=>v===-2),ip='',started=false;
+          for(let k=0;k<I;k++){const v=parts[k];if(v<0&&!started)continue;started=true;ip+=v<0?'?':v;if(v<0)bad=true}
+          let lastD=-1;for(let k=I;k<parts.length;k++)if(parts[k]>=0)lastD=k;let dp='';for(let k=I;k<parts.length;k++){const v=parts[k];if(v>=0)dp+=v;else if(k>lastD&&v===-1)dp+='0';else{dp+='?';bad=true}}
+          raw=(neg?'-':'')+(ip||'0')+(p.cf.d?'.'+dp:'');if(bad)status='faint';else value=String(parseFloat(raw))}
+        ans.push({n:p.n,key:p.key,type:'short',kind:'num',status,value,raw,ord:[]})})}
+    else{const regs=xp[4].split(';').map(x=>x.split(':').map(Number));pkey='E'+regs.map(r=>r[0]+'.'+r[1]).join('+');const nb=numbered(t,o2,xv);
+      regs.forEach(([n,pg,of,sl])=>{const it=nb.find(x=>x.n===n);if(!it)return;const R=eRect({s:sl});plabel='Essay Q'+n+(of>1?' page '+(pg+1)+' of '+of:'');
+        ans.push({n,key:it.key,type:'essay',kind:'essay',p:pg,of,status:'ok',blank:inkOf(R.x,R.y+.24,R.w,R.h-.24)<.0015,img:warpCrop(P,H,R.x,R.y,R.w,R.h,100),ord:[]})})}
+    return{ok:true,ver:xv,verMarked:true,page:0,pages:1,xkind:xp[3],pkey,plabel,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val,cnoRead:cnoR.str,ans,marks,tm:[],P,pxin,oriented:A.oriented,anchors:A.pts,markHits:0,markTotal:0}}
   const cfg=cfgOf(t,opt.o||{}),hasVer=(cfg.versions||1)>1,hasPg=sheetGeom(t,opt.o||{},0,0).pages>1,vv=hasVer?pick([0,1,2,3].map(verPos),.35):{i:-1},pg=hasPg?pick([0,1,2,3].map(pgPos),.35):{i:-1};
   let ver=vv.i>=0?vv.i:(opt.ver!=null?opt.ver:null);
   if(ver==null){if((cfg.versions||1)>1)return{ok:false,needVer:true,err:'The version bubble was not filled in.',P,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val};ver=0}
@@ -15308,20 +15397,26 @@ function readSheet(img,t,opt){
     if(!on.length)status=mx>.16?'faint':'blank';else if(rw.type==='mc'&&on.length>1)status='multi';
     ans.push({n:rw.n,key:rw.key,type:rw.type,ord:rw.ord,on,status,d:m.map(x=>x.d)});
     m.forEach((x,i)=>marks.push({u:x.u,v:x.v,on:on.includes(i),bad:status!=='ok'}));});
-  return{ok:true,ver,verMarked:vv.i>=0,page,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val,cnoRead:cnoR.str,pages:geo.pages,ans,marks,tm,P,pxin,oriented:A.oriented,anchors:A.pts,markHits:rowM.length,markTotal:rowM.length}}
+  return{ok:true,ver,verMarked:vv.i>=0,page,pkey:'M'+page,plabel:'Multiple choice'+(geo.pages>1?' sheet '+(page+1):''),sid:sidR.val,sidRead:sidR.str,cno:cnoR.val,cnoRead:cnoR.str,pages:geo.pages,ans,marks,tm,P,pxin,oriented:A.oriented,anchors:A.pts,markHits:rowM.length,markTotal:rowM.length}}
 /* QR on the sheet: warp the known QR box flat, then decode it */
 function ensureJsQR(){return new Promise((res,rej)=>{if(window.jsQR)return res();const urls=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];const next=i=>{if(i>=urls.length)return rej(new Error('Could not load the QR reader. Check your connection.'));const sc=document.createElement('script');sc.src=urls[i];sc.onload=()=>res();sc.onerror=()=>{sc.remove();next(i+1)};document.head.appendChild(sc)};next(0)})}
+const bil=(P,u,v)=>{const x0=Math.floor(u),y0=Math.floor(v),dx=u-x0,dy=v-y0;if(x0<0||y0<0||x0>=P.W-1||y0>=P.H-1)return 255;const a=P.g[y0*P.W+x0],b=P.g[y0*P.W+x0+1],c=P.g[(y0+1)*P.W+x0],d=P.g[(y0+1)*P.W+x0+1];return a*(1-dx)*(1-dy)+b*dx*(1-dy)+c*(1-dx)*dy+d*dx*dy};
+function qrDecode(P,H){if(!window.jsQR)return null;
+  const S=360,q=.07,cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d'),id=cx.createImageData(S,S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const[u,v]=proj(H,QRB.x-q+(QRB.s+2*q)*i/S,QRB.y-q+(QRB.s+2*q)*j/S),g=bil(P,u,v),k=(j*S+i)*4;id.data[k]=id.data[k+1]=id.data[k+2]=g;id.data[k+3]=255}
+  const r=jsQR(id.data,S,S,{inversionAttempts:'attemptBoth'});return r?r.data:null}
+/* flatten a rectangle of the sheet into a clean picture, paper pushed to white */
+function warpCrop(P,H,x,y,w,h,ppi){const W=Math.round(w*ppi),Hh=Math.round(h*ppi),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const cx=cv.getContext('2d'),id=cx.createImageData(W,Hh),vals=new Uint8Array(W*Hh),hist=new Uint32Array(256);
+  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const[u,v]=proj(H,x+w*i/W,y+h*j/Hh),g=Math.max(0,Math.min(255,Math.round(bil(P,u,v))));vals[j*W+i]=g;hist[g]++}
+  const n=vals.length;let acc=0,lo=0,hi=255;for(let k=0;k<256;k++){acc+=hist[k];if(acc>=n*.01){lo=k;break}}acc=0;for(let k=255;k>=0;k--){acc+=hist[k];if(acc>=n*.4){hi=k;break}}hi=Math.max(hi,lo+30);
+  for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,(vals[i]-lo)*255/(hi-lo))),k=i*4;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255}
+  cx.putImageData(id,0,0);return cv.toDataURL('image/jpeg',.72)}
 async function readQr(img){
   const P=prep(img),A=findAnchors(P);if(!A)return{ok:false,err:'The four black squares were not all found. Lay the sheet flat and include all four corners.',P};
-  const H=homog(ANC,A.pts.map(c=>[c.x,c.y]));await ensureJsQR();
-  const S=360,q=.07,cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d'),id=cx.createImageData(S,S);
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const fx=QRB.x-q+(QRB.s+2*q)*i/S,fy=QRB.y-q+(QRB.s+2*q)*j/S,[u,v]=proj(H,fx,fy);
-    const x0=Math.floor(u),y0=Math.floor(v),dx=u-x0,dy=v-y0;let g=255;if(x0>=0&&y0>=0&&x0<P.W-1&&y0<P.H-1){const a=P.g[y0*P.W+x0],b=P.g[y0*P.W+x0+1],c=P.g[(y0+1)*P.W+x0],d=P.g[(y0+1)*P.W+x0+1];g=a*(1-dx)*(1-dy)+b*dx*(1-dy)+c*(1-dx)*dy+d*dx*dy}
-    const k=(j*S+i)*4;id.data[k]=id.data[k+1]=id.data[k+2]=g;id.data[k+3]=255}
-  const r=jsQR(id.data,S,S,{inversionAttempts:'attemptBoth'});
-  return r?{ok:true,data:r.data,P}:{ok:false,err:'No QR code was found on the sheet. Make sure the whole sheet is in the picture, or enter the code printed next to the QR.',P}}
+  const H=homog(ANC,A.pts.map(c=>[c.x,c.y]));await ensureJsQR();const d=qrDecode(P,H);
+  return d?{ok:true,data:d,P}:{ok:false,err:'No QR code was found on the sheet. Make sure the whole sheet is in the picture, or enter the code printed next to the QR.',P}}
 /* turn what was read into answers keyed like the app does */
-function toAnswers(res){const out={};res.ans.forEach(a=>{if(a.status==='blank'||a.status==='faint'||a.status==='multi'){return}
+function toAnswers(res){const out={};res.ans.forEach(a=>{if(a.kind==='num'){if(a.value!=null)out[a.key]=a.value;return}if(a.kind)return;if(a.status==='blank'||a.status==='faint'||a.status==='multi'){return}
   if(a.type==='mc')out[a.key]=a.ord[a.on[0]];else out[a.key]=a.on.map(i=>a.ord[i]).sort((x,y)=>x-y)});return out}
 function drawOverlay(res,cv,w){const P=res.P,c=cv,s=w/P.W;c.width=w;c.height=Math.round(P.H*s);const x=c.getContext('2d');x.drawImage(P.cv,0,0,c.width,c.height);
   res.marks.forEach(m=>{x.beginPath();x.arc(m.u*s,m.v*s,Math.max(2,res.pxin*.07*s),0,7);x.lineWidth=2;x.strokeStyle=m.bad?'#e5484d':m.on?'#1a9d4b':'rgba(80,120,255,.35)';x.stroke()});
@@ -15333,7 +15428,7 @@ const scTest=()=>{const l=tests().filter(t=>t.kind!=='survey');let t=l.find(x=>x
 const scRoster=()=>{const c=(APP.classes||[]).find(x=>x.id===SC.cid);return c?(c.students||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')):[]};
 const scKey=s=>s.key||s.id;
 function scScore(it){const t=scTest();const sub={answers:Object.assign({},it.edits),testId:t.id};try{autoScore(sub,t)}catch(x){}
-  const rows=it.res.ok?it.res.ans.filter(a=>a.type):[];let got=0,max=0;rows.forEach(a=>{const q=numbered(t,{},it.res.ver).find(x=>x.key===a.key);if(!q)return;max+=QPT(q.q);got+=qAward(q.q,a.key,sub)});return{got,max}}
+  const rows=it.res.ok?it.res.ans.filter(a=>a.type&&(a.kind==='num'||!a.kind)):[];let got=0,max=0;rows.forEach(a=>{const q=numbered(t,{},it.res.ver).find(x=>x.key===a.key);if(!q)return;max+=QPT(q.q);got+=qAward(q.q,a.key,sub)});return{got,max}}
 function scCard(it,i){
   const t=scTest(),r=it.res,ro=scRoster();
   if(r.needVer)return `<div class="sc-card bad"><b>${e(it.name)}</b><div>The version bubble was not filled in. Which version is this?</div><div class="pr-act">${[0,1,2,3].map(v=>`<button class="btn btn-secondary" onclick="scVer(${i},${v})">Version ${LET[v]}</button>`).join('')}</div><button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;
@@ -15341,18 +15436,24 @@ function scCard(it,i){
   const flag=r.ans.filter(a=>a.status!=='ok'),sc=scScore(it);
   const stu=it.stu||'';
   return `<div class="sc-card"><div class="sc-top"><canvas id="sc-cv-${i}" class="sc-cv"></canvas><div class="sc-info"><b>${e(it.name)}</b>
-  <div class="sm">Version ${LET[r.ver]}${r.verMarked?'':' (chosen by you)'}${r.sid?' · Student ID '+e(r.sid):r.sidRead&&/[0-9]/.test(r.sidRead)?' · ID read as '+e(r.sidRead)+' (unclear)':' · no student ID marked'}${r.pages>1?' · Sheet '+(r.page+1)+' of '+r.pages:''}${r.oriented?'':' · orientation mark unclear'}</div>
+  <div class="sm">Version ${LET[r.ver]}${r.verMarked?'':' (chosen by you)'}${r.sid?' · Student ID '+e(r.sid):r.sidRead&&/[0-9]/.test(r.sidRead)?' · ID read as '+e(r.sidRead)+' (unclear)':' · no student ID marked'}${r.xkind?' · '+e(r.plabel):(r.pages>1?' · Sheet '+(r.page+1)+' of '+r.pages:'')}${r.oriented?'':' · orientation mark unclear'}</div>
   <label class="form-label">Student</label>${ro.length?`<select class="form-control" onchange="scStu(${i},this.value)"><option value="">Choose a student</option>${ro.map((s,k)=>`<option value="${e(scKey(s))}" ${stu===scKey(s)?'selected':''}>${e(s.name)}${s.sid?' · '+e(s.sid):''}</option>`).join('')}</select>`:`<input class="form-control" placeholder="Student name" value="${e(it.free||'')}" oninput="scFree(${i},this.value)">`}
-  <div class="sc-sc"><b>${fmt(sc.got)} / ${fmt(sc.max)}</b> <span class="sm">on the multiple choice questions</span></div>
+  ${r.xkind?`<div class="sc-th">${r.ans.filter(a=>a.img).map(a=>`<figure><img src="${a.img}" alt=""><figcaption>Q${a.n}${a.blank?' (blank)':''}</figcaption></figure>`).join('')}${r.ans.filter(a=>a.kind==='num').map(a=>`<span class="tag">Q${a.n}: ${a.value!=null?e(a.value):a.status==='faint'?e(a.raw):'blank'}</span>`).join('')}</div><div class="sm">Pictures go to grading. Numbers are scored automatically.</div>`:`<div class="sc-sc"><b>${fmt(sc.got)} / ${fmt(sc.max)}</b> <span class="sm">on the multiple choice questions</span></div>`}
   <div class="sm">${flag.length?flag.length+' question'+(flag.length===1?'':'s')+' need a look':'Every question was read clearly'}</div></div></div>
-  ${flag.length?`<div class="sc-fl">${flag.map(a=>{const cur=it.fix[a.key];return `<label class="sc-f"><b>${a.n}</b> <span class="tag">${a.status==='multi'?'two marks':a.status==='faint'?'faint':'blank'}</span><select onchange="scFix(${i},'${a.key}',this.value)"><option value="">No answer</option>${a.ord.slice(0,6).map((_,k)=>`<option value="${k}" ${cur!==undefined&&String(cur)===String(k)?'selected':''}>${LET[k]}</option>`).join('')}</select></label>`}).join('')}</div>`:''}
+  ${flag.length?`<div class="sc-fl">${flag.map(a=>{const cur=it.fix[a.key];return `<label class="sc-f"><b>${a.n}</b> <span class="tag">${a.kind==='num'?'check digits':a.status==='multi'?'two marks':a.status==='faint'?'faint':'blank'}</span>${a.kind==='num'?`<input style="width:110px" value="${e(cur!==undefined?cur:a.raw)}" onchange="scFix(${i},'${a.key}',this.value)">`:`<select onchange="scFix(${i},'${a.key}',this.value)"><option value="">No answer</option>${a.ord.slice(0,6).map((_,k)=>`<option value="${k}" ${cur!==undefined&&String(cur)===String(k)?'selected':''}>${LET[k]}</option>`).join('')}</select>`}</label>`}).join('')}</div>`:''}
   <button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;}
+function scExpected(t,ver){try{return sheetPlan(t,{},ver||0)}catch(x){return[]}}
+function scChecklist(t){
+  const G={};SC.items.forEach(it=>{if(!it.res||!it.res.ok)return;const k=it.res.sid?'s'+it.res.sid:(it.stu?'u'+it.stu:'x');(G[k]=G[k]||{list:[],it}).list.push(it)});
+  const ks=Object.keys(G);if(!ks.length)return'';const ex0=scExpected(t,G[ks[0]].it.res.ver);if(ex0.length<2)return'';
+  return `<div class="sc-chk"><b>Every student has ${ex0.length} pages. Scan all of them.</b>${ks.map(k=>{const g=G[k],it=g.it,ex=scExpected(t,it.res.ver),seen=new Set(g.list.map(x=>x.res.pkey)),stu=scRoster().find(s=>scKey(s)===it.stu),nm=stu?stu.name:(it.free||scWho(it.res.sid)||(it.res.sid?'ID '+it.res.sid:'Unknown student')),miss=ex.filter(x=>!seen.has(x.k));
+    return `<div class="sc-cr"><span class="nm">${e(nm)}</span>${ex.map(x=>`<span class="sc-chip ${seen.has(x.k)?'ok':'bad'}">${seen.has(x.k)?'✓':'Missing'} ${e(x.label)}</span>`).join('')}${miss.length?'':'<span class="sm">All pages scanned</span>'}</div>`}).join('')}</div>`}
 function scRender(){
-  const t=scTest(),l=$('sc-list');if(!l)return;
-  l.innerHTML=SC.items.length?SC.items.map(scCard).join(''):'<div class="sm" style="padding:14px 4px">Add photos of completed answer sheets. Each photo needs all four black corner squares in view.</div>';
+  const t=scTest(),l=$('sc-list');if(!l)return;scCss();const exn=t?scExpected(t,0).length:0;
+  l.innerHTML=(SC.items.length?scChecklist(t)+SC.items.map(scCard).join(''):`<div class="sm" style="padding:14px 4px">Add photos of completed answer sheets. Each photo needs all four black corner squares in view.${exn>1?' Each student has <b>'+exn+' pages</b> for this test (multiple choice, short answers and essays). Scan every page.':''}</div>`);
   SC.items.forEach((it,i)=>{const c=$('sc-cv-'+i);if(c&&it.res.ok)drawOverlay(it.res,c,220)});
   const ready=SC.items.filter(x=>x.res.ok&&(x.stu||x.free));$('sc-go').disabled=!ready.length;$('sc-go').textContent=ready.length?'Record '+ready.length+' result'+(ready.length===1?'':'s'):'Record results';}
-function scApply(it){it.edits=toAnswers(it.res);Object.keys(it.fix).forEach(k=>{const v=it.fix[k],a=it.res.ans.find(x=>x.key===k);if(v===''){delete it.edits[k]}else if(a)it.edits[k]=a.type==='mc'?a.ord[+v]:[a.ord[+v]]})}
+function scApply(it){it.edits=toAnswers(it.res);Object.keys(it.fix).forEach(k=>{const v=it.fix[k],a=it.res.ans.find(x=>x.key===k);if(v===''){delete it.edits[k]}else if(a)it.edits[k]=a.kind==='num'?String(v).trim():a.type==='mc'?a.ord[+v]:[a.ord[+v]]})}
 window.scStu=(i,v)=>{SC.items[i].stu=v;scRender()};window.scFree=(i,v)=>{SC.items[i].free=v;$('sc-go').disabled=!SC.items.some(x=>x.res.ok&&(x.stu||x.free))};
 window.scFix=(i,k,v)=>{SC.items[i].fix[k]=v;scApply(SC.items[i]);scRender()};
 window.scDrop=i=>{SC.items.splice(i,1);scRender()};
@@ -15362,7 +15463,7 @@ function scMatch(it){const r=it.res;if(!r.ok)return;const cl=APP.classes||[];
   const pool=c?[c]:cl;for(const k of pool){const st=(k.students||[]).find(x=>x.sid&&r.sid&&x.sid===r.sid);if(st){if(!SC.cid)SC.cid=k.id;it.stu=scKey(st);return}}}
 window.scVer=(i,v)=>{const it=SC.items[i];it.res=readSheet(it.img,scTest(),{o:{},ver:v,P:it.res.P});if(it.res.ok){it.res.verMarked=false;it.fix={};scApply(it);scMatch(it)}scRender()};
 function scAuto(){const ro=scRoster();SC.items.forEach(it=>{if(it.res.ok&&it.res.sid&&ro[it.res.sid-1])it.stu=ro[it.res.sid-1].id})}
-window.scFiles=async files=>{const t=scTest();if(!t)return;const busy=$('sc-busy');busy.style.display='';
+window.scFiles=async files=>{files=[].slice.call(files);const t=scTest();if(!t)return;const busy=$('sc-busy');busy.style.display='';try{await ensureJsQR()}catch(x){}
   for(const f of [].slice.call(files)){await new Promise(r=>setTimeout(r,20));let res,img;try{img=await loadImg(f);res=readSheet(img,t,{o:{}})}catch(x){res={ok:false,err:x.message}}
     const it={name:f.name||'Photo',res,img,fix:{},edits:{},stu:''};if(res.ok){scApply(it);scMatch(it)}else if(res.needVer)scMatch(it);SC.items.push(it);scRender()}
   busy.style.display='none'};
@@ -15371,7 +15472,8 @@ window.scGo=()=>{const t=scTest();let done=0,names=[];const iso=new Date().toISO
   SC.items.filter(x=>x.res.ok&&(x.stu||x.free)).forEach(it=>{const stu=scRoster().find(s=>scKey(s)===it.stu),name=stu?stu.name:(it.free||'').trim();if(!name)return;
     let sub=(APP.submissions||[]).find(s=>s.testId===t.id&&!s.sample&&s.status==='submitted'&&(stu?(s.studentKey===scKey(stu)||s.studentId===scKey(stu)):s.studentName===name)&&(!a||!s.assignmentId||s.assignmentId===a.id));
     if(!sub){sub={id:uid(),testId:t.id,assignmentId:a?a.id:undefined,studentKey:stu?scKey(stu):undefined,scanStudentKey:stu?scKey(stu):undefined,studentName:name,scanSid:it.res.sid||undefined,status:'submitted',startedAt:iso,submittedAt:iso,answers:{},scanned:true};APP.submissions.push(sub)}
-    sub.answers=Object.assign(sub.answers||{},it.edits);sub.scanned=true;try{autoScore(sub,t)}catch(x){}done++;names.push(name)});
+    sub.answers=Object.assign(sub.answers||{},it.edits);sub.scanned=true;
+      it.res.ans.filter(a=>a.img&&!a.blank).forEach(a=>{sub.scanPages=sub.scanPages||{};const sp=sub.scanPages[a.key]=sub.scanPages[a.key]||{};sp[a.p||0]=a.img;const list=Object.keys(sp).sort((x,y)=>x-y).map(k=>sp[k]);sub.uploads=sub.uploads||{};sub.uploads[a.key]=list;sub.answers[a.key]=fxUploadAnswerHtml(list);if(a.kind==='line'){sub.scanImg=sub.scanImg||{};sub.scanImg[a.key]=true}});try{autoScore(sub,t)}catch(x){}done++;names.push(name)});
   try{save()}catch(x){}closeModal();toast(done+' result'+(done===1?'':'s')+' recorded. Written questions are waiting in grading.','success');try{window.showPage&&APP.currentPage==='grading'&&showPage('grading')}catch(x){}};
 /* ───────── live scanning: the camera checks the sheet as you hold it, then you snip it ───────── */
 const LV={on:false,stream:null,auto:true,timer:null,stable:0,sig:'',snipSig:'',cv:null,n:0};
@@ -15380,6 +15482,7 @@ function scCss(){if($('sc-css'))return;const st=document.createElement('style');
 .sc-vw{position:relative;background:#000;border-radius:10px;overflow:hidden;line-height:0}.sc-vw video,.sc-vw canvas{width:100%;max-height:42vh;object-fit:contain;display:block}.sc-vw canvas{position:absolute;inset:0;height:100%;pointer-events:none}
 #sc-flash{position:absolute;inset:0;background:#1a9d4b;opacity:0;pointer-events:none;transition:opacity .35s ease}#sc-flash.on{opacity:.55;transition:none}
 .sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.sc-chip{font:600 12.5px Inter,sans-serif;padding:5px 11px;border-radius:999px;border:2px solid var(--border,#d7dee0);transition:border-color .2s,background-color .2s}.sc-chip.ok{border-color:#1a9d4b;background:rgba(26,157,75,.1)}.sc-chip.bad{border-color:#c0392b;background:rgba(192,57,43,.08)}.sc-chip.warn{border-color:#c98a00;background:rgba(201,138,0,.1)}
+.sc-chk{border:2px solid var(--ink,#0C2428);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13.5px}.sc-cr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.sc-cr .nm{font-weight:700;margin-right:4px}.sc-th{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.sc-th figure{margin:0}.sc-th img{height:64px;border:1px solid var(--border,#ccc);border-radius:4px;display:block}.sc-th figcaption{font-size:11px;color:var(--ink-soft,#555)}
 .sc-msg{min-height:22px;font-size:13.5px;font-weight:600;margin:4px 0 8px}.sc-msg.ready{color:#0B8F47}`;document.head.appendChild(st)}
 function scWho(sid){if(!sid)return'';const cl=APP.classes||[];const c=cl.find(x=>x.id===SC.cid);for(const k of (c?[c]:cl)){const st=(k.students||[]).find(x=>x.sid&&String(x.sid)===String(sid));if(st)return st.name}return''}
 window.LVauto=v=>{LV.auto=!!v};
@@ -15387,6 +15490,7 @@ window.scLiveStart=async function(){
   const t=scTest();if(!t)return;scCss();
   try{LV.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(x){toast('Could not open the camera. Allow camera access, or use Take photo.','error');return}
+  try{await ensureJsQR()}catch(x){}
   $('sc-live').style.display='';const v=$('sc-vid');v.srcObject=LV.stream;try{await v.play()}catch(x){}
   LV.on=true;LV.stable=0;LV.sig='';LV.snipSig='';LV.auto=($('sc-auto')||{checked:true}).checked;scLiveLoop()};
 window.scLiveStop=function(){LV.on=false;clearTimeout(LV.timer);if(LV.stream)LV.stream.getTracks().forEach(t=>t.stop());LV.stream=null;const b=$('sc-live');if(b)b.style.display='none'};
@@ -15417,6 +15521,7 @@ function scLivePaint(res,cv){
     html+=chip('ok','Corners 4 of 4')+chip(oriented?'ok':'bad',oriented?'Right way up':'Rotate the sheet');
     html+=chip(sidOk?'ok':(res.sidRead&&/[0-9]/.test(res.sidRead)?'bad':'warn'),sidOk?('Student ID '+e(res.sid)+(nm?' · '+e(nm):' · not on the roster')):(res.sidRead&&/[0-9]/.test(res.sidRead)?'ID unclear: '+e(res.sidRead):'No student ID marked'));
     if(res.needVer)html+=chip('bad','Version bubble not filled');else if((scTest().sheetCfg&&scTest().sheetCfg.versions>1)||res.verMarked)html+=chip('ok','Version '+LET[res.ver]);
+    if(res.pkey&&res.xkind)html+=chip('ok',e(res.plabel));
     if(res.ok){const tot=res.ans.length;html+=chip(flag.length?'bad':'ok',(tot-blank.length-flag.length)+' of '+tot+' answers read')+(blank.length?chip('warn',blank.length+' blank'):'')+(flag.length?chip('bad','Check '+flag.map(q=>q.n).slice(0,8).join(', ')+(flag.length>8?'…':'')):'');
       sig=JSON.stringify([res.sid,res.ver,res.page,res.ans.map(q=>[q.n,q.on,q.status])]);
       verified=sidOk&&oriented&&!flag.length;}
@@ -15437,7 +15542,7 @@ window.scLiveSnip=function(manual){
   let res;try{res=readSheet(c,t,{o:{}})}catch(x){res={ok:false,err:x.message}}
   if(!res.ok&&!res.needVer){if(manual)toast(res.err||'Could not read that frame. Try again.','error');return}
   LV.n++;const it={name:'Snip '+LV.n,res,img:c,fix:{},edits:{},stu:''};if(res.ok){scApply(it);scMatch(it)}else if(res.needVer)scMatch(it);
-  const dup=SC.items.find(o=>o.res&&o.res.ok&&res.ok&&o.res.sid&&o.res.sid===res.sid&&o.res.page===res.page&&JSON.stringify(o.edits)===JSON.stringify(it.edits));
+  const dup=SC.items.find(o=>o.res&&o.res.ok&&res.ok&&o.res.sid&&o.res.sid===res.sid&&o.res.pkey===res.pkey&&JSON.stringify(o.edits)===JSON.stringify(it.edits));
   if(dup&&!manual)return;
   SC.items.push(it);scRender();
   const f=$('sc-flash');if(f){f.classList.add('on');setTimeout(()=>f.classList.remove('on'),60)}
@@ -15461,7 +15566,7 @@ window.scStu2=async files=>{const E0=APP.currentStudentExam,box=$('sc-st');if(!E
     drawOverlay(res,$('sc-sv'),480);
     $('sc-use').onclick=()=>{const sub=E0.sub;sub.answers=sub.answers||{};Object.keys(ans).forEach(k=>{sub.answers[k]=ans[k]});try{save();saveLocalResume()}catch(x){}closeModal();try{renderStudentExam()}catch(x){}toast('Answers filled in from your sheet.','success')}}
   catch(x){box.innerHTML=`<div style="color:var(--rust,#b3261e)">${e(x.message)}</div>`}};
-window.eaScan={readQr,prep,findAnchors,readSheet,sheetGeom,sheetHtml,toAnswers,loadImg,numbered};
+window.eaScan={readQr,prep,findAnchors,readSheet,sheetGeom,sheetHtml,toAnswers,loadImg,numbered,sheetPlan,numCols,numY,wPlan,wItems,eRect};
 
 /* ───────── student: turn in a paper answer sheet by photo (no exam screen) ───────── */
 const SS={a:null,t:null,name:'',pages:{},cur:{},ack:{},ver:null,need:1,ok:false,busy:false,err:''};
@@ -16270,7 +16375,12 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.4.0',date:'December 10, 2026',items:[
+const REL={v:'3.5.0',date:'December 11, 2026',items:[
+'Every printed test, answer key and answer sheet now shows its version letter, even when there is only one version.',
+'Two sheets per page now stack top and bottom with a cut line, and no longer overlap.',
+'Answer sheets can include short answer questions (a write-in box) and number questions (digit bubbles with a decimal point). Choose whole digits, decimals and negatives for each question in the Print Center.',
+'Essay questions get their own pages on the sheet: lined, box or blank, half a page up to four pages each. Every page has a page code and a student ID block.',
+'Scanning lists every page each student should have and marks any you missed. Write-in answers and essays arrive in grading as pictures.',
 'Printed tests now follow a real exam booklet: cover page with At a Glance and instructions, serif text, two columns for multiple choice, (A) (B) (C) choices, and Questions 6 through 8 refer to the following material above shared passages.',
 'Passages only show a document title when there is more than one document.',
 'Answer sheets drop the Version and Sheet bubbles when there is only one version or one sheet, and you can print two sheets per page.',
@@ -16324,7 +16434,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.4.0';let shown=false;
+const BUILD='3.5.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
