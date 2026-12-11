@@ -4,6 +4,17 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.4.0 (2026-12-10)
+
+### Changed
+- The plain paper test now follows an exam booklet: a cover page (title, At a Glance, instructions), serif text, two columns when every question is multiple choice, (A) (B) (C) choices, page numbers at the bottom and an END OF TEST line. Shared passages span both columns under "Questions 6 through 8 refer to the following material." The cover page can be turned off.
+- Passage documents print a title only when a question has more than one document, so a single stimulus no longer says "Document 1".
+- Bubble sheets leave out the Version bubbles when there is one version and the Sheet bubbles when there is one sheet. The scanner skips those rows too.
+
+### Added
+- Two bubble sheets per page (landscape, cut along the dashed line). Choose it in the Print Center.
+- Live scan in Scan bubble sheets: the camera checks corners, orientation, student ID, version and every answer continuously, shows what it read on top of the picture, and snips a frame by hand or automatically once everything checks out.
+
 ## 3.3.0 (2026-12-10)
 
 ### Changed
