@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.1 (2026-12-11)
+
+### Changed
+- Essay pages on the answer sheet drop the header (title, name, date, class, instructions, class ID). They keep a small question label, the student ID block and the page code, and the writing area fills the page.
+
 ## 3.5.0 (2026-12-11)
 
 ### Added

@@ -14817,7 +14817,7 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .tb{position:sticky;top:0;background:#111;color:#fff;padding:8px 14px;font:13px Helvetica,Arial;display:flex;justify-content:space-between}.tb button{background:#2f6bff;color:#fff;border:0;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer}
 .sf{position:relative;width:7in;height:9.6in;margin:0 auto;font-family:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif}.an{position:absolute;background:#000;display:block;transform:translate(-50%,-50%)}
 .wl{position:absolute;border:1.2pt solid #000;border-radius:.05in;display:block;box-sizing:border-box}.eb{position:absolute;display:block;box-sizing:border-box}.eb.box{border:1.2pt solid #000;border-radius:.05in}.eb.lined{border:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent .285in,#8a8a8a .285in,#8a8a8a .3in)}.eb.blank{border:.5pt dashed #bbb;border-radius:.05in}.cx.wd2{font-size:11pt;font-weight:800;color:#111}
-.sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;border:1pt solid #000;border-radius:.1in;display:block}
+.sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;background:var(--cream,#fff);border:1pt solid #000;border-radius:.1in;display:block}
 .cx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:7pt;color:#222}.cx.lb{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}.cx.dg{font-size:6.5pt;color:#444}.cx.rn{font-size:8.5pt;font-weight:700;transform:translate(-100%,-50%)}.cx.il{font-size:5.5pt;color:#999}.cx.ig{font-size:5pt;color:#999}.cx.wd{font-size:10pt;font-weight:700;color:#111}.cx.cn{font-size:7pt;font-weight:800;max-width:1.2in;overflow:hidden;text-overflow:ellipsis}.tm{position:absolute;width:.1in;height:.05in;background:#000;display:block}.wb{position:absolute;width:.17in;height:.17in;border:1pt solid #000;display:block;box-sizing:border-box;background:var(--cream)}.cx.lb2{font-size:7pt;font-weight:700}.cx.qc{font-size:6.5pt;color:#444}.qrb{position:absolute;background:var(--cream)}.qrb svg{width:100%;height:100%;display:block}
 .sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}
 .sfl{position:absolute;border-bottom:1pt solid #000;font-size:9.5pt;height:.26in;display:flex;align-items:flex-end;gap:5pt;padding-bottom:1pt}.sfl{overflow:hidden}.sfl .fv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}.sfl span{flex:none;font-size:6.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
@@ -14997,7 +14997,7 @@ function ePlan(items){const pages=[];let half=null;
     if(p.pages<=.5){if(!half||half.regs.length>=2){half={regs:[]};pages.push(half)}half.regs.push({it,p:0,of:1,s:half.regs.length+1});}
     else{half=null;const k=Math.ceil(p.pages);for(let i=0;i<k;i++)pages.push({regs:[{it,p:i,of:k,s:0}]})}});
   return pages}
-const eRect=r=>r.s===0?{x:.3,y:WY0,w:6.4,h:WY1-WY0}:{x:.3,y:WY0+(r.s-1)*2.9,w:6.4,h:2.8};
+const eRect=r=>r.s===0?{x:.45,y:.3,w:6.1,h:8.3}:r.s===1?{x:.45,y:.3,w:6.1,h:4.05}:{x:.45,y:4.5,w:6.1,h:4.1};
 function sheetPlan(t,o,ver){const c=cfgOf(t,o),mcN=sheetRows(t,o,ver).length,g=sheetGeom(t,o,ver,0),out=[];
   const W=c.written!==false?wPlan(wItems(t,o,ver)):[],E=c.written!==false?ePlan(eItems(t,o,ver)):[];
   if(mcN||!(W.length||E.length))for(let p=0;p<g.pages;p++)out.push({kind:'M',page:p,k:'M'+p,label:'Multiple choice'+(g.pages>1?' sheet '+(p+1):'')});
@@ -15014,9 +15014,9 @@ function drawW(X,f,at,bub){let s='';const sm='width:.13in;height:.13in;border-ra
     if(p.cf.d){const k=n0+p.cf.i;s+=at((cols[k-1]+cols[k])/2,p.y+.3+.095,'.','wd2')}
     if(n0)s+=at(cols[0],p.y+.2,'−','lb')});
   return s}
-function drawE(X,f,at){let s='';
+function drawE(X,f,at,stu){let s='';
   X.regs.forEach(r=>{const R=eRect(r),st=essayPr(r.it.q).style;
-    s+=at(R.x,R.y+.1,'Question '+r.it.n+(r.of>1?' · page '+(r.p+1)+' of '+r.of:''),'lb','transform:translate(0,-50%)');
+    s+=at(R.x+.05,R.y+.1,'Question '+r.it.n+(r.of>1?' · page '+(r.p+1)+' of '+r.of:'')+(stu&&stu.name?' · '+e(stu.name):''),'lb','transform:translate(0,-50%)');
     s+=`<i class="eb ${st}" style="left:${f(R.x)}in;top:${f(R.y+.24)}in;width:${f(R.w)}in;height:${f(R.h-.24)}in"></i>`});
   return s}
 function sheetGeom(t,o,ver,page){
@@ -15042,20 +15042,22 @@ function sheetHtml(t,o,ver,page,stu,X){
   let h=`<div class="sf">`;
   [.18,.12,.12,.12].forEach((s,i)=>{h+=`<i class="an" style="left:${f(ANC[i][0])}in;top:${f(ANC[i][1])}in;width:${f(s*2)}in;height:${f(s*2)}in"></i>`});
   g.bands.forEach(b=>{h+=`<i class="bd" style="left:${f(b.x)}in;top:${f(b.y)}in;width:${f(b.w)}in;height:${f(b.h)}in"></i>`});
-  h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">${X?e(X.title):'Answer sheet'+(g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:'')}</div>`;
+  const E=X&&X.kind==='E';
+  if(E)h+=drawE(X,f,at,stu);
+  if(!E)h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">${X?e(X.title):'Answer sheet'+(g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:'')}</div>`;
   let y=.72;
-  if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span><i class="fv">${stu?e(stu.name):''}</i></div>`;y+=.34}
+  if(!E){if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span><i class="fv">${stu?e(stu.name):''}</i></div>`;y+=.34}
   const row2=[];if(c.date)row2.push('Date');if(c.cls)row2.push('Class');
   if(row2.length){const w=row2.length===2?1.38:2.9;row2.forEach((l,i)=>{h+=`<div class="sfl" style="left:${.8+i*(w+.14)}in;top:${y+.04}in;width:${w}in"><span>${l}</span><i class="fv">${l==='Class'&&o.className?e(o.className):''}</i></div>`});y+=.34}
   const ex=String(c.extra||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,2);
   if(ex.length){const w=ex.length===2?1.38:2.9;ex.forEach((l,i)=>{h+=`<div class="sfl" style="left:${.8+i*(w+.14)}in;top:${y+.04}in;width:${w}in"><span>${e(l)}</span></div>`});y+=.34}
-  h+=`<div class="sht2" style="left:.8in;top:${Math.max(1.72,y+.02)}in;width:2.9in">${e(c.note||('Fill each bubble completely with dark pen or pencil. Write your ID digits in the boxes, then fill the matching bubbles. '+(Math.max(c.versions||1,o.versions||1)>1?'Fill in your version. ':'')+'Keep the four black squares clear.'))}</div>`;
+  h+=`<div class="sht2" style="left:.8in;top:${Math.max(1.72,y+.02)}in;width:2.9in">${e(c.note||('Fill each bubble completely with dark pen or pencil. Write your ID digits in the boxes, then fill the matching bubbles. '+(Math.max(c.versions||1,o.versions||1)>1?'Fill in your version. ':'')+'Keep the four black squares clear.'))}</div>`;}
   /* student ID and class ID blocks, each with write-in boxes above the bubbles */
   const blk=(x0,n,lbl,digits,posf,pre)=>{let s=`<i class="idb" style="left:${f(x0-.12)}in;top:.4in;width:${f(.2*n+.04)}in;height:2.08in"></i>`+at(x0-.07,.5,lbl,'lb','transform:translate(0,-50%)');
     for(let k=0;k<n;k++){const p=posf(k,0);s+=`<i class="wb" style="left:${f(p.x-.085)}in;top:.6in"></i>`;if(pre&&pre[k]!==undefined)s+=at(p.x,.6+.085,pre[k],'wd');
       for(let d=0;d<10;d++){const q=posf(k,d);s+=bub(q.x-.065,q.y-.065,pre&&pre[k]===String(d),'',sid)+at(q.x,q.y,d,'ig')}}return s};
   if(c.showId!==false)h+=blk(SIDX(0),6,'Student ID',10,idPos,stu&&stu.sid?String(stu.sid).padStart(6,'0'):null);
-  if(c.showCls!==false){h+=blk(CIDX(0),4,'Class ID',10,cidPos,o.classNo?String(o.classNo).padStart(4,'0'):null);
+  if(c.showCls!==false&&!E){h+=blk(CIDX(0),4,'Class ID',10,cidPos,o.classNo?String(o.classNo).padStart(4,'0'):null);
     if(o.className)h+=at(CIDX(0)-.07,.24,e(String(o.className).slice(0,26)),'cn','transform:translate(0,-50%)');}
   for(let d=0;d<10;d++)h+=tm(IDMARK,IDY(d));
   const hasVer=!X&&Math.max(c.versions||1,o.versions||1)>1,hasPg=!X&&g.pages>1;
@@ -15065,7 +15067,7 @@ function sheetHtml(t,o,ver,page,stu,X){
   for(let i=0;i<4;i++){const p=verPos(i),q=pgPos(i);if(hasVer)h+=bub(p.x-.075,p.y-.075,false,'',sm)+at(p.x,9.3+.16,LET[i],'dg');if(hasPg)h+=bub(q.x-.075,q.y-.075,i===page,'',sm)+at(q.x,9.3+.16,i+1,'dg')}
   for(let cc=0;cc<g.cols;cc++){const r0=g.rows.find(r=>r.col===cc);if(!r0)continue;for(let i=0;i<g.mxo;i++)h+=at(r0.x0+.5+g.bp*(i+.5),GY-.27,lab(c,i),'dg')}
   g.rows.forEach(r=>{h+=tm(r.mark.x,r.y)+at(r.x0+.38,r.y,r.n,'rn');r.opts.forEach((p,i)=>{h+=bub(p.x-(c.shape==='oval'?c.bsize*.675:c.bsize/2),p.y-(c.shape==='oval'?c.bsize*.45:c.bsize/2),false,`data-n="${r.n}" data-p="${i}"`)+(c.inside?at(p.x,p.y,lab(c,i),'il'):'')})});
-  if(X)h+=X.kind==='W'?drawW(X,f,at,bub):drawE(X,f,at);
+  if(X&&X.kind==='W')h+=drawW(X,f,at,bub);
   const qu=X?X.payload:o.qrUrl;
   if(qu){let svg='';try{const q=qrcode(0,'L');q.addData(qu);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
     if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,(X?'Page code':'Scan to turn in'),'lb2','transform:translate(-100%,-50%)')+(!X&&o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
@@ -15365,7 +15367,7 @@ function readSheet(img,t,opt){
   const qd=qrDecode(P,H);
   if(qd&&qd.indexOf('EA1|')===0){const xp=qd.split('|');
     if(xp[1]!==t.id)return{ok:false,err:'This page is from a different test. Check the test chosen above.',P};
-    const xv=+xp[2]||0,o2=opt.o||{},ans=[],marks=[],inkOf=(x,y,w,h)=>{let n=0,c=0;const[u0,v0]=proj(H,x+w/2,y+h/2),ref=Math.max(40,P.mean(Math.round(u0),Math.round(v0),Math.round(pxin*.6)));for(let j=0;j<22;j++)for(let i=0;i<50;i++){const[u,v]=proj(H,x+.08+(w-.16)*i/49,y+.08+(h-.16)*j/21),g=bil(P,u+gOff[0],v+gOff[1]);n++;if(g<ref*.5)c++}return c/n};
+    const xv=+xp[2]||0,o2=opt.o||{},ans=[],marks=[],inkOf=(x,y,w,h)=>{let n=0,c=0;const[u0,v0]=proj(H,x+w/2,y+h/2),ref=Math.max(40,P.mean(Math.round(u0),Math.round(v0),Math.round(pxin*.6)));for(let j=0;j<22;j++)for(let i=0;i<50;i++){const xx=x+.08+(w-.16)*i/49,yy=y+.08+(h-.16)*j/21,[u,v]=proj(H,xx,yy),g=bil(P,u+gOff[0],v+gOff[1]);if(xx>3.95&&xx<5.5&&yy<2.6&&x<6)continue;n++;if(g<ref*.5)c++}return c/n};
     let pkey='',plabel='';
     if(xp[3]==='W'){const WP=wPlan(wItems(t,o2,xv))[+xp[4]];if(!WP)return{ok:false,err:'This short answer page does not match the current test. Reprint the sheets.',P};
       pkey='W'+xp[4];plabel='Short answers page '+(+xp[4]+1);
@@ -16375,7 +16377,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.0',date:'December 11, 2026',items:[
+const REL={v:'3.5.1',date:'December 11, 2026',items:[
+'Essay pages on the answer sheet are now nearly all writing space: no title, name or class lines, just a small question label, a student ID block and a page code. The scanner still reads every page.',
 'Every printed test, answer key and answer sheet now shows its version letter, even when there is only one version.',
 'Two sheets per page now stack top and bottom with a cut line, and no longer overlap.',
 'Answer sheets can include short answer questions (a write-in box) and number questions (digit bubbles with a decimal point). Choose whole digits, decimals and negatives for each question in the Print Center.',
@@ -16434,7 +16437,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.0';let shown=false;
+const BUILD='3.5.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
