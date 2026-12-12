@@ -14762,7 +14762,8 @@ const katexTex=k=>{const an=k.querySelector('annotation[encoding="application/x-
 const pl=h=>{h=String(h==null?'':h);if(!/<[a-z][\s\S]*>/i.test(h))return h;try{const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('.katex').forEach(k=>{if(k.parentNode&&k.parentNode.closest&&k.parentNode.closest('.katex'))return;const tx=katexTex(k);if(tx==null)return;const host=k.closest('.katex-display')||k.closest('.math-inline[data-latex]')||k;host.replaceWith(d.createTextNode('\\('+tx+'\\)'))});d.querySelectorAll('.math-inline[data-latex]').forEach(m=>m.replaceWith(d.createTextNode('\\('+m.getAttribute('data-latex')+'\\)')));return(d.body.textContent||'').trim()}catch(x){return h.replace(/<[^>]+>/g,'')}};
 /* one clean render of all math in a print document: re-render stored KaTeX from its source (html only, no hidden MathML copy) and render any \(..\) \[..\] $$..$$ left in text */
 function mathFix(html){if(!window.katex||!/katex|\\\(|\\\[|\$\$/.test(html))return html;
-  try{const doc=new DOMParser().parseFromString('<div id="r">'+html+'</div>','text/html'),root=doc.getElementById('r'),R=(tx,disp)=>{const t=doc.createElement('span');t.innerHTML=katex.renderToString(tx,{output:'html',throwOnError:false,displayMode:disp});return[].slice.call(t.childNodes)};
+  try{const doc=new DOMParser().parseFromString('<div id="r">'+html+'</div>','text/html'),root=doc.getElementById('r'),R=(tx,disp)=>{const t=doc.createElement('span');t.innerHTML=katex.renderToString(tx,{throwOnError:false,displayMode:disp});return[].slice.call(t.childNodes)};
+    [].slice.call(root.querySelectorAll('.ql-formula[data-value],.math-inline[data-latex]')).forEach(m=>{if(!m.isConnected)return;const tx=m.getAttribute('data-latex')||m.getAttribute('data-value');if(tx)m.replaceWith(...R(tx,false))});
     [].slice.call(root.querySelectorAll('.katex')).forEach(k=>{if(!k.isConnected||(k.parentNode&&k.parentNode.closest&&k.parentNode.closest('.katex')))return;const tx=katexTex(k);if(tx==null)return;const disp=!!k.closest('.katex-display'),host=k.closest('.katex-display')||k;host.replaceWith(...R(tx,disp))});
     const walker=doc.createTreeWalker(root,4,null),nodes=[];let n;while(n=walker.nextNode())nodes.push(n);
     nodes.forEach(t=>{if(!t.isConnected||!/\\\(|\\\[|\$\$/.test(t.nodeValue)||(t.parentNode.closest&&t.parentNode.closest('.katex,script,style')))return;
@@ -14791,11 +14792,11 @@ const clsName=id=>{const c=(APP.classes||[]).find(x=>x.id===id);return c?c.name:
 const items=t=>{try{return flatQuestions(t)}catch(x){return[]}};
 
 /* ───────── paper CSS ───────── */
-function css(o){o=o||{};const sz=o.size||11;
+function css(o){o=o||{};const sz=Math.max(o.size||11,o.plain?12.5:0);
 return `@page{size:${o.paper||'letter'}${o.land?' landscape':''};margin:${o.margin||0.6}in;@bottom-left{content:"${(o.foot||'').replace(/"/g,'')}";font:8pt Helvetica,Arial,sans-serif;color:#666}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#666}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* math is drawn once: never show the hidden MathML copy */
-.katex-mathml{display:none!important}.op .katex-display{display:inline-block;margin:0;vertical-align:middle}.op>div{align-items:center}.katex{text-indent:0}.katex-display{margin:.6em 0;break-inside:avoid}
+.kx-ok .katex-mathml{display:none!important}.kx-no .katex-html{display:none!important}.kx-no .katex-mathml{position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}.op .katex-display{display:inline-block;margin:0;vertical-align:middle}.op>div{align-items:center}.katex{text-indent:0}.katex-display{margin:.6em 0;break-inside:avoid}
 @page up2{size:${o.paper||'letter'};margin:.25in}.pg.up2{page:up2;position:relative;height:${o.paper==='A4'?'10.95':'10.4'}in;overflow:hidden}.pg.up2 .cell{position:relative;width:3.78in;height:5.19in;margin:0 auto .06in;overflow:hidden}.pg.up2 .cell .sf{margin:0;transform:scale(.54);transform-origin:0 0}.pg.up2 .cut{position:absolute;left:0;right:0;top:5.22in;border-top:.75pt dashed #888}
 ${[0,1,2,3].map(v=>`@page v${v}{@bottom-right{content:"Version ${LET[v]}${o.plain?'':'  ·  Page " counter(page) " of " counter(pages)'}";font:8pt Helvetica,Arial,sans-serif;color:#444}}.pg.v${v}{page:v${v}}`).join('')}
 body{margin:0;font:${sz}pt/1.4 ${eaFontStack(o.font)||'"Inter","Helvetica Neue",Helvetica,Arial,sans-serif'};color:#111;background:var(--cream)}
@@ -14875,7 +14876,7 @@ th{background:none}table,th,td{border-color:#000}
 `:''}`;}
 
 function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}">`).join('')}
-function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}</body></html>`}
+function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()||'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">'}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}<script>(function(){function c(){var k=document.querySelector('.katex-html');var ok=!k||/KaTeX/.test(getComputedStyle(k).fontFamily||'')||/KaTeX/.test(getComputedStyle(k.querySelector('.mord,.mrel,.mbin')||k).fontFamily||'');document.documentElement.className+=(ok?' kx-ok':' kx-no')}if(document.readyState==='complete')c();else addEventListener('load',c);setTimeout(function(){if(!/kx-/.test(document.documentElement.className))c()},2500)})()${'<'}/script></body></html>`}
 
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
@@ -15210,7 +15211,7 @@ function printHtml(html){
 function openTab(html){const b=new Blob([html],{type:'text/html'}),u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w)toast('Your browser blocked the new tab.','error');setTimeout(()=>URL.revokeObjectURL(u),60000)}
 
 /* ───────── Print Center ───────── */
-const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{plain:true,cover:true,points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:11,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
+const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{plain:true,cover:true,points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:13.5,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
 const KINDS=[
  ['paper','Test on paper','Printable test with name line, bubbles and ruled lines',1],
  ['key','Answer key','Correct answers for every question',1],
@@ -15290,7 +15291,7 @@ function panel(){
     h+=`<label class="form-label">${k==='survey'?'Survey':'Assessment'}</label>${sel('pr-t',l.map(t=>[t.id,t.title||'Untitled']),PR.tid||(l[0]&&l[0].id),"prPick('tid',this.value)")}`;}
   if(['paper','key','results','summary','rubric','survey','gradebook','roster'].includes(k))h+=fontSel();
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
-  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
+  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[11,'Small'],[12.5,'Normal'],[13.5,'Comfortable'],[15,'Large'],[17,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
     ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
   if(k==='sheet')h+=sheetPanel()+upPanel()+idPanel();
@@ -16396,7 +16397,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.3',date:'December 11, 2026',items:[
+const REL={v:'3.5.4',date:'December 11, 2026',items:[
+'Printed math stays typeset LaTeX. If the math fonts cannot load, the page falls back to the browser\u2019s own math drawing instead of plain text.',
+'The plain exam layout now defaults to a larger, easier to read text size (13.5 pt), and sizes run from Small to Extra large.',
 'Math on printed tests, keys and reports is drawn once and correctly: no doubled formulas, no raw LaTeX in answer choices, and printing waits for the math fonts to load.',
 'Essay pages no longer have a student ID block, so the lines run the whole page. Pre-printed sheets carry the student in the page code; blank sheets have a small Name line and you pick the student when scanning.',
 'Essay pages on the answer sheet are now nearly all writing space: no title, name or class lines, just a small question label, a student ID block and a page code. The scanner still reads every page.',
@@ -16458,7 +16461,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.3';let shown=false;
+const BUILD='3.5.4';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

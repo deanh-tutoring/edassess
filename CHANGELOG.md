@@ -4,6 +4,14 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.4 (2026-12-11)
+
+### Changed
+- The plain exam layout defaults to 13.5 pt text and never goes below 12.5 pt. Text size choices are Small, Normal, Comfortable, Large and Extra large.
+
+### Fixed
+- Printed math always keeps its typeset form. The KaTeX stylesheet is always linked, formulas stored by the editor are re-rendered from their source, and if the math fonts fail to load the browser's own math rendering is used instead of plain text.
+
 ## 3.5.3 (2026-12-11)
 
 ### Fixed
