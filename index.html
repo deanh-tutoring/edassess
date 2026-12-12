@@ -14792,7 +14792,7 @@ const clsName=id=>{const c=(APP.classes||[]).find(x=>x.id===id);return c?c.name:
 const items=t=>{try{return flatQuestions(t)}catch(x){return[]}};
 
 /* ───────── paper CSS ───────── */
-function css(o){o=o||{};const sz=Math.max(o.size||11,o.plain?12.5:0);
+function css(o){o=o||{};const sz=o.size||11;
 return `@page{size:${o.paper||'letter'}${o.land?' landscape':''};margin:${o.margin||0.6}in;@bottom-left{content:"${(o.foot||'').replace(/"/g,'')}";font:8pt Helvetica,Arial,sans-serif;color:#666}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#666}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* math is drawn once: never show the hidden MathML copy */
@@ -15211,7 +15211,7 @@ function printHtml(html){
 function openTab(html){const b=new Blob([html],{type:'text/html'}),u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w)toast('Your browser blocked the new tab.','error');setTimeout(()=>URL.revokeObjectURL(u),60000)}
 
 /* ───────── Print Center ───────── */
-const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{plain:true,cover:true,points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:13.5,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
+const PR={kind:'paper',tid:null,sid:'all',cid:null,cls:'all',o:{plain:true,cover:true,points:true,name:true,score:true,key:false,sheet:false,versions:1,lines:6,size:11,paper:'letter',cols:1,instructions:'',boxes:false,correct:true,comment:true,rubric:true,summary:true,explain:false,margin:0.6,pts:false,blank:5,stops:true,secIns:{},stopText:'',sheetCls:'',sheetEach:false}};
 const KINDS=[
  ['paper','Test on paper','Printable test with name line, bubbles and ruled lines',1],
  ['key','Answer key','Correct answers for every question',1],
@@ -15291,7 +15291,7 @@ function panel(){
     h+=`<label class="form-label">${k==='survey'?'Survey':'Assessment'}</label>${sel('pr-t',l.map(t=>[t.id,t.title||'Untitled']),PR.tid||(l[0]&&l[0].id),"prPick('tid',this.value)")}`;}
   if(['paper','key','results','summary','rubric','survey','gradebook','roster'].includes(k))h+=fontSel();
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
-  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[11,'Small'],[12.5,'Normal'],[13.5,'Comfortable'],[15,'Large'],[17,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
+  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
     ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
   if(k==='sheet')h+=sheetPanel()+upPanel()+idPanel();
@@ -16397,7 +16397,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.5',date:'December 11, 2026',items:[
+const REL={v:'3.5.6',date:'December 11, 2026',items:[
+'Printed test text size is back to the earlier default (11 pt). Pick Large or Extra large in the Print Center if you want bigger.',
 'Fixed printed math coming out blank. Formulas now always show, and the browser\u2019s own math drawing is used only if the math stylesheet truly fails to load.',
 'Printed math stays typeset LaTeX. If the math fonts cannot load, the page falls back to the browser\u2019s own math drawing instead of plain text.',
 'The plain exam layout now defaults to a larger, easier to read text size (13.5 pt), and sizes run from Small to Extra large.',
@@ -16462,7 +16463,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.5';let shown=false;
+const BUILD='3.5.6';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

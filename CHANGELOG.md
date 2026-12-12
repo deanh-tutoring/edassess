@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.6 (2026-12-11)
+
+### Changed
+- Reverted the larger plain exam text. The default is 11 pt again, with Small, Normal, Large and Extra large choices.
+
 ## 3.5.5 (2026-12-11)
 
 ### Fixed
