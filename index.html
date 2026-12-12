@@ -14796,7 +14796,7 @@ function css(o){o=o||{};const sz=Math.max(o.size||11,o.plain?12.5:0);
 return `@page{size:${o.paper||'letter'}${o.land?' landscape':''};margin:${o.margin||0.6}in;@bottom-left{content:"${(o.foot||'').replace(/"/g,'')}";font:8pt Helvetica,Arial,sans-serif;color:#666}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#666}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* math is drawn once: never show the hidden MathML copy */
-.kx-ok .katex-mathml{display:none!important}.kx-no .katex-html{display:none!important}.kx-no .katex-mathml{position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}.op .katex-display{display:inline-block;margin:0;vertical-align:middle}.op>div{align-items:center}.katex{text-indent:0}.katex-display{margin:.6em 0;break-inside:avoid}
+.kx-no .katex-html{display:none!important}.kx-no .katex-mathml{position:static!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important}.op .katex-display{display:inline-block;margin:0;vertical-align:middle}.op>div{align-items:center}.katex{text-indent:0}.katex-display{margin:.6em 0;break-inside:avoid}
 @page up2{size:${o.paper||'letter'};margin:.25in}.pg.up2{page:up2;position:relative;height:${o.paper==='A4'?'10.95':'10.4'}in;overflow:hidden}.pg.up2 .cell{position:relative;width:3.78in;height:5.19in;margin:0 auto .06in;overflow:hidden}.pg.up2 .cell .sf{margin:0;transform:scale(.54);transform-origin:0 0}.pg.up2 .cut{position:absolute;left:0;right:0;top:5.22in;border-top:.75pt dashed #888}
 ${[0,1,2,3].map(v=>`@page v${v}{@bottom-right{content:"Version ${LET[v]}${o.plain?'':'  ·  Page " counter(page) " of " counter(pages)'}";font:8pt Helvetica,Arial,sans-serif;color:#444}}.pg.v${v}{page:v${v}}`).join('')}
 body{margin:0;font:${sz}pt/1.4 ${eaFontStack(o.font)||'"Inter","Helvetica Neue",Helvetica,Arial,sans-serif'};color:#111;background:var(--cream)}
@@ -14875,8 +14875,8 @@ th{background:none}table,th,td{border-color:#000}
 .endt{column-span:all;text-align:center;font-weight:700;margin-top:14pt;letter-spacing:.08em}
 `:''}`;}
 
-function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}">`).join('')}
-function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()||'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">'}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}<script>(function(){function c(){var k=document.querySelector('.katex-html');var ok=!k||/KaTeX/.test(getComputedStyle(k).fontFamily||'')||/KaTeX/.test(getComputedStyle(k.querySelector('.mord,.mrel,.mbin')||k).fontFamily||'');document.documentElement.className+=(ok?' kx-ok':' kx-no')}if(document.readyState==='complete')c();else addEventListener('load',c);setTimeout(function(){if(!/kx-/.test(document.documentElement.className))c()},2500)})()${'<'}/script></body></html>`}
+function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}" onerror="document.documentElement.className+=' kx-no'">`).join('')}
+function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()||'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" onerror="document.documentElement.className+=\' kx-no\'">'}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}</body></html>`}
 
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
@@ -16397,7 +16397,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.4',date:'December 11, 2026',items:[
+const REL={v:'3.5.5',date:'December 11, 2026',items:[
+'Fixed printed math coming out blank. Formulas now always show, and the browser\u2019s own math drawing is used only if the math stylesheet truly fails to load.',
 'Printed math stays typeset LaTeX. If the math fonts cannot load, the page falls back to the browser\u2019s own math drawing instead of plain text.',
 'The plain exam layout now defaults to a larger, easier to read text size (13.5 pt), and sizes run from Small to Extra large.',
 'Math on printed tests, keys and reports is drawn once and correctly: no doubled formulas, no raw LaTeX in answer choices, and printing waits for the math fonts to load.',
@@ -16461,7 +16462,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.4';let shown=false;
+const BUILD='3.5.5';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

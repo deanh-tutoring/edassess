@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.5 (2026-12-11)
+
+### Fixed
+- Printed math rendered as nothing when the math stylesheet loaded after the page. The fallback check was guessing too early. It now switches to browser math only when the stylesheet reports a load failure.
+
 ## 3.5.4 (2026-12-11)
 
 ### Changed
