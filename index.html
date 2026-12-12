@@ -12520,6 +12520,10 @@ function fxCreditPill(h){if(!h)return;let e=document.getElementById('fx-credit')
 {const o=window.loadStudentResults;window.loadStudentResults=function(sid){o(sid);const s=APP.submissions.find(x=>x.id===sid);if(!s)return;const a=APP.assignments.find(x=>x.id===s.assignmentId);const t=APP.tests.find(x=>x.id===s.testId);fxCreditPill(fxCreditLine(a,t,s));};}
 </script>
 
+<script id="ea-imgretry">
+/* a picture that fails once (a slow network, a cold server) gets one fresh try before it shows as a broken icon */
+document.addEventListener('error',function(ev){var i=ev.target;if(!i||i.tagName!=='IMG'||i.__r)return;var u=i.getAttribute('src')||'';if(!/data\?img=[a-f0-9]{40}/.test(u))return;i.__r=1;setTimeout(function(){i.src=u+(u.indexOf('&')<0?'&':'&_')+'r='+Date.now()},700)},true);
+</script>
 <script id="ea-fonts">
 /* Font choices for printed pages and the student test page. All of these are built in, so they print the same everywhere. */
 window.eaSid=()=>{try{if(window.STU&&STU.data&&STU.data.student&&STU.data.student.sid)return String(STU.data.student.sid);const a=stuLoad();return(a&&a.student&&a.student.sid)?String(a.student.sid):''}catch(x){return''}};
@@ -14876,7 +14880,7 @@ th{background:none}table,th,td{border-color:#000}
 `:''}`;}
 
 function katexLinks(){return[].slice.call(document.querySelectorAll('link[rel=stylesheet]')).filter(l=>/katex/i.test(l.href)).map(l=>`<link rel="stylesheet" href="${l.href}" onerror="document.documentElement.className+=' kx-no'">`).join('')}
-function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title>${katexLinks()||'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" onerror="document.documentElement.className+=\' kx-no\'">'}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}</body></html>`}
+function wrap(title,body,o){return `<!doctype html><html><head><meta charset="utf-8"><base href="${location.origin}/"><title>${e(title)}</title>${katexLinks()||'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" onerror="document.documentElement.className+=\' kx-no\'">'}<style>${eaFontFaceCss(o.font)}${css(o)}${'<'}/style></head><body>${o&&o.toolbar?'<div class="tb"><span>'+e(title)+'</span><button onclick="window.print()">Print</button></div>':''}${mathFix(body)}</body></html>`}
 
 /* ───────── question rendering (paper) ───────── */
 function orderFor(q,ver,key){const n=(q.options||[]).length,base=[...Array(n).keys()];return ver?shuf(base,'v'+ver+key):base}
@@ -16397,7 +16401,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.6',date:'December 11, 2026',items:[
+const REL={v:'3.5.7',date:'December 11, 2026',items:[
+'Pictures in printed tests and PDF previews now load from the right address, and a picture that fails once gets a second try before it shows as a broken icon.',
 'Printed test text size is back to the earlier default (11 pt). Pick Large or Extra large in the Print Center if you want bigger.',
 'Fixed printed math coming out blank. Formulas now always show, and the browser\u2019s own math drawing is used only if the math stylesheet truly fails to load.',
 'Printed math stays typeset LaTeX. If the math fonts cannot load, the page falls back to the browser\u2019s own math drawing instead of plain text.',
@@ -16463,7 +16468,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.6';let shown=false;
+const BUILD='3.5.7';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

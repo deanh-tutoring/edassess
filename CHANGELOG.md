@@ -4,6 +4,12 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.7 (2026-12-11)
+
+### Fixed
+- Pictures stored on the site did not load inside print previews and new-tab prints because their address was relative. Printed documents now carry the site address.
+- A stored picture that fails to load is retried once before it shows as a broken icon.
+
 ## 3.5.6 (2026-12-11)
 
 ### Changed
