@@ -15017,6 +15017,7 @@ function drawW(X,f,at,bub){let s='';const sm='width:.13in;height:.13in;border-ra
 function drawE(X,f,at,stu){let s='';
   X.regs.forEach(r=>{const R=eRect(r),st=essayPr(r.it.q).style;
     s+=at(R.x+.05,R.y+.1,'Question '+r.it.n+(r.of>1?' · page '+(r.p+1)+' of '+r.of:'')+(stu&&stu.name?' · '+e(stu.name):''),'lb','transform:translate(0,-50%)');
+    if(!(stu&&stu.sid))s+=at(4.1,R.y+.1,'Name','lb','transform:translate(0,-50%)')+`<i style="position:absolute;left:4.65in;top:${f(R.y+.17)}in;width:1.9in;border-bottom:1pt solid #000;display:block"></i>`;
     s+=`<i class="eb ${st}" style="left:${f(R.x)}in;top:${f(R.y+.24)}in;width:${f(R.w)}in;height:${f(R.h-.24)}in"></i>`});
   return s}
 function sheetGeom(t,o,ver,page){
@@ -15056,10 +15057,10 @@ function sheetHtml(t,o,ver,page,stu,X){
   const blk=(x0,n,lbl,digits,posf,pre)=>{let s=`<i class="idb" style="left:${f(x0-.12)}in;top:.4in;width:${f(.2*n+.04)}in;height:2.08in"></i>`+at(x0-.07,.5,lbl,'lb','transform:translate(0,-50%)');
     for(let k=0;k<n;k++){const p=posf(k,0);s+=`<i class="wb" style="left:${f(p.x-.085)}in;top:.6in"></i>`;if(pre&&pre[k]!==undefined)s+=at(p.x,.6+.085,pre[k],'wd');
       for(let d=0;d<10;d++){const q=posf(k,d);s+=bub(q.x-.065,q.y-.065,pre&&pre[k]===String(d),'',sid)+at(q.x,q.y,d,'ig')}}return s};
-  if(c.showId!==false)h+=blk(SIDX(0),6,'Student ID',10,idPos,stu&&stu.sid?String(stu.sid).padStart(6,'0'):null);
+  if(c.showId!==false&&!E)h+=blk(SIDX(0),6,'Student ID',10,idPos,stu&&stu.sid?String(stu.sid).padStart(6,'0'):null);
   if(c.showCls!==false&&!E){h+=blk(CIDX(0),4,'Class ID',10,cidPos,o.classNo?String(o.classNo).padStart(4,'0'):null);
     if(o.className)h+=at(CIDX(0)-.07,.24,e(String(o.className).slice(0,26)),'cn','transform:translate(0,-50%)');}
-  for(let d=0;d<10;d++)h+=tm(IDMARK,IDY(d));
+  if(!E)for(let d=0;d<10;d++)h+=tm(IDMARK,IDY(d));
   const hasVer=!X&&Math.max(c.versions||1,o.versions||1)>1,hasPg=!X&&g.pages>1;
   if(!hasVer)h+=at(1.3,9.3,'Version '+LET[ver||0],'lb','transform:translate(0,-50%)');
   if(hasVer)h+=at(1.225,9.09,'Version (fill one)','lb','transform:translate(0,-50%)');
@@ -15068,7 +15069,7 @@ function sheetHtml(t,o,ver,page,stu,X){
   for(let cc=0;cc<g.cols;cc++){const r0=g.rows.find(r=>r.col===cc);if(!r0)continue;for(let i=0;i<g.mxo;i++)h+=at(r0.x0+.5+g.bp*(i+.5),GY-.27,lab(c,i),'dg')}
   g.rows.forEach(r=>{h+=tm(r.mark.x,r.y)+at(r.x0+.38,r.y,r.n,'rn');r.opts.forEach((p,i)=>{h+=bub(p.x-(c.shape==='oval'?c.bsize*.675:c.bsize/2),p.y-(c.shape==='oval'?c.bsize*.45:c.bsize/2),false,`data-n="${r.n}" data-p="${i}"`)+(c.inside?at(p.x,p.y,lab(c,i),'il'):'')})});
   if(X&&X.kind==='W')h+=drawW(X,f,at,bub);
-  const qu=X?X.payload:o.qrUrl;
+  const qu=X?X.payload+(X.kind==='E'&&stu&&stu.sid?'|'+String(stu.sid).padStart(6,'0'):''):o.qrUrl;
   if(qu){let svg='';try{const q=qrcode(0,'L');q.addData(qu);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
     if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,(X?'Page code':'Scan to turn in'),'lb2','transform:translate(-100%,-50%)')+(!X&&o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
   return h+'</div>';}
@@ -15385,7 +15386,8 @@ function readSheet(img,t,opt){
     else{const regs=xp[4].split(';').map(x=>x.split(':').map(Number));pkey='E'+regs.map(r=>r[0]+'.'+r[1]).join('+');const nb=numbered(t,o2,xv);
       regs.forEach(([n,pg,of,sl])=>{const it=nb.find(x=>x.n===n);if(!it)return;const R=eRect({s:sl});plabel='Essay Q'+n+(of>1?' page '+(pg+1)+' of '+of:'');
         ans.push({n,key:it.key,type:'essay',kind:'essay',p:pg,of,status:'ok',blank:inkOf(R.x,R.y+.24,R.w,R.h-.24)<.0015,img:warpCrop(P,H,R.x,R.y,R.w,R.h,100),ord:[]})})}
-    return{ok:true,ver:xv,verMarked:true,page:0,pages:1,xkind:xp[3],pkey,plabel,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val,cnoRead:cnoR.str,ans,marks,tm:[],P,pxin,oriented:A.oriented,anchors:A.pts,markHits:0,markTotal:0}}
+    const psid=xp[3]==='E'?(xp[5]||null):sidR.val;
+    return{ok:true,ver:xv,verMarked:true,page:0,pages:1,xkind:xp[3],pkey,plabel,sid:psid,sidRead:psid||'',cno:xp[3]==='E'?null:cnoR.val,cnoRead:'',ans,marks,tm:[],P,pxin,oriented:A.oriented,anchors:A.pts,markHits:0,markTotal:0}}
   const cfg=cfgOf(t,opt.o||{}),hasVer=(cfg.versions||1)>1,hasPg=sheetGeom(t,opt.o||{},0,0).pages>1,vv=hasVer?pick([0,1,2,3].map(verPos),.35):{i:-1},pg=hasPg?pick([0,1,2,3].map(pgPos),.35):{i:-1};
   let ver=vv.i>=0?vv.i:(opt.ver!=null?opt.ver:null);
   if(ver==null){if((cfg.versions||1)>1)return{ok:false,needVer:true,err:'The version bubble was not filled in.',P,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val};ver=0}
@@ -16377,7 +16379,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.1',date:'December 11, 2026',items:[
+const REL={v:'3.5.2',date:'December 11, 2026',items:[
+'Essay pages no longer have a student ID block, so the lines run the whole page. Pre-printed sheets carry the student in the page code; blank sheets have a small Name line and you pick the student when scanning.',
 'Essay pages on the answer sheet are now nearly all writing space: no title, name or class lines, just a small question label, a student ID block and a page code. The scanner still reads every page.',
 'Every printed test, answer key and answer sheet now shows its version letter, even when there is only one version.',
 'Two sheets per page now stack top and bottom with a cut line, and no longer overlap.',
@@ -16437,7 +16440,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.1';let shown=false;
+const BUILD='3.5.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

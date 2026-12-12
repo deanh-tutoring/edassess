@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.2 (2026-12-11)
+
+### Changed
+- Essay pages drop the student ID block. Pre-printed sheets store the student in the page code, and blank sheets get a small Name line. The writing area is the full page.
+
 ## 3.5.1 (2026-12-11)
 
 ### Changed
