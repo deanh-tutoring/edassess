@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.5.3 (2026-12-11)
+
+### Fixed
+- Math in printed tests, answer keys and reports no longer duplicates (the hidden MathML copy showed up when styles were slow) and no longer prints raw LaTeX or squashed text in answer choices. Stored formulas are re-rendered from their source, display math in choices stays inline, and printing waits for stylesheets and math fonts.
+
 ## 3.5.2 (2026-12-11)
 
 ### Changed
