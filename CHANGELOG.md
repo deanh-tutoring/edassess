@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.7.1 (2026-12-12)
+
+- Removed the note on read-only items and trimmed explanatory text across the app, keeping status, empty-state and error messages.
+
 ## 3.7.0 (2026-12-12)
 
 ### Added
