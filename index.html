@@ -14873,7 +14873,7 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .wl{position:absolute;border:1.2pt solid #000;border-radius:.05in;display:block;box-sizing:border-box}.eb{position:absolute;display:block;box-sizing:border-box}.eb.box{border:1.2pt solid #000;border-radius:.05in}.eb.lined{border:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent .285in,#8a8a8a .285in,#8a8a8a .3in)}.eb.blank{border:.5pt dashed #bbb;border-radius:.05in}.cx.wd2{font-size:11pt;font-weight:800;color:#111}
 .sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;background:var(--cream,#fff);border:1pt solid #000;border-radius:.1in;display:block}
 .cx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:7pt;color:#222}.cx.lb{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}.cx.dg{font-size:6.5pt;color:#444}.cx.rn{font-size:8.5pt;font-weight:700;transform:translate(-100%,-50%)}.cx.il{font-size:5.5pt;color:#999}.cx.ig{font-size:5pt;color:#999}.cx.wd{font-size:10pt;font-weight:700;color:#111}.cx.cn{font-size:7pt;font-weight:800;max-width:1.2in;overflow:hidden;text-overflow:ellipsis}.tm{position:absolute;width:.1in;height:.05in;background:#000;display:block}.wb{position:absolute;width:.17in;height:.17in;border:1pt solid #000;display:block;box-sizing:border-box;background:var(--cream)}.cx.lb2{font-size:7pt;font-weight:700}.cx.qc{font-size:6.5pt;color:#444}.qrb{position:absolute;background:var(--cream)}.qrb svg{width:100%;height:100%;display:block}
-.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}.rcr{position:absolute;font-size:8.5pt;line-height:1.2;max-height:.44in;overflow:hidden;color:#111}.rcr b{font-weight:700}.rcr span{font-size:7pt;color:#555}.rl{position:absolute;height:0;border-top:.5pt solid #bbb;left:.5in;width:6in;display:block}
+.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}.rcr{position:absolute;font-size:8.5pt;line-height:1.2;max-height:.44in;overflow:hidden;color:#111}.rcr b{font-weight:700}.rcr span{font-size:7pt;color:#555}.rlv{position:absolute;font-size:6pt;line-height:1.15;color:#333;text-align:center;overflow:hidden}.rl{position:absolute;height:0;border-top:.5pt solid #bbb;left:.5in;width:6in;display:block}
 .sfl{position:absolute;border-bottom:1pt solid #000;font-size:9.5pt;height:.26in;display:flex;align-items:flex-end;gap:5pt;padding-bottom:1pt}.sfl{overflow:hidden}.sfl .fv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}.sfl span{flex:none;font-size:6.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
 .sech{border-top:3pt solid #111;padding-top:6pt;margin:2pt 0 10pt}.sl2{font-size:${sz-2}pt;text-transform:uppercase;letter-spacing:.12em;color:#555;font-weight:700}.ins.sp{border-width:2pt}
 .un[data-odd]{break-before:page;page-break-before:page}.blankpg{break-before:page;page-break-before:page;min-height:2in;display:flex;align-items:flex-end;justify-content:center;color:#999;font-size:8pt;padding-bottom:4in}.stop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:7.6in;border:7pt solid #111;border-radius:12pt;padding:30pt;break-inside:avoid}
@@ -15083,17 +15083,19 @@ function rubVals(r,q){const k=r.kind||'std',mx=+r.maxPoints||0;
   if(k==='deduct'){const pen=+r.penalty||1,m=Math.min(12,Math.floor(mx/pen));return Array.from({length:m+1},(_,i)=>({v:i?-i*pen:0,l:String(i)}))}
   if(Array.isArray(r.opts)&&r.opts.length){const seen={},o=[];r.opts.slice().sort((a,b)=>+a.pts-+b.pts).forEach(x=>{if(seen[+x.pts])return;seen[+x.pts]=1;o.push({v:+x.pts,id:x.id,l:fmt(+x.pts)})});return o.slice(0,14)}
   const st=q.rubricHalf?.5:1,n=Math.floor(mx/st+1e-9);let sd=1;while(n/sd+1>13)sd++;const a=[];for(let i=0;i<=n;i+=sd)a.push({v:st*i,l:fmt(st*i)});if(a[a.length-1].v!==st*n)a.push({v:st*n,l:fmt(st*n)});return a}
-const rubPages=it=>{const R=it.q.rubric,pg=[];for(let i=0;i<R.length;i+=13)pg.push(R.slice(i,i+13).map((_,j)=>i+j));return pg};
-function rubGeo(it,pi){return rubPages(it)[pi].map((ri,j)=>{const r=it.q.rubric[ri],vals=rubVals(r,it.q),pb=Math.min(.31,3.3/vals.length),y=1.5+j*.52;
-  return{ri,r,y,vals:vals.map((v,i)=>Object.assign({},v,{x:3.2+pb*(i+.5),y:y+.12}))}})}
+const lvT=x=>{const a=String(x||'').split('\n');return(a.length>1?a[0].trim()+': '+a.slice(1).join(' ').trim():a[0].trim()).slice(0,90)};
+function rubTxt(r,q,vals){const o=Array.isArray(r.opts)&&r.opts.length;return vals.map(v=>{if(o){const x=r.opts.find(z=>z.id===v.id);return x?[x.label,x.body].filter(Boolean).join(': ').slice(0,90):''}return(r.kind||'std')==='std'&&r.levels&&r.levels[v.v]!==undefined?lvT(r.levels[v.v]):''})}
+function rubRow(it,ri){const r=it.q.rubric[ri],vals=rubVals(r,it.q),tx=rubTxt(r,it.q,vals),rich=vals.length<=6&&tx.some(Boolean);return{r,vals,tx,rich,h:rich?1.05:.52}}
+const rubPages=it=>{const pg=[[]];let y=0;it.q.rubric.forEach((_,ri)=>{const h=rubRow(it,ri).h;if(y+h>7.0&&pg[pg.length-1].length){pg.push([]);y=0}pg[pg.length-1].push(ri);y+=h});return pg};
+function rubGeo(it,pi){let y=1.5;return rubPages(it)[pi].map(ri=>{const R=rubRow(it,ri),n=R.vals.length,x0=R.rich?2.6:3.2,pb=R.rich?Math.min(.68,3.9/n):Math.min(.31,3.3/n),g={ri,r:R.r,y,h:R.h,rich:R.rich,pb,x0,vals:R.vals.map((v,i)=>Object.assign({},v,{t:R.tx[i],x:x0+pb*(i+.5),y:y+.12}))};y+=R.h;return g})}
 function drawR(X,f,at,bub,stu){let s='';const it=X.it,q=it.q,sb='width:.17in;height:.17in;border-radius:50%';
   s+=`<div class="sht" style="left:.5in;top:.3in;width:4.6in">${e(X.test)}</div><div class="shs" style="left:.5in;top:.62in;width:4.6in">Rubric · Question ${it.n}${X.of>1?' · page '+(X.pi+1)+' of '+X.of:''} · ${fmt(QP(q))} pts</div>`;
   s+=stu&&stu.name?`<div class="shs" style="left:.5in;top:.86in;width:4.6in;color:#000">Student: ${e(stu.name)}</div>`:`<div class="shs" style="left:.5in;top:.86in;color:#000">Student</div><i style="position:absolute;left:1.05in;top:1.02in;width:2.6in;border-bottom:1pt solid #000;display:block"></i>`;
   s+=`<div class="sht2" style="left:.5in;top:1.1in;width:4.6in">${e(pl(q.stem).slice(0,150))}</div>`;
   X.geo.forEach(g=>{const r=g.r,k=r.kind||'std';
-    s+=`<div class="rcr" style="left:.5in;top:${f(g.y-.07)}in;width:2.55in"><b>${e(r.criterion||'Criterion '+(g.ri+1))}</b>${k==='check'?' (met or not)':k==='deduct'?' (count, −'+fmt(+r.penalty||1)+' each)':''}<br><span>${e(String(r.description||'').slice(0,80))}</span></div>`;
-    g.vals.forEach(v=>{s+=bub(v.x-.085,v.y-.085,false,'',sb)+at(v.x,v.y+.19,v.l,'dg')});
-    s+=`<i class="rl" style="top:${f(g.y+.44)}in"></i>`});
+    s+=`<div class="rcr" style="left:.5in;top:${f(g.y-.07)}in;width:${g.rich?1.95:2.55}in;max-height:${f(g.h-.1)}in"><b>${e(r.criterion||'Criterion '+(g.ri+1))}</b>${k==='check'?' (met or not)':k==='deduct'?' (count, −'+fmt(+r.penalty||1)+' each)':''}<br><span>${e(String(r.description||'').slice(0,g.rich?160:80))}</span></div>`;
+    g.vals.forEach(v=>{s+=bub(v.x-.085,v.y-.085,false,'',sb)+at(v.x,v.y+.19,v.l,'dg');if(g.rich&&v.t)s+=`<div class="rlv" style="left:${f(v.x-g.pb/2+.02)}in;top:${f(g.y+.34)}in;width:${f(g.pb-.04)}in;max-height:${f(g.h-.4)}in">${e(v.t)}</div>`});
+    s+=`<i class="rl" style="top:${f(g.y+g.h-.08)}in"></i>`});
   if(X.last)s+=at(.5,8.62,'Total score  ______ / '+fmt(QP(q)),'lb','transform:translate(0,-50%)');
   return s}
 function rubSheets(t,o){const its=rubItems(t);if(!its.length)return'<p>No rubrics have been added to this assessment.</p>';
@@ -16479,7 +16481,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.8.0',date:'2026-12-13',items:[
+const REL={v:'3.8.1',date:'2026-12-13',items:[
+'Scannable rubric sheets now print each level description under its bubble, like the printed rubric grid.',
 'New: scannable rubric sheets. Print a sheet per student and question, fill one bubble per criterion by hand, then scan it in the scan center to enter the rubric scores.',
 'Fixed pictures that would not load: images are now served first, without a login or a wait, and retried several times.',
 'Removed explanatory notes and hints that only repeated what the screen already shows, including the read-only item note.',
@@ -16555,7 +16558,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.8.0';let shown=false;
+const BUILD='3.8.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

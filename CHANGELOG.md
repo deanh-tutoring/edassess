@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.8.1 (2026-12-13)
+
+- Scannable rubric sheets print the level descriptions (and option labels) under each fillable bubble, so the sheet reads like the printed rubric.
+
 ## 3.8.0 (2026-12-13)
 
 - Scannable rubric sheets in the Print Center. One page per student and question, one bubble per point value on each criterion, a page code that identifies the test, question and student. Scanning them in the scan center enters the rubric scores on the student's submission, with a dropdown to fix anything read unclearly.
