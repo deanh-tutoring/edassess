@@ -4,6 +4,15 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.7.0 (2026-12-12)
+
+### Added
+- Move questions up or down, or drag them in the builder sidebar. In a test with sections, a question moves within its section, and dropping it next to another section moves it there.
+- Lock position on any question (lock icon in the sidebar or the Lock position checkbox). Locked questions keep their slot when questions are shuffled for students and in shuffled print versions. Everything else shuffles around them.
+
+### Changed
+- Borrow a rubric now lists questions from the current test first, then other tests.
+
 ## 3.6.0 (2026-12-12)
 
 ### Added

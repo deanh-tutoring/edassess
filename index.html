@@ -230,6 +230,7 @@ textarea.form-control{resize:vertical;min-height:80px}
 .qtg-head svg{transition:transform .2s}.qtg-closed .qtg-head svg{transform:rotate(-90deg)}.qtg-closed .q-type-grid{display:none}.qtg-closed .qtg-head{padding-bottom:0}
 @media (prefers-reduced-motion:reduce){.qtg-head svg{transition:none}}
 .question-card-header>.flex-1{min-width:0}.question-card-header>button{flex:none}.question-card-header .type-chip{white-space:nowrap}
+.qctl{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}.qctl-b{border:0;background:none;color:var(--ink-soft);padding:2px 3px;border-radius:5px;cursor:pointer;line-height:0;opacity:.75}.qctl-b:hover{background:var(--paper-warm);opacity:1}.qctl-b.on{color:var(--accent,#0B8F47);opacity:1}.question-card.qdragging{opacity:.5}.question-card.qdrop{box-shadow:0 -3px 0 0 var(--accent,#0B8F47)}.question-card.qlocked .question-number::after{content:'';display:none}
 .ro-note{border:1px dashed var(--border-dark);border-radius:var(--r-lg);padding:14px 16px;color:var(--ink-soft);font-size:14px}
 
 /* ── QUILL OVERRIDES ── */
@@ -3991,6 +3992,21 @@ function renderBuilder(){
 
 function qtgClosed(){try{return localStorage.getItem('ea_qtg')==='0'}catch(e){return false}}
 window.qtgToggle=function(b){const box=b.closest('.qtg-box');const c=box.classList.toggle('qtg-closed');b.setAttribute('aria-expanded',c?'false':'true');try{localStorage.setItem('ea_qtg',c?'0':'1')}catch(e){}};
+const qCtl=(i,q)=>{const b=(f,t,svg,on)=>`<button type="button" class="qctl-b${on?' on':''}" title="${t}" aria-label="${t}" onclick="event.stopPropagation();${f}">${svg}</button>`;
+  return `<span class="qctl">${b('toggleQLock('+i+')',q.locked?'Locked: keeps its position when questions are shuffled. Click to unlock.':'Lock this position so it stays put when questions are shuffled','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/>'+(q.locked?'<path d="M8 11V8a4 4 0 018 0v3"/>':'<path d="M8 11V8a4 4 0 017.5-2"/>')+'</svg>',q.locked)}${b('moveQ('+i+',-1)','Move up','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>')}${b('moveQ('+i+',1)','Move down','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>')}</span>`};
+function qRefresh(sel){const el=document.getElementById('q-sidebar-list');if(el)el.innerHTML=renderQSidebarList();}
+window.toggleQLock=function(i){const q=APP.currentTest.questions[i];if(!q)return;if(q.locked)delete q.locked;else q.locked=true;save();qRefresh();const c=document.getElementById('q-lock-'+i);if(c)c.checked=!!q.locked;};
+window.setQLock=function(i,v){const q=APP.currentTest.questions[i];if(!q)return;if(v)q.locked=true;else delete q.locked;save();qRefresh();};
+window.moveQTo=function(from,to){const t=APP.currentTest,qs=t.questions;if(from===to||from<0||to<0||from>=qs.length||to>=qs.length)return;const act=qs[activeQIndex];const [m]=qs.splice(from,1);qs.splice(to,0,m);
+  try{if(sxOn(t)){const nb=qs[to+(to>from?-1:1)]||qs[to];if(nb&&nb.sectionId)m.sectionId=nb.sectionId}}catch(e){}
+  activeQIndex=Math.max(0,qs.indexOf(act));save();qRefresh();};
+window.moveQ=function(i,d){const t=APP.currentTest,qs=t.questions;let j=i+d;
+  try{if(sxOn(t)){const sec=sxQSection(t,qs[i]);while(j>=0&&j<qs.length&&sxQSection(t,qs[j])!==sec)j+=d}}catch(e){}
+  if(j<0||j>=qs.length)return;moveQTo(i,j);};
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.question-card[data-qi]');if(!c)return;window.__qdrag=+c.dataset.qi;try{e.dataTransfer.setData('text/plain',String(window.__qdrag));e.dataTransfer.effectAllowed='move'}catch(x){}c.classList.add('qdragging')});
+document.addEventListener('dragend',e=>{window.__qdrag=null;document.querySelectorAll('.qdragging,.qdrop').forEach(x=>x.classList.remove('qdragging','qdrop'))});
+document.addEventListener('dragover',e=>{if(window.__qdrag==null)return;const c=e.target.closest&&e.target.closest('.question-card[data-qi]');if(!c)return;e.preventDefault();document.querySelectorAll('.qdrop').forEach(x=>{if(x!==c)x.classList.remove('qdrop')});c.classList.add('qdrop')});
+document.addEventListener('drop',e=>{if(window.__qdrag==null)return;const c=e.target.closest&&e.target.closest('.question-card[data-qi]');if(!c)return;e.preventDefault();const f=window.__qdrag;window.__qdrag=null;moveQTo(f,+c.dataset.qi)});
 const qPrev=q=>{const t=(stripHtml(q.stem)||'').replace(/\s+/g,' ').trim();return t?(t.length>56?t.slice(0,56).trim()+'\u2026':t):'(No question text)'};
 const qChip=q=>q.ro?'Read-only':((window.QTL&&QTL(q))||(q.type==='mc'?'MC':q.type==='ms'?'MS':q.type==='short'?'Short':'Essay'));
 function renderQSidebarList(){
@@ -4000,12 +4016,12 @@ function renderQSidebarList(){
   let html='';let qNum=1;
   t.questions.forEach((q,i)=>{
     if(q.type==='passage'){
-      html+=`<div class="question-card ${i===activeQIndex?'active':''}" onclick="selectQ(${i})">
+      html+=`<div class="question-card ${i===activeQIndex?'active':''}${q.locked?' qlocked':''}" data-qi="${i}" draggable="true" onclick="selectQ(${i})">
         <div class="question-card-header">
           <div class="question-number" style="background:var(--burgundy)">${qNum++}</div>
           <div class="flex-1">
             <div style="font-size:12px;font-weight:600;letter-spacing:.04em">Passage</div>
-            <div class="type-chip" style="margin-top:2px">Stimulus</div>
+            <div class="type-chip" style="margin-top:2px">Stimulus</div>${qCtl(i,q)}
           </div>
           <button onclick="event.stopPropagation();removeQ(${i})" class="btn btn-ghost btn-icon btn-sm" style="opacity:.5">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -4014,12 +4030,12 @@ function renderQSidebarList(){
         ${q.subQuestions&&q.subQuestions.length?`<div style="padding:0 12px 10px"><span class="text-xs text-muted">${q.subQuestions.length} sub-question${q.subQuestions.length!==1?'s':''}</span></div>`:''}
       </div>`;
     } else {
-      html+=`<div class="question-card ${i===activeQIndex?'active':''}" onclick="selectQ(${i})">
+      html+=`<div class="question-card ${i===activeQIndex?'active':''}${q.locked?' qlocked':''}" data-qi="${i}" draggable="true" onclick="selectQ(${i})">
         <div class="question-card-header">
           <div class="question-number">${qNum++}</div>
           <div class="flex-1 overflow-hidden">
             <div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sxE(qPrev(q))}</div>
-            <div class="type-chip" style="margin-top:2px">${qChip(q)}</div>
+            <div class="type-chip" style="margin-top:2px">${qChip(q)}</div>${qCtl(i,q)}
           </div>
           <button onclick="event.stopPropagation();removeQ(${i})" class="btn btn-ghost btn-icon btn-sm" style="opacity:.5">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -4084,6 +4100,7 @@ function renderStandardQEditor(i,q){
       <input type="number" min="0" step="0.5" class="form-control sv-hide" style="width:70px" value="${QP(q)}" oninput="APP.currentTest.questions[${i}].points=QPv(this.value);save()">
       <button class="btn btn-ghost btn-sm btn-icon" onclick="openLatexInserter(${i},'stem')" title="Insert Math">∑</button>
       <label class="checkbox-wrap sv-hide" title="Bonus questions add to a student's score but not to the total points"><input type="checkbox" ${q.bonus?'checked':''} onchange="APP.currentTest.questions[${i}].bonus=this.checked||undefined;save()"><span>Bonus</span></label>
+      <label class="checkbox-wrap sv-hide" title="A locked question keeps its position when questions are shuffled, on screen and on paper"><input type="checkbox" id="q-lock-${i}" ${q.locked?'checked':''} onchange="setQLock(${i},this.checked)"><span>Lock position</span></label>
     </div>
   </div>
   <div class="form-group">
@@ -9299,6 +9316,8 @@ function sxQuestionCount(t,sectionId){return sxItems(t,sectionId).length;}
 // Student-facing order. Shuffle works on whole top-level questions (a passage stays
 // with its sub-questions) and is PERSISTED on the submission so it survives
 // reloads/devices. Keys are always canonical, so scoring is order-independent.
+/* locked questions keep their slot; everything else shuffles among the free slots */
+window.eaLockShuffle=function(arr,isLocked,sh){const free=[],pos=[];arr.forEach((x,i)=>{if(!isLocked(x)){free.push(x);pos.push(i)}});const sf=sh(free.slice()),out=arr.slice();pos.forEach((p,k)=>{out[p]=sf[k]});return out};
 function sxExamItems(t,a,sub,sectionId,shuffle){
   const units=sxTopLevel(t,sectionId);
   const valid=units.map(u=>u.idx);
@@ -9306,7 +9325,7 @@ function sxExamItems(t,a,sub,sectionId,shuffle){
   let ord=sub.order[sectionId];
   if(!Array.isArray(ord)){
     ord=valid.slice();
-    if(shuffle) shuffleArray(ord);
+    if(shuffle) ord=eaLockShuffle(ord,i=>!!(t.questions[i]&&t.questions[i].locked),a=>{shuffleArray(a);return a;});
     sub.order[sectionId]=ord;
   } else {
     // test edited mid-exam: drop vanished questions, append new ones
@@ -10297,8 +10316,8 @@ function sxRemoveWarning(){
 function sxQCard(q,i,num){
   const act=i===activeQIndex?'active':'';
   const rm=`<button onclick="event.stopPropagation();removeQ(${i})" class="btn btn-ghost btn-icon btn-sm" style="opacity:.5"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg></button>`;
-  if(q.type==='passage') return `<div class="question-card ${act}" data-qi="${i}" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number" style="background:var(--burgundy)">${num}</div><div class="flex-1"><div style="font-size:12px;font-weight:600;letter-spacing:.04em">Passage</div><div class="type-chip" style="margin-top:2px">Stimulus</div></div>${rm}</div>${q.subQuestions&&q.subQuestions.length?`<div style="padding:0 12px 10px"><span class="text-xs text-muted">${q.subQuestions.length} sub-question${q.subQuestions.length!==1?'s':''}</span></div>`:''}</div>`;
-  return `<div class="question-card ${act}" data-qi="${i}" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number">${num}</div><div class="flex-1 overflow-hidden"><div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sxE(qPrev(q))}</div><div class="type-chip" style="margin-top:2px">${qChip(q)}</div></div>${rm}</div></div>`;
+  if(q.type==='passage') return `<div class="question-card ${act}${q.locked?' qlocked':''}" data-qi="${i}" draggable="true" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number" style="background:var(--burgundy)">${num}</div><div class="flex-1"><div style="font-size:12px;font-weight:600;letter-spacing:.04em">Passage</div><div class="type-chip" style="margin-top:2px">Stimulus</div>${qCtl(i,q)}</div>${rm}</div>${q.subQuestions&&q.subQuestions.length?`<div style="padding:0 12px 10px"><span class="text-xs text-muted">${q.subQuestions.length} sub-question${q.subQuestions.length!==1?'s':''}</span></div>`:''}</div>`;
+  return `<div class="question-card ${act}${q.locked?' qlocked':''}" data-qi="${i}" draggable="true" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number">${num}</div><div class="flex-1 overflow-hidden"><div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sxE(qPrev(q))}</div><div class="type-chip" style="margin-top:2px">${qChip(q)}</div>${qCtl(i,q)}</div>${rm}</div></div>`;
 }
 function sxRenderSidebar(){
   const t=APP.currentTest;const act=sxActiveSectionId();
@@ -14182,10 +14201,10 @@ function tplSelect(ref){
 }
 function borrowSelect(ref){
   const cur=(typeof APP!=='undefined'&&APP.currentTest)||null,groups=[];
-  (APP.tests||[]).forEach(t=>{const o=[];flatQuestions(t).forEach((it,i)=>{if(it.q&&it.q.rubric&&it.q.rubric.length)o.push(`<option value="${E(t.id)}|${E(it.key)}">Q${i+1}: ${E(String(stripHtml(it.q.stem||'')).slice(0,48)||'Untitled')} (${it.q.rubric.length} criteri${it.q.rubric.length===1?'on':'a'})</option>`);});
-    if(o.length)groups.push(`<optgroup label="${E(t.title||'Untitled test')}">${o.join('')}</optgroup>`);});
+  (APP.tests||[]).slice().sort((a,b)=>(b===cur)-(a===cur)).forEach(t=>{const o=[];flatQuestions(t).forEach((it,i)=>{if(it.q&&it.q.rubric&&it.q.rubric.length)o.push(`<option value="${E(t.id)}|${E(it.key)}">Q${i+1}: ${E(String(stripHtml(it.q.stem||'')).slice(0,48)||'Untitled')} (${it.q.rubric.length} criteri${it.q.rubric.length===1?'on':'a'})</option>`);});
+    if(o.length)groups.push(`<optgroup label="${t===cur?'This test':E(t.title||'Untitled test')}">${o.join('')}</optgroup>`);});
   if(!groups.length)return '';
-  return `<select class="form-control rub-sel" title="Copy a rubric from a question in another test" onchange="rubBorrow('${ref}',this.value);this.selectedIndex=0"><option value="">Borrow from another test</option>${groups.join('')}</select>`;
+  return `<select class="form-control rub-sel" title="Copy a rubric from a question in this test or another test" onchange="rubBorrow('${ref}',this.value);this.selectedIndex=0"><option value="">Borrow a rubric</option>${groups.join('')}</select>`;
 }
 window.rubBorrow=function(ref,v){if(!v)return;const [tid,key]=v.split('|'),t=(APP.tests||[]).find(x=>x.id===tid),it=t&&flatQuestions(t).find(f=>f.key===key);if(!it||!it.q.rubric)return;
   const h=H(ref);h.rubric=h.rubric||[];const src=JSON.parse(JSON.stringify(it.q.rubric));
@@ -14944,12 +14963,12 @@ function ansText(q,a,s,key){const t=q.type;
 /* ───────── paper test ───────── */
 /* ───────── ordering: sections, versions ───────── */
 const secOn=t=>{try{return sxOn(t)}catch(x){return false}};
-function groupShuffle(list,seed,ver){
-  if(!ver)return list;const g=[];list.forEach(x=>{const l=g[g.length-1];if(l&&l[0].idx===x.idx)l.push(x);else g.push([x])});return shuf(g,seed).flat();}
+function groupShuffle(list,seed,ver,t){
+  if(!ver)return list;const g=[];list.forEach(x=>{const l=g[g.length-1];if(l&&l[0].idx===x.idx)l.push(x);else g.push([x])});return eaLockShuffle(g,gr=>!!(t&&t.questions[gr[0].idx]&&t.questions[gr[0].idx].locked),a=>shuf(a,seed)).flat();}
 function blocks(t,o,ver){
   const its=items(t);
-  if(secOn(t))return t.sections.map((sec,i)=>({sec,i,items:groupShuffle(its.filter(x=>sxQSection(t,t.questions[x.idx])===sec.id),'g'+ver+t.id+sec.id,ver)})).filter(b=>b.items.length);
-  return [{sec:null,i:0,items:groupShuffle(its,'g'+ver+t.id,ver)}];}
+  if(secOn(t))return t.sections.map((sec,i)=>({sec,i,items:groupShuffle(its.filter(x=>sxQSection(t,t.questions[x.idx])===sec.id),'g'+ver+t.id+sec.id,ver,t)})).filter(b=>b.items.length);
+  return [{sec:null,i:0,items:groupShuffle(its,'g'+ver+t.id,ver,t)}];}
 function numbered(t,o,ver){let n=0;const out=[];blocks(t,o,ver).forEach(b=>b.items.forEach(x=>{n++;out.push(Object.assign({n,sec:b.sec},x))}));return out;}
 
 /* ───────── paper test, with sections and STOP pages ───────── */
@@ -16419,7 +16438,10 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.6.0',date:'December 12, 2026',items:[
+const REL={v:'3.7.0',date:'December 12, 2026',items:[
+'Reorder questions in the builder with the up and down arrows or by dragging cards in the sidebar.',
+'Lock a question\u2019s position. Locked questions stay in their slot when questions are shuffled, on screen and on printed versions.',
+'Borrow a rubric from any other question in the same test (listed first) or from another test.',
 'The Add a question panel in the test builder is compact now, scrolls on its own, collapses with one click, and can be dragged taller or shorter.',
 'Long question previews in the builder sidebar are cut short with an ellipsis, and the delete X is always visible.',
 'New Read-only graded item: students see it but submit nothing, and you enter the score yourself. Turn any essay into one with the Read only checkbox.',
@@ -16489,7 +16511,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.6.0';let shown=false;
+const BUILD='3.7.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
