@@ -11093,7 +11093,7 @@ function fxUploadPanelHtml(key,q){
 const fxOrigRSSQ=window.renderSingleStudentQ;
 window.renderSingleStudentQ=function(q,key,a,fqs){
   const html=fxOrigRSSQ(q,key,a,fqs);
-  if(q&&q.ro&&q.type==='essay'){const rr=/<div class="flex justify-between items-center mb-2">\s*<div><\/div>[\s\S]*?<div class="essay-area"[^>]*>\s*<div id="essay-editor-[^"]*"[^>]*><\/div>\s*<\/div>/,return rr.test(html)?html.replace(rr,()=>''):html;}
+  if(q&&q.ro&&q.type==='essay'){const rr=/<div class="flex justify-between items-center mb-2">\s*<div><\/div>[\s\S]*?<div class="essay-area"[^>]*>\s*<div id="essay-editor-[^"]*"[^>]*><\/div>\s*<\/div>/;return rr.test(html)?html.replace(rr,()=>''):html;}
   if(!fxIsUploadQ(q))return html;
   const re=/<div class="flex justify-between items-center mb-2">\s*<div><\/div>[\s\S]*?<div class="essay-area"[^>]*>\s*<div id="essay-editor-[^"]*"[^>]*><\/div>\s*<\/div>/;
   const panel=fxUploadPanelHtml(key,q);
