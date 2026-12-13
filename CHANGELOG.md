@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.8.0 (2026-12-13)
+
+- Scannable rubric sheets in the Print Center. One page per student and question, one bubble per point value on each criterion, a page code that identifies the test, question and student. Scanning them in the scan center enters the rubric scores on the student's submission, with a dropdown to fix anything read unclearly.
+- Stored pictures load more reliably: the image route no longer waits on login or migration, reads with strong consistency, and the page retries a failed picture up to five times.
+
 ## 3.7.1 (2026-12-12)
 
 - Removed the note on read-only items and trimmed explanatory text across the app, keeping status, empty-state and error messages.

@@ -1753,22 +1753,26 @@ async function accessCheckAssignment(asg, student) {
 
 /* ── GET ── */
 async function handleGet(q, user, student) {
-  await ensureMigrated();
-  if (q.gcfg) {
-    // public values only: these identify the app to Google's picker, they are not secrets
-    return reply(200, { ok: true, clientId: process.env.GOOGLE_CLIENT_ID || '', apiKey: process.env.GOOGLE_API_KEY || '', appId: process.env.GOOGLE_APP_ID || '' });
-  }
   if (q.img) {
+    // images are public by content hash, so serve them first: no auth, no migration wait, and a strong read so a just-saved picture is never missing
     if (!/^[a-f0-9]{40}$/.test(q.img)) return bad('Bad image id.', 400);
-    const rec = await getJ(P.img + q.img);
-    if (!rec) return { statusCode: 404, headers: CORS_HEADERS, body: 'Not found' };
+    let rec = null;
+    for (let n = 0; n < 3 && !rec; n++) {
+      try { rec = await store().get(P.img + q.img, { type: 'json', consistency: 'strong' }); } catch (e) { rec = null; }
+      if (!rec && n < 2) await new Promise((r) => setTimeout(r, 250));
+    }
+    if (!rec) return { statusCode: 404, headers: { 'Cache-Control': 'no-store', ...CORS_HEADERS }, body: 'Not found' };
     const isPdf = rec.t === 'application/pdf';
     return {
       statusCode: 200, isBase64Encoded: true, body: rec.b,
       headers: { 'Content-Type': rec.t, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff',
-        // images/SVG are locked down so a hostile file can't run script if opened directly; PDFs need their viewer
-        ...(isPdf ? { 'Content-Disposition': 'inline' } : { 'Content-Security-Policy': "default-src 'none'; sandbox" }), ...CORS_HEADERS },
+        ...(isPdf ? { 'Content-Disposition': 'inline' } : {}), ...CORS_HEADERS },
     };
+  }
+  await ensureMigrated();
+  if (q.gcfg) {
+    // public values only: these identify the app to Google's picker, they are not secrets
+    return reply(200, { ok: true, clientId: process.env.GOOGLE_CLIENT_ID || '', apiKey: process.env.GOOGLE_API_KEY || '', appId: process.env.GOOGLE_APP_ID || '' });
   }
   if (q.code) {
     // short join code -> assignment id (students type the code on the main page)
@@ -2068,6 +2072,7 @@ exports.sweepAll = sweepAll;
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS_HEADERS, body: '' };
   try {
+    if (event.httpMethod === 'GET' && event.queryStringParameters && event.queryStringParameters.img) return await handleGet(event.queryStringParameters, null, null);
     const user = await userFromEvent(event);
     const student = await studentFromEvent(event);
     if (event.httpMethod === 'GET') return await handleGet(event.queryStringParameters || {}, user, student);

@@ -12557,7 +12557,7 @@ function fxCreditPill(h){if(!h)return;let e=document.getElementById('fx-credit')
 
 <script id="ea-imgretry">
 /* a picture that fails once (a slow network, a cold server) gets one fresh try before it shows as a broken icon */
-document.addEventListener('error',function(ev){var i=ev.target;if(!i||i.tagName!=='IMG'||i.__r)return;var u=i.getAttribute('src')||'';if(!/data\?img=[a-f0-9]{40}/.test(u))return;i.__r=1;setTimeout(function(){i.src=u+(u.indexOf('&')<0?'&':'&_')+'r='+Date.now()},700)},true);
+document.addEventListener('error',function(ev){var i=ev.target;if(!i||i.tagName!=='IMG')return;var u=i.getAttribute('src')||'';if(!/data\?img=[a-f0-9]{40}/.test(u))return;var k=(i.__r||0)+1;if(k>5)return;i.__r=k;var b=u.replace(/[&]_?r=\d+/,'');setTimeout(function(){i.src=b+(b.indexOf('?')<0?'?':'&')+'r='+Date.now()},k*900)},true);
 </script>
 <script id="ea-fonts">
 /* Font choices for printed pages and the student test page. All of these are built in, so they print the same everywhere. */
@@ -14873,7 +14873,7 @@ td.c,th.c{text-align:center}tr{break-inside:avoid}thead{display:table-header-gro
 .wl{position:absolute;border:1.2pt solid #000;border-radius:.05in;display:block;box-sizing:border-box}.eb{position:absolute;display:block;box-sizing:border-box}.eb.box{border:1.2pt solid #000;border-radius:.05in}.eb.lined{border:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent .285in,#8a8a8a .285in,#8a8a8a .3in)}.eb.blank{border:.5pt dashed #bbb;border-radius:.05in}.cx.wd2{font-size:11pt;font-weight:800;color:#111}
 .sb{position:absolute;border:1.3pt solid #000;box-sizing:border-box;display:block;background:transparent}.sb.on{background:#000}.bd{position:absolute;background:#efefef;display:block;border-radius:.05in}.idb{position:absolute;background:var(--cream,#fff);border:1pt solid #000;border-radius:.1in;display:block}
 .cx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:7pt;color:#222}.cx.lb{font-weight:700;font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase}.cx.dg{font-size:6.5pt;color:#444}.cx.rn{font-size:8.5pt;font-weight:700;transform:translate(-100%,-50%)}.cx.il{font-size:5.5pt;color:#999}.cx.ig{font-size:5pt;color:#999}.cx.wd{font-size:10pt;font-weight:700;color:#111}.cx.cn{font-size:7pt;font-weight:800;max-width:1.2in;overflow:hidden;text-overflow:ellipsis}.tm{position:absolute;width:.1in;height:.05in;background:#000;display:block}.wb{position:absolute;width:.17in;height:.17in;border:1pt solid #000;display:block;box-sizing:border-box;background:var(--cream)}.cx.lb2{font-size:7pt;font-weight:700}.cx.qc{font-size:6.5pt;color:#444}.qrb{position:absolute;background:var(--cream)}.qrb svg{width:100%;height:100%;display:block}
-.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}
+.sht{position:absolute;font-size:13pt;font-weight:800;line-height:1.15;max-height:.4in;overflow:hidden}.shs{position:absolute;font-size:8.5pt;color:#555}.sht2{position:absolute;font-size:7pt;color:#555;line-height:1.25;max-height:.6in;overflow:hidden}.rcr{position:absolute;font-size:8.5pt;line-height:1.2;max-height:.44in;overflow:hidden;color:#111}.rcr b{font-weight:700}.rcr span{font-size:7pt;color:#555}.rl{position:absolute;height:0;border-top:.5pt solid #bbb;left:.5in;width:6in;display:block}
 .sfl{position:absolute;border-bottom:1pt solid #000;font-size:9.5pt;height:.26in;display:flex;align-items:flex-end;gap:5pt;padding-bottom:1pt}.sfl{overflow:hidden}.sfl .fv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}.sfl span{flex:none;font-size:6.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
 .sech{border-top:3pt solid #111;padding-top:6pt;margin:2pt 0 10pt}.sl2{font-size:${sz-2}pt;text-transform:uppercase;letter-spacing:.12em;color:#555;font-weight:700}.ins.sp{border-width:2pt}
 .un[data-odd]{break-before:page;page-break-before:page}.blankpg{break-before:page;page-break-before:page;min-height:2in;display:flex;align-items:flex-end;justify-content:center;color:#999;font-size:8pt;padding-bottom:4in}.stop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:7.6in;border:7pt solid #111;border-radius:12pt;padding:30pt;break-inside:avoid}
@@ -15075,6 +15075,31 @@ function drawE(X,f,at,stu){let s='';
     if(!(stu&&stu.sid))s+=at(4.1,R.y+.1,'Name','lb','transform:translate(0,-50%)')+`<i style="position:absolute;left:4.65in;top:${f(R.y+.17)}in;width:1.9in;border-bottom:1pt solid #000;display:block"></i>`;
     s+=`<i class="eb ${st}" style="left:${f(R.x)}in;top:${f(R.y+.24)}in;width:${f(R.w)}in;height:${f(R.h-.24)}in"></i>`});
   return s}
+
+/* scannable rubric sheets: one bubble per point value on every criterion row */
+const rubItems=t=>numbered(t,{},0).filter(x=>x.q.rubric&&x.q.rubric.length);
+function rubVals(r,q){const k=r.kind||'std',mx=+r.maxPoints||0;
+  if(k==='check')return[{v:0,l:'No'},{v:mx,l:'Met'}];
+  if(k==='deduct'){const pen=+r.penalty||1,m=Math.min(12,Math.floor(mx/pen));return Array.from({length:m+1},(_,i)=>({v:i?-i*pen:0,l:String(i)}))}
+  if(Array.isArray(r.opts)&&r.opts.length){const seen={},o=[];r.opts.slice().sort((a,b)=>+a.pts-+b.pts).forEach(x=>{if(seen[+x.pts])return;seen[+x.pts]=1;o.push({v:+x.pts,id:x.id,l:fmt(+x.pts)})});return o.slice(0,14)}
+  const st=q.rubricHalf?.5:1,n=Math.floor(mx/st+1e-9);let sd=1;while(n/sd+1>13)sd++;const a=[];for(let i=0;i<=n;i+=sd)a.push({v:st*i,l:fmt(st*i)});if(a[a.length-1].v!==st*n)a.push({v:st*n,l:fmt(st*n)});return a}
+const rubPages=it=>{const R=it.q.rubric,pg=[];for(let i=0;i<R.length;i+=13)pg.push(R.slice(i,i+13).map((_,j)=>i+j));return pg};
+function rubGeo(it,pi){return rubPages(it)[pi].map((ri,j)=>{const r=it.q.rubric[ri],vals=rubVals(r,it.q),pb=Math.min(.31,3.3/vals.length),y=1.5+j*.52;
+  return{ri,r,y,vals:vals.map((v,i)=>Object.assign({},v,{x:3.2+pb*(i+.5),y:y+.12}))}})}
+function drawR(X,f,at,bub,stu){let s='';const it=X.it,q=it.q,sb='width:.17in;height:.17in;border-radius:50%';
+  s+=`<div class="sht" style="left:.5in;top:.3in;width:4.6in">${e(X.test)}</div><div class="shs" style="left:.5in;top:.62in;width:4.6in">Rubric · Question ${it.n}${X.of>1?' · page '+(X.pi+1)+' of '+X.of:''} · ${fmt(QP(q))} pts</div>`;
+  s+=stu&&stu.name?`<div class="shs" style="left:.5in;top:.86in;width:4.6in;color:#000">Student: ${e(stu.name)}</div>`:`<div class="shs" style="left:.5in;top:.86in;color:#000">Student</div><i style="position:absolute;left:1.05in;top:1.02in;width:2.6in;border-bottom:1pt solid #000;display:block"></i>`;
+  s+=`<div class="sht2" style="left:.5in;top:1.1in;width:4.6in">${e(pl(q.stem).slice(0,150))}</div>`;
+  X.geo.forEach(g=>{const r=g.r,k=r.kind||'std';
+    s+=`<div class="rcr" style="left:.5in;top:${f(g.y-.07)}in;width:2.55in"><b>${e(r.criterion||'Criterion '+(g.ri+1))}</b>${k==='check'?' (met or not)':k==='deduct'?' (count, −'+fmt(+r.penalty||1)+' each)':''}<br><span>${e(String(r.description||'').slice(0,80))}</span></div>`;
+    g.vals.forEach(v=>{s+=bub(v.x-.085,v.y-.085,false,'',sb)+at(v.x,v.y+.19,v.l,'dg')});
+    s+=`<i class="rl" style="top:${f(g.y+.44)}in"></i>`});
+  if(X.last)s+=at(.5,8.62,'Total score  ______ / '+fmt(QP(q)),'lb','transform:translate(0,-50%)');
+  return s}
+function rubSheets(t,o){const its=rubItems(t);if(!its.length)return'<p>No rubrics have been added to this assessment.</p>';
+  const cl=(APP.classes||[]).find(x=>x.id===o.sheetCls),list=cl?(cl.students||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(x=>({name:x.name,sid:x.sid})):Array.from({length:Math.max(1,o.rubCopies||1)},()=>null);
+  let out='';list.forEach(st=>its.forEach(it=>{const pg=rubPages(it);pg.forEach((_,pi)=>{const X={kind:'R',it,pi,of:pg.length,test:t.title||'Assessment',geo:rubGeo(it,pi),last:pi===pg.length-1,payload:['EA1',t.id,0,'R',it.n+':'+pi].join('|')};
+    out+=`<div class="pg">${sheetHtml(t,o,0,0,st,X)}</div>`})}));return out}
 function sheetGeom(t,o,ver,page){
   const c=cfgOf(t,o),all=sheetRows(t,o,ver),PER=perCol(c);
   const mxo=Math.min(6,Math.max(2,c.opts||Math.max(2,...all.map(x=>(x.q.options||[]).length))));
@@ -15098,8 +15123,9 @@ function sheetHtml(t,o,ver,page,stu,X){
   let h=`<div class="sf">`;
   [.18,.12,.12,.12].forEach((s,i)=>{h+=`<i class="an" style="left:${f(ANC[i][0])}in;top:${f(ANC[i][1])}in;width:${f(s*2)}in;height:${f(s*2)}in"></i>`});
   g.bands.forEach(b=>{h+=`<i class="bd" style="left:${f(b.x)}in;top:${f(b.y)}in;width:${f(b.w)}in;height:${f(b.h)}in"></i>`});
-  const E=X&&X.kind==='E';
-  if(E)h+=drawE(X,f,at,stu);
+  const Rk=X&&X.kind==='R',E=X&&(X.kind==='E'||Rk);
+  if(X&&X.kind==='E')h+=drawE(X,f,at,stu);
+  if(Rk)h+=drawR(X,f,at,bub,stu);
   if(!E)h+=`<div class="sht" style="left:.8in;top:.1in;width:2.9in">${e(c.title||t.title||'Answer sheet')}</div><div class="shs" style="left:.8in;top:.5in;width:2.9in">${X?e(X.title):'Answer sheet'+(g.pages>1?' · Sheet '+(page+1)+' of '+g.pages:'')}</div>`;
   let y=.72;
   if(!E){if(c.name||stu){h+=`<div class="sfl" style="left:.8in;top:${y+.04}in;width:2.9in"><span>Name</span><i class="fv">${stu?e(stu.name):''}</i></div>`;y+=.34}
@@ -15124,7 +15150,7 @@ function sheetHtml(t,o,ver,page,stu,X){
   for(let cc=0;cc<g.cols;cc++){const r0=g.rows.find(r=>r.col===cc);if(!r0)continue;for(let i=0;i<g.mxo;i++)h+=at(r0.x0+.5+g.bp*(i+.5),GY-.27,lab(c,i),'dg')}
   g.rows.forEach(r=>{h+=tm(r.mark.x,r.y)+at(r.x0+.38,r.y,r.n,'rn');r.opts.forEach((p,i)=>{h+=bub(p.x-(c.shape==='oval'?c.bsize*.675:c.bsize/2),p.y-(c.shape==='oval'?c.bsize*.45:c.bsize/2),false,`data-n="${r.n}" data-p="${i}"`)+(c.inside?at(p.x,p.y,lab(c,i),'il'):'')})});
   if(X&&X.kind==='W')h+=drawW(X,f,at,bub);
-  const qu=X?X.payload+(X.kind==='E'&&stu&&stu.sid?'|'+String(stu.sid).padStart(6,'0'):''):o.qrUrl;
+  const qu=X?X.payload+(X.kind!=='W'&&stu&&stu.sid?'|'+String(stu.sid).padStart(6,'0'):''):o.qrUrl;
   if(qu){let svg='';try{const q=qrcode(0,'L');q.addData(qu);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}
     if(svg)h+=`<div class="qrb" style="left:${QRB.x}in;top:${QRB.y}in;width:${QRB.s}in;height:${QRB.s}in">${svg}</div>`+at(QRB.x-.08,QRB.y+.25,(X?'Page code':'Scan to turn in'),'lb2','transform:translate(-100%,-50%)')+(!X&&o.qrCode?at(QRB.x-.08,QRB.y+.42,'or enter code <b>'+e(o.qrCode)+'</b>','qc','transform:translate(-100%,-50%)'):'');}
   return h+'</div>';}
@@ -15262,6 +15288,7 @@ const KINDS=[
  ['gradebook','Gradebook','Every student by every assignment',2],
  ['roster','Roster and attendance','Names with blank columns',2],
  ['rubric','Scoring rubrics','Blank rubric grids to mark by hand',1],
+ ['rubsheet','Scannable rubric sheets','Mark scores by hand, then scan them in',1],
  ['survey','Survey results','Charts and responses on paper',3],
  ['page','Print this page','Whatever you are looking at, without the menus',4]];
 const kindOf=k=>KINDS.find(x=>x[0]===k)||KINDS[0];
@@ -15283,6 +15310,7 @@ function build(){
   else if(k==='results'){const subs=resultSubs(t);if(PR.sid!=='all'){const s=subs.find(x=>x.id===PR.sid)||(APP.submissions||[]).find(x=>x.id===PR.sid);body=s?`<div class="pg">${studentReport(t,s,o)}</div>`:'<p>No submission selected.</p>'}else body=subs.length?massResults(t,subs,o):'<p>No submitted work yet.</p>'}
   else if(k==='summary'){const subs=resultSubs(t);body=subs.length?`<div class="pg">${classSummary(t,subs,o)}</div>`:'<p>No submitted work yet.</p>'}
   else if(k==='rubric')body=blankRubric(t,o);
+  else if(k==='rubsheet')body=rubSheets(t,o);
   else if(k==='survey')body=surveyResults(t,o);
   return{title:t.title||'Print',html:wrap(t.title||'Print',body,o)};}
 const sel=(id,opts,val,on)=>`<select class="form-control" id="${id}" onchange="${on}">${opts.map(([v,l])=>`<option value="${e(v)}" ${String(v)===String(val)?'selected':''}>${e(l)}</option>`).join('')}</select>`;
@@ -15323,7 +15351,7 @@ function secPanel(){const t=curTest();if(!t||!secOn(t))return'';
 window.prSecIns=(id,v)=>{PR.o.secIns=PR.o.secIns||{};PR.o.secIns[id]=v;preview()};
 function panel(){
   const k=PR.kind,K=kindOf(k);let h='';
-  const needT=['paper','key','sheet','results','summary','rubric','survey'].includes(k),needC=['gradebook','roster'].includes(k);
+  const needT=['paper','key','sheet','results','summary','rubric','rubsheet','survey'].includes(k),needC=['gradebook','roster'].includes(k);
   const fontSel=()=>{const t=curTest();const v=PR.o.font!==undefined?PR.o.font:((t&&t.font)||'');return `<label class="form-label" style="margin-top:8px">Font</label>${sel('pr-f',Object.keys(window.EA_FONTS).map(x=>[x,window.EA_FONTS[x].n+' — '+window.EA_FONTS[x].d.split('.')[0]]),v,"prSet('font',this.value)")}`};
   if(k==='page')return `<p style="margin:0 0 10px">Prints the page you are on with the menus hidden. Close this window first if you want the page behind it.</p><button class="btn btn-primary" onclick="prPage()">Print this page</button>`;
   if(needT){const l=k==='survey'?tests().filter(t=>t.kind==='survey'):tests().filter(t=>t.kind!=='survey');
@@ -15334,6 +15362,7 @@ function panel(){
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
     ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
   if(k==='sheet')h+=sheetPanel()+upPanel()+idPanel();
+  if(k==='rubsheet')h+=`<div class="pr-sec"><b>Who it is for</b>${sel('pr-rc',[['','Blank sheets (pick the student when scanning)'],...(APP.classes||[]).map(c=>[c.id,c.name+' · one per student'])],PR.o.sheetCls||'',"prSet('sheetCls',this.value)")}${PR.o.sheetCls?'':`<label class="form-label" style="margin-top:8px">Copies of each</label>${sel('pr-rn',[1,2,3,5,10,20,30].map(n=>[n,n]),PR.o.rubCopies||1,"prSet('rubCopies',+this.value)")}`}</div>`;
   if(k==='key'||k==='sheet')h+=`<div class="pr-g"><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>`;
   if(k==='results'||k==='summary'){const t=curTest(),subs=t?subsOf(t):[];const cl=[...new Set(subs.flatMap(classOfSub))];const sl=t?resultSubs(t).slice().sort((a,b)=>(a.studentName||'').localeCompare(b.studentName||'')):[];
     if(cl.length>1||PR.cls!=='all')h+=`<label class="form-label" style="margin-top:8px">Class</label>${sel('pr-cl',[['all','All classes'],...cl.map(i=>[i,clsName(i)||i])],PR.cls,"prPick('cls',this.value)")}`;
@@ -15416,13 +15445,13 @@ function readSheet(img,t,opt){
     return m.map((o,i)=>{if(o)return o;let pr=null,nx=null;for(const j of fnd){if(j<i)pr=j;else if(j>i&&nx==null)nx=j}
       let g=pr!=null&&nx!=null?m[pr].map((v,k)=>v+(m[nx][k]-v)*(i-pr)/(nx-pr)):pr!=null?m[pr]:nx!=null?m[nx]:[0,0];
       const r2=findMark(pts[i].x,pts[i].y,g,retry,retry);return r2||g})};
+  const qd=qrDecode(P,H);if(qd&&/^EA1\|[^|]*\|[^|]*\|R\|/.test(qd))opt.noMarks=true;
   const idPts=Array.from({length:10},(_,d)=>({x:IDMARK,y:IDY(d)}));
   const idM=track(idPts,.07,.06,.05);
   const gOff=[med(idM.map(o=>o[0])),med(idM.map(o=>o[1]))];
   const pick=(list,th,offf)=>{const m=list.map((p,i)=>dark(p.x,p.y,offf?offf(i):gOff));const sorted=m.map(x=>x.d).sort((a,b)=>b-a),mx=sorted[0];if(mx<th)return{i:-1,m};if(sorted[1]>=mx*.6&&sorted[1]>=th)return{i:-2,m};return{i:m.findIndex(x=>x.d===mx),m}};
   const readId=(n,posf)=>{let s='',ok=true;for(let k=0;k<n;k++){const p=pick(Array.from({length:10},(_,d)=>posf(k,d)),.3,d=>idM[d]);if(p.i<0){s+='?';ok=false}else s+=p.i}return{str:s,val:ok?s:null}};
   const sidR=readId(6,idPos),cnoR=readId(4,cidPos);
-  const qd=qrDecode(P,H);
   if(qd&&qd.indexOf('EA1|')===0){const xp=qd.split('|');
     if(xp[1]!==t.id)return{ok:false,err:'This page is from a different test. Check the test chosen above.',P};
     const xv=+xp[2]||0,o2=opt.o||{},ans=[],marks=[],inkOf=(x,y,w,h)=>{let n=0,c=0;const[u0,v0]=proj(H,x+w/2,y+h/2),ref=Math.max(40,P.mean(Math.round(u0),Math.round(v0),Math.round(pxin*.6)));for(let j=0;j<22;j++)for(let i=0;i<50;i++){const xx=x+.08+(w-.16)*i/49,yy=y+.08+(h-.16)*j/21,[u,v]=proj(H,xx,yy),g=bil(P,u+gOff[0],v+gOff[1]);if(xx>3.95&&xx<5.5&&yy<2.6&&x<6)continue;n++;if(g<ref*.5)c++}return c/n};
@@ -15440,11 +15469,16 @@ function readSheet(img,t,opt){
           let lastD=-1;for(let k=I;k<parts.length;k++)if(parts[k]>=0)lastD=k;let dp='';for(let k=I;k<parts.length;k++){const v=parts[k];if(v>=0)dp+=v;else if(k>lastD&&v===-1)dp+='0';else{dp+='?';bad=true}}
           raw=(neg?'-':'')+(ip||'0')+(p.cf.d?'.'+dp:'');if(bad)status='faint';else value=String(parseFloat(raw))}
         ans.push({n:p.n,key:p.key,type:'short',kind:'num',status,value,raw,ord:[]})})}
+    else if(xp[3]==='R'){const rp=(xp[4]||'').split(':').map(Number),it=numbered(t,o2,0).find(x=>x.n===rp[0]);
+      if(!it||!it.q.rubric||!rubPages(it)[rp[1]])return{ok:false,err:'This rubric page does not match the current test. Reprint the rubric sheets.',P};
+      pkey='R'+rp[0]+'.'+rp[1];plabel='Rubric Q'+rp[0]+(rubPages(it).length>1?' page '+(rp[1]+1):'');
+      rubGeo(it,rp[1]).forEach(g=>{const pk=pick(g.vals.map(v=>({x:v.x,y:v.y})),.3);pk.m.forEach((m,i)=>marks.push({u:m.u,v:m.v,on:pk.i===i,bad:pk.i===-2}));
+        const cv=pk.i>=0?g.vals[pk.i]:null;ans.push({n:'Q'+rp[0]+'.'+(g.ri+1),key:it.key+'#'+g.ri,qKey:it.key,ri:g.ri,type:'rubric',kind:'rubric',label:g.r.criterion||'Criterion '+(g.ri+1),vals:g.vals,status:pk.i>=0?'ok':pk.i===-2?'multi':'blank',value:cv?cv.v:undefined,ord:[]})})}
     else{const regs=xp[4].split(';').map(x=>x.split(':').map(Number));pkey='E'+regs.map(r=>r[0]+'.'+r[1]).join('+');const nb=numbered(t,o2,xv);
       regs.forEach(([n,pg,of,sl])=>{const it=nb.find(x=>x.n===n);if(!it)return;const R=eRect({s:sl});plabel='Essay Q'+n+(of>1?' page '+(pg+1)+' of '+of:'');
         ans.push({n,key:it.key,type:'essay',kind:'essay',p:pg,of,status:'ok',blank:inkOf(R.x,R.y+.24,R.w,R.h-.24)<.0015,img:warpCrop(P,H,R.x,R.y,R.w,R.h,100),ord:[]})})}
-    const psid=xp[3]==='E'?(xp[5]||null):sidR.val;
-    return{ok:true,ver:xv,verMarked:true,page:0,pages:1,xkind:xp[3],pkey,plabel,sid:psid,sidRead:psid||'',cno:xp[3]==='E'?null:cnoR.val,cnoRead:'',ans,marks,tm:[],P,pxin,oriented:A.oriented,anchors:A.pts,markHits:0,markTotal:0}}
+    const psid=xp[3]==='E'||xp[3]==='R'?(xp[5]||null):sidR.val;
+    return{ok:true,ver:xv,verMarked:true,page:0,pages:1,xkind:xp[3],pkey,plabel,sid:psid,sidRead:psid||'',cno:xp[3]==='E'||xp[3]==='R'?null:cnoR.val,cnoRead:'',ans,marks,tm:[],P,pxin,oriented:A.oriented,anchors:A.pts,markHits:0,markTotal:0}}
   const cfg=cfgOf(t,opt.o||{}),hasVer=(cfg.versions||1)>1,hasPg=sheetGeom(t,opt.o||{},0,0).pages>1,vv=hasVer?pick([0,1,2,3].map(verPos),.35):{i:-1},pg=hasPg?pick([0,1,2,3].map(pgPos),.35):{i:-1};
   let ver=vv.i>=0?vv.i:(opt.ver!=null?opt.ver:null);
   if(ver==null){if((cfg.versions||1)>1)return{ok:false,needVer:true,err:'The version bubble was not filled in.',P,sid:sidR.val,sidRead:sidR.str,cno:cnoR.val};ver=0}
@@ -15490,8 +15524,13 @@ const scRoster=()=>{const c=(APP.classes||[]).find(x=>x.id===SC.cid);return c?(c
 const scKey=s=>s.key||s.id;
 function scScore(it){const t=scTest();const sub={answers:Object.assign({},it.edits),testId:t.id};try{autoScore(sub,t)}catch(x){}
   const rows=it.res.ok?it.res.ans.filter(a=>a.type&&(a.kind==='num'||!a.kind)):[];let got=0,max=0;rows.forEach(a=>{const q=numbered(t,{},it.res.ver).find(x=>x.key===a.key);if(!q)return;max+=QPT(q.q);got+=qAward(q.q,a.key,sub)});return{got,max}}
+function scRubVal(it,a){const f=it.fix[a.key];if(f!==undefined)return f===''?undefined:+f;return a.value}
+function scRubCard(it,i){const r=it.res,ro=scRoster(),stu=it.stu||'',tot=r.ans.reduce((n,a)=>n+(scRubVal(it,a)||0),0),fl=r.ans.filter(a=>a.status!=='ok'&&it.fix[a.key]===undefined).length;
+  return `<div class="sc-card"><div class="sc-top"><canvas id="sc-cv-${i}" class="sc-cv"></canvas><div class="sc-info"><b>${e(it.name)}</b><div class="sm">${e(r.plabel)}${r.sid?' · Student ID '+e(r.sid):' · no student on the sheet'}</div><label class="form-label">Student</label>${ro.length?`<select class="form-control" onchange="scStu(${i},this.value)"><option value="">Choose a student</option>${ro.map(s=>`<option value="${e(scKey(s))}" ${stu===scKey(s)?'selected':''}>${e(s.name)}${s.sid?' · '+e(s.sid):''}</option>`).join('')}</select>`:`<input class="form-control" placeholder="Student name" value="${e(it.free||'')}" oninput="scFree(${i},this.value)">`}<div class="sc-sc"><b>${fmt(tot)}</b> <span class="sm">rubric points read</span></div><div class="sm">${fl?fl+' criteri'+(fl===1?'on':'a')+' need a look':'Every criterion was read clearly'}</div></div></div>
+  <div class="sc-fl">${r.ans.map(a=>{const cur=scRubVal(it,a);return `<label class="sc-f"><b>${e(a.label)}</b>${a.status!=='ok'&&it.fix[a.key]===undefined?`<span class="tag">${a.status==='multi'?'two marks':'blank'}</span>`:''}<select onchange="scFix(${i},'${a.key}',this.value)"><option value="">No score</option>${a.vals.map(v=>`<option value="${v.v}" ${cur===v.v?'selected':''}>${e(v.l)}${v.id||a.vals.length?'':''}</option>`).join('')}</select></label>`}).join('')}</div><button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`}
 function scCard(it,i){
   const t=scTest(),r=it.res,ro=scRoster();
+  if(r.ok&&r.xkind==='R')return scRubCard(it,i);
   if(r.needVer)return `<div class="sc-card bad"><b>${e(it.name)}</b><div>The version bubble was not filled in. Which version is this?</div><div class="pr-act">${[0,1,2,3].map(v=>`<button class="btn btn-secondary" onclick="scVer(${i},${v})">Version ${LET[v]}</button>`).join('')}</div><button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;
   if(!r.ok)return `<div class="sc-card bad"><b>${e(it.name)}</b><div>${e(r.err)}</div><button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;
   const flag=r.ans.filter(a=>a.status!=='ok'),sc=scScore(it);
@@ -15505,7 +15544,7 @@ function scCard(it,i){
   <button class="btn btn-ghost" onclick="scDrop(${i})">Remove</button></div>`;}
 function scExpected(t,ver){try{return sheetPlan(t,{},ver||0)}catch(x){return[]}}
 function scChecklist(t){
-  const G={};SC.items.forEach(it=>{if(!it.res||!it.res.ok)return;const k=it.res.sid?'s'+it.res.sid:(it.stu?'u'+it.stu:'x');(G[k]=G[k]||{list:[],it}).list.push(it)});
+  const G={};SC.items.forEach(it=>{if(!it.res||!it.res.ok||it.res.xkind==='R')return;const k=it.res.sid?'s'+it.res.sid:(it.stu?'u'+it.stu:'x');(G[k]=G[k]||{list:[],it}).list.push(it)});
   const ks=Object.keys(G);if(!ks.length)return'';const ex0=scExpected(t,G[ks[0]].it.res.ver);if(ex0.length<2)return'';
   return `<div class="sc-chk"><b>Every student has ${ex0.length} pages. Scan all of them.</b>${ks.map(k=>{const g=G[k],it=g.it,ex=scExpected(t,it.res.ver),seen=new Set(g.list.map(x=>x.res.pkey)),stu=scRoster().find(s=>scKey(s)===it.stu),nm=stu?stu.name:(it.free||scWho(it.res.sid)||(it.res.sid?'ID '+it.res.sid:'Unknown student')),miss=ex.filter(x=>!seen.has(x.k));
     return `<div class="sc-cr"><span class="nm">${e(nm)}</span>${ex.map(x=>`<span class="sc-chip ${seen.has(x.k)?'ok':'bad'}">${seen.has(x.k)?'✓':'Missing'} ${e(x.label)}</span>`).join('')}${miss.length?'':'<span class="sm">All pages scanned</span>'}</div>`}).join('')}</div>`}
@@ -15514,7 +15553,7 @@ function scRender(){
   l.innerHTML=(SC.items.length?scChecklist(t)+SC.items.map(scCard).join(''):`<div class="sm" style="padding:14px 4px">Add photos of completed answer sheets. Each photo needs all four black corner squares in view.${exn>1?' Each student has <b>'+exn+' pages</b> for this test (multiple choice, short answers and essays). Scan every page.':''}</div>`);
   SC.items.forEach((it,i)=>{const c=$('sc-cv-'+i);if(c&&it.res.ok)drawOverlay(it.res,c,220)});
   const ready=SC.items.filter(x=>x.res.ok&&(x.stu||x.free));$('sc-go').disabled=!ready.length;$('sc-go').textContent=ready.length?'Record '+ready.length+' result'+(ready.length===1?'':'s'):'Record results';}
-function scApply(it){it.edits=toAnswers(it.res);Object.keys(it.fix).forEach(k=>{const v=it.fix[k],a=it.res.ans.find(x=>x.key===k);if(v===''){delete it.edits[k]}else if(a)it.edits[k]=a.kind==='num'?String(v).trim():a.type==='mc'?a.ord[+v]:[a.ord[+v]]})}
+function scApply(it){if(it.res.xkind==='R'){it.edits={};return}it.edits=toAnswers(it.res);Object.keys(it.fix).forEach(k=>{const v=it.fix[k],a=it.res.ans.find(x=>x.key===k);if(v===''){delete it.edits[k]}else if(a)it.edits[k]=a.kind==='num'?String(v).trim():a.type==='mc'?a.ord[+v]:[a.ord[+v]]})}
 window.scStu=(i,v)=>{SC.items[i].stu=v;scRender()};window.scFree=(i,v)=>{SC.items[i].free=v;$('sc-go').disabled=!SC.items.some(x=>x.res.ok&&(x.stu||x.free))};
 window.scFix=(i,k,v)=>{SC.items[i].fix[k]=v;scApply(SC.items[i]);scRender()};
 window.scDrop=i=>{SC.items.splice(i,1);scRender()};
@@ -15528,14 +15567,18 @@ window.scFiles=async files=>{files=[].slice.call(files);const t=scTest();if(!t)r
   for(const f of [].slice.call(files)){await new Promise(r=>setTimeout(r,20));let res,img;try{img=await loadImg(f);res=readSheet(img,t,{o:{}})}catch(x){res={ok:false,err:x.message}}
     const it={name:f.name||'Photo',res,img,fix:{},edits:{},stu:''};if(res.ok){scApply(it);scMatch(it)}else if(res.needVer)scMatch(it);SC.items.push(it);scRender()}
   busy.style.display='none'};
-window.scGo=()=>{const t=scTest();let done=0,names=[];const iso=new Date().toISOString();
+function scRubApply(it,sub){sub.rubricScores=sub.rubricScores||{};sub.rubricPicks=sub.rubricPicks||{};
+  it.res.ans.forEach(a=>{const v=scRubVal(it,a),k=a.qKey;sub.rubricScores[k]=sub.rubricScores[k]||{};if(v===undefined){delete sub.rubricScores[k][a.ri];return}sub.rubricScores[k][a.ri]=v;const o=a.vals.find(x=>x.v===v&&x.id);if(o){sub.rubricPicks[k]=sub.rubricPicks[k]||{};sub.rubricPicks[k][a.ri]=o.id}});
+  try{recalcAndSave(sub.id)}catch(x){}}
+window.scGo=()=>{const t=scTest();let done=0,skip=0,names=[];const iso=new Date().toISOString();
   const a=(APP.assignments||[]).find(x=>x.testId===t.id&&(!SC.cid||(x.classIds||[]).includes(SC.cid)));
   SC.items.filter(x=>x.res.ok&&(x.stu||x.free)).forEach(it=>{const stu=scRoster().find(s=>scKey(s)===it.stu),name=stu?stu.name:(it.free||'').trim();if(!name)return;
     let sub=(APP.submissions||[]).find(s=>s.testId===t.id&&!s.sample&&s.status==='submitted'&&(stu?(s.studentKey===scKey(stu)||s.studentId===scKey(stu)):s.studentName===name)&&(!a||!s.assignmentId||s.assignmentId===a.id));
+    if(it.res.xkind==='R'){if(!sub){skip++;return}scRubApply(it,sub);done++;names.push(name);return}
     if(!sub){sub={id:uid(),testId:t.id,assignmentId:a?a.id:undefined,studentKey:stu?scKey(stu):undefined,scanStudentKey:stu?scKey(stu):undefined,studentName:name,scanSid:it.res.sid||undefined,status:'submitted',startedAt:iso,submittedAt:iso,answers:{},scanned:true};APP.submissions.push(sub)}
     sub.answers=Object.assign(sub.answers||{},it.edits);sub.scanned=true;
       it.res.ans.filter(a=>a.img&&!a.blank).forEach(a=>{sub.scanPages=sub.scanPages||{};const sp=sub.scanPages[a.key]=sub.scanPages[a.key]||{};sp[a.p||0]=a.img;const list=Object.keys(sp).sort((x,y)=>x-y).map(k=>sp[k]);sub.uploads=sub.uploads||{};sub.uploads[a.key]=list;sub.answers[a.key]=fxUploadAnswerHtml(list);if(a.kind==='line'){sub.scanImg=sub.scanImg||{};sub.scanImg[a.key]=true}});try{autoScore(sub,t)}catch(x){}done++;names.push(name)});
-  try{save()}catch(x){}closeModal();toast(done+' result'+(done===1?'':'s')+' recorded. Written questions are waiting in grading.','success');try{window.showPage&&APP.currentPage==='grading'&&showPage('grading')}catch(x){}};
+  try{save()}catch(x){}closeModal();toast(done+' result'+(done===1?'':'s')+' recorded.'+(skip?' '+skip+' rubric sheet'+(skip===1?' had':'s had')+' no submission to score.':'')+(SC.items.some(x=>x.res.ok&&x.res.xkind!=='R')?' Written questions are waiting in grading.':''),'success');try{window.showPage&&APP.currentPage==='grading'&&showPage('grading')}catch(x){}};
 /* ───────── live scanning: the camera checks the sheet as you hold it, then you snip it ───────── */
 const LV={on:false,stream:null,auto:true,timer:null,stable:0,sig:'',snipSig:'',cv:null,n:0};
 function scCss(){if($('sc-css'))return;const st=document.createElement('style');st.id='sc-css';st.textContent=`
@@ -15627,7 +15670,7 @@ window.scStu2=async files=>{const E0=APP.currentStudentExam,box=$('sc-st');if(!E
     drawOverlay(res,$('sc-sv'),480);
     $('sc-use').onclick=()=>{const sub=E0.sub;sub.answers=sub.answers||{};Object.keys(ans).forEach(k=>{sub.answers[k]=ans[k]});try{save();saveLocalResume()}catch(x){}closeModal();try{renderStudentExam()}catch(x){}toast('Answers filled in from your sheet.','success')}}
   catch(x){box.innerHTML=`<div style="color:var(--rust,#b3261e)">${e(x.message)}</div>`}};
-window.eaScan={readQr,prep,findAnchors,readSheet,sheetGeom,sheetHtml,toAnswers,loadImg,numbered,sheetPlan,numCols,numY,wPlan,wItems,eRect};
+window.eaScan={rubSheets,rubGeo,rubItems,readQr,prep,findAnchors,readSheet,sheetGeom,sheetHtml,toAnswers,loadImg,numbered,sheetPlan,numCols,numY,wPlan,wItems,eRect};
 
 /* ───────── student: turn in a paper answer sheet by photo (no exam screen) ───────── */
 const SS={a:null,t:null,name:'',pages:{},cur:{},ack:{},ver:null,need:1,ok:false,busy:false,err:''};
@@ -16436,7 +16479,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.7.1',date:'December 12, 2026',items:[
+const REL={v:'3.8.0',date:'2026-12-13',items:[
+'New: scannable rubric sheets. Print a sheet per student and question, fill one bubble per criterion by hand, then scan it in the scan center to enter the rubric scores.',
+'Fixed pictures that would not load: images are now served first, without a login or a wait, and retried several times.',
 'Removed explanatory notes and hints that only repeated what the screen already shows, including the read-only item note.',
 'Reorder questions in the builder with the up and down arrows or by dragging cards in the sidebar.',
 'Lock a question\u2019s position. Locked questions stay in their slot when questions are shuffled, on screen and on printed versions.',
@@ -16510,7 +16555,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.7.1';let shown=false;
+const BUILD='3.8.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
