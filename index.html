@@ -222,6 +222,15 @@ textarea.form-control{resize:vertical;min-height:80px}
 .q-type-btn:hover{border-color:var(--rust);background:var(--rust-pale)}
 .q-type-btn svg{width:20px;height:20px;margin:0 auto 4px;display:block;color:var(--ink)}
 .q-type-btn span{font-size:9px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);display:block;font-family:var(--f-body)}
+.q-type-grid{max-height:150px;min-height:48px;overflow-y:auto;resize:vertical;padding:2px;gap:5px;overscroll-behavior:contain}
+.q-type-btn{display:flex;align-items:center;gap:7px;padding:6px 8px;text-align:left;min-width:0}
+.q-type-btn svg{margin:0;width:16px;height:16px;flex:none}
+.q-type-btn span{text-align:left;font-size:9px;line-height:1.2;overflow:hidden;min-width:0}
+.qtg-head{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:2px 2px 7px;cursor:pointer;font:600 10px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.qtg-head svg{transition:transform .2s}.qtg-closed .qtg-head svg{transform:rotate(-90deg)}.qtg-closed .q-type-grid{display:none}.qtg-closed .qtg-head{padding-bottom:0}
+@media (prefers-reduced-motion:reduce){.qtg-head svg{transition:none}}
+.question-card-header>.flex-1{min-width:0}.question-card-header>button{flex:none}.question-card-header .type-chip{white-space:nowrap}
+.ro-note{border:1px dashed var(--border-dark);border-radius:var(--r-lg);padding:14px 16px;color:var(--ink-soft);font-size:14px}
 
 /* ── QUILL OVERRIDES ── */
 .ql-container{font-family:var(--f-body);font-size:16px;border-bottom-left-radius:var(--r);border-bottom-right-radius:var(--r);border-color:var(--border-dark)!important}
@@ -3942,8 +3951,8 @@ function renderBuilder(){
       <div class="builder-sidebar-header">
         <div style="font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;font-family:var(--f-body)">Questions</div>
         ${sxOn(t)?sxAddTargetPicker():''}
-        <div style="font-size:10px;color:var(--ink-soft);margin-bottom:8px;letter-spacing:.04em">Add question type:</div>
-        <div class="q-type-grid">
+        <div class="qtg-box ${qtgClosed()?'qtg-closed':''}"><button type="button" class="qtg-head" onclick="qtgToggle(this)" aria-expanded="${qtgClosed()?'false':'true'}"><span>Add a question</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="q-type-grid" title="Drag the bottom edge to make this taller or shorter">
           <div class="q-type-btn" onclick="addQuestion('mc')">
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
             <span>Multiple<br>Choice</span>
@@ -3964,7 +3973,7 @@ function renderBuilder(){
             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="10" rx="1"/><path d="M13 17h8M13 20h5"/></svg>
             <span>Passage /<br>Stimulus</span>
           </div>
-        </div>
+        </div></div>
       </div>
       <div class="builder-sidebar-body" id="q-sidebar-list">
         ${renderQSidebarList()}
@@ -3980,6 +3989,10 @@ function renderBuilder(){
   </div>`;
 }
 
+function qtgClosed(){try{return localStorage.getItem('ea_qtg')==='0'}catch(e){return false}}
+window.qtgToggle=function(b){const box=b.closest('.qtg-box');const c=box.classList.toggle('qtg-closed');b.setAttribute('aria-expanded',c?'false':'true');try{localStorage.setItem('ea_qtg',c?'0':'1')}catch(e){}};
+const qPrev=q=>{const t=(stripHtml(q.stem)||'').replace(/\s+/g,' ').trim();return t?(t.length>56?t.slice(0,56).trim()+'\u2026':t):'(No question text)'};
+const qChip=q=>q.ro?'Read-only':((window.QTL&&QTL(q))||(q.type==='mc'?'MC':q.type==='ms'?'MS':q.type==='short'?'Short':'Essay'));
 function renderQSidebarList(){
   const t=APP.currentTest;
   if(sxOn(t)) return sxRenderSidebar();
@@ -4005,8 +4018,8 @@ function renderQSidebarList(){
         <div class="question-card-header">
           <div class="question-number">${qNum++}</div>
           <div class="flex-1 overflow-hidden">
-            <div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${stripHtml(q.stem)||'(No question text)'}</div>
-            <div class="type-chip" style="margin-top:2px">${(window.QTL&&QTL(q))||(q.type==='mc'?'MC':q.type==='ms'?'MS':q.type==='short'?'Short':'Essay')}</div>
+            <div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sxE(qPrev(q))}</div>
+            <div class="type-chip" style="margin-top:2px">${qChip(q)}</div>
           </div>
           <button onclick="event.stopPropagation();removeQ(${i})" class="btn btn-ghost btn-icon btn-sm" style="opacity:.5">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -4041,6 +4054,7 @@ function selectQ(i){
   requestAnimationFrame(()=>initBuilderEditors(i));
 }
 
+window.setQRo=function(i,v){const q=APP.currentTest.questions[i];if(!q)return;if(v)q.ro=true;else delete q.ro;save();const el=document.getElementById('q-sidebar-list');if(el)el.innerHTML=renderQSidebarList();};
 function removeQ(i){
   if(!confirm(sxRemoveWarning())) return;
   APP.currentTest.questions.splice(i,1);
@@ -4112,6 +4126,7 @@ function renderStandardQEditor(i,q){
     
   </div>`:''}
   ${q.type==='essay'?`
+  <div class="form-group sv-hide"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:13px"><input type="checkbox" ${q.ro?'checked':''} onchange="setQRo(${i},this.checked)" style="margin-top:3px"><span><b>Read only, graded by you.</b> Students see this item but do not answer it. It has no submission, and you enter its score yourself when grading.</span></label></div>
   <div class="form-group sv-hide">
     <label class="form-label">Rubric (optional — for grading guidance)</label>
     <div id="rubric-${i}">
@@ -7549,7 +7564,7 @@ function renderStudentExam(){
       </div>
       <div class="q-nav-grid">
         ${fqs.map((qq,i)=>{
-          const isAns=sub.answers&&sub.answers[qq.key]!==undefined;
+          const isAns=(sub.answers&&sub.answers[qq.key]!==undefined)||!!(qq.q&&qq.q.ro);
           const isFlag=studentState.flagged&&studentState.flagged[qq.key];
           const cls=i===studentState.currentQ?'current':isFlag?'flagged':isAns?'answered':'unanswered';
           return`<div class="q-nav-dot ${cls}" onclick="sxGoTo(${i})">${i+1}</div>`;
@@ -8403,7 +8418,7 @@ function showCheckWork(){
         <div style="background:var(--paper-warm);border-radius:var(--r);padding:20px;margin-bottom:20px;border:1px solid var(--border)">
           <div class="q-nav-grid">
             ${fqs.map((qq,i)=>{
-              const isAns=sub.answers&&sub.answers[qq.key]!==undefined;
+              const isAns=(sub.answers&&sub.answers[qq.key]!==undefined)||!!(qq.q&&qq.q.ro);
               const isFlag=studentState.flagged&&studentState.flagged[qq.key];
               const cls=isFlag?'flagged':isAns?'answered':'unanswered';
               return`<div class="q-nav-dot ${cls}" onclick="sxGoTo(${i},true)" style="font-size:12px;width:38px;height:38px">${i+1}</div>`;
@@ -8730,7 +8745,7 @@ function flatQuestionsFromList(questions){
 ══════════════════════════════════════════════════════════ */
 
 function getEssayKeysForTest(t){
-  return flatQuestions(t).filter(f=>f.q.type==='essay').map(f=>f.key);
+  return flatQuestions(t).filter(f=>f.q.type==='essay'&&!f.q.ro).map(f=>f.key);
 }
 
 // Circulant assignment: with M reviewers and N reviews each, reviewer at
@@ -10283,7 +10298,7 @@ function sxQCard(q,i,num){
   const act=i===activeQIndex?'active':'';
   const rm=`<button onclick="event.stopPropagation();removeQ(${i})" class="btn btn-ghost btn-icon btn-sm" style="opacity:.5"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12"><path d="M6 18L18 6M6 6l12 12"/></svg></button>`;
   if(q.type==='passage') return `<div class="question-card ${act}" data-qi="${i}" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number" style="background:var(--burgundy)">${num}</div><div class="flex-1"><div style="font-size:12px;font-weight:600;letter-spacing:.04em">Passage</div><div class="type-chip" style="margin-top:2px">Stimulus</div></div>${rm}</div>${q.subQuestions&&q.subQuestions.length?`<div style="padding:0 12px 10px"><span class="text-xs text-muted">${q.subQuestions.length} sub-question${q.subQuestions.length!==1?'s':''}</span></div>`:''}</div>`;
-  return `<div class="question-card ${act}" data-qi="${i}" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number">${num}</div><div class="flex-1 overflow-hidden"><div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${stripHtml(q.stem)||'(No question text)'}</div><div class="type-chip" style="margin-top:2px">${q.type==='mc'?'MC':q.type==='ms'?'MS':q.type==='short'?'Short':'Essay'}</div></div>${rm}</div></div>`;
+  return `<div class="question-card ${act}" data-qi="${i}" onclick="selectQ(${i})"><div class="question-card-header"><div class="question-number">${num}</div><div class="flex-1 overflow-hidden"><div style="font-size:12px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sxE(qPrev(q))}</div><div class="type-chip" style="margin-top:2px">${qChip(q)}</div></div>${rm}</div></div>`;
 }
 function sxRenderSidebar(){
   const t=APP.currentTest;const act=sxActiveSectionId();
@@ -11059,6 +11074,7 @@ function fxUploadPanelHtml(key,q){
 const fxOrigRSSQ=window.renderSingleStudentQ;
 window.renderSingleStudentQ=function(q,key,a,fqs){
   const html=fxOrigRSSQ(q,key,a,fqs);
+  if(q&&q.ro&&q.type==='essay'){const rr=/<div class="flex justify-between items-center mb-2">\s*<div><\/div>[\s\S]*?<div class="essay-area"[^>]*>\s*<div id="essay-editor-[^"]*"[^>]*><\/div>\s*<\/div>/,note='<div class="ro-note">Read only. There is nothing to answer here. Your teacher scores this item.</div>';return rr.test(html)?html.replace(rr,()=>note):html+note;}
   if(!fxIsUploadQ(q))return html;
   const re=/<div class="flex justify-between items-center mb-2">\s*<div><\/div>[\s\S]*?<div class="essay-area"[^>]*>\s*<div id="essay-editor-[^"]*"[^>]*><\/div>\s*<\/div>/;
   const panel=fxUploadPanelHtml(key,q);
@@ -13490,9 +13506,10 @@ window.qtAvDay=(key,d)=>{const root=document.querySelector('.qt-av[data-key="'+k
   const panel=`<div class="form-group qt-panel" id="qt-panel-${i}">${QT[q.type].editor(i,q,qtIsSv())}</div>`;
   const m=h.indexOf('<div class="form-group sv-hide">\n    <label class="form-label">Answer Explanation');if(m>=0)return h.slice(0,m)+panel+h.slice(m);
   const e=h.lastIndexOf('</div>');return h.slice(0,e)+panel+h.slice(e);};}
-{const o=window.addQuestion;window.addQuestion=function(type){if(!QT[type])return o(type);const t=APP.currentTest;const q={type,stem:'',points:1,image:null};QT[type].init(q);if(typeof sxOn==='function'&&sxOn(t))q.sectionId=sxActiveSectionId();t.questions.push(q);activeQIndex=t.questions.length-1;save();renderBuilder();requestAnimationFrame(()=>initBuilderEditors(activeQIndex));};}
+{const o=window.addQuestion;window.addQuestion=function(type){if(type==='readonly'){o('essay');const t=APP.currentTest,q=t.questions[t.questions.length-1];q.ro=true;save();renderBuilder();requestAnimationFrame(()=>initBuilderEditors(activeQIndex));return}if(!QT[type])return o(type);const t=APP.currentTest;const q={type,stem:'',points:1,image:null};QT[type].init(q);if(typeof sxOn==='function'&&sxOn(t))q.sectionId=sxActiveSectionId();t.questions.push(q);activeQIndex=t.questions.length-1;save();renderBuilder();requestAnimationFrame(()=>initBuilderEditors(activeQIndex));};}
 window.QTL=q=>QT[q.type]?(QT[q.type].short||QT[q.type].label):null;
 function qtDecorateGrid(){const g=document.querySelector('#page-builder .q-type-grid');if(!g||!APP.currentTest)return;const sv=APP.currentTest.kind==='survey';g.querySelectorAll('.qt-btn').forEach(x=>x.remove());
+  if(!sv)g.insertAdjacentHTML('beforeend','<div class="q-type-btn qt-btn" title="Shown to students, nothing to answer. You score it yourself." onclick="addQuestion(\'readonly\')"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Read-only graded</span></div>');
   Object.keys(QT).forEach(k=>{if(sv?!QT[k].survey:!QT[k].assess)return;g.insertAdjacentHTML('beforeend',`<div class="q-type-btn qt-btn" onclick="addQuestion('${k}')"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${QT[k].icon}</svg><span>${QT[k].label.replace(' ','<br>')}</span></div>`);});
   if(sv){g.querySelectorAll('.q-type-btn:not(.qt-btn)').forEach(b=>{const t=(b.getAttribute('onclick')||'');if(/passage|upload/.test(t)||b.classList.contains('fx-up-type'))b.style.display='none';});}}
 {const o=window.renderBuilder;window.renderBuilder=function(){const r=o.apply(this,arguments);try{qtDecorateGrid();}catch(e){}return r;};}
@@ -14891,6 +14908,7 @@ function qBody(q,n,o,ver,key,sh){
   if(t==='mc'||t==='ms'){const ord=orderFor(q,ver,key),opts=ord.map(i=>pl(q.options[i]));const long=opts.some(x=>x.length>34);
     h=`<div class="op ${long?'':'c2'}">${ord.map((i,p)=>`<div><span class="bub ${t==='ms'?'sq':''}">${LET[p]}</span><span>${ostem(q.options[i])}</span></div>`).join('')}</div>`+(t==='ms'?'<div class="sm" style="margin-top:3pt">Select all that apply.</div>':'');}
   else if(t==='short'){h=onSheet(o)?'<div class="sm" style="margin-top:4pt"><i>Record your answer on the answer sheet.</i></div>':`<div style="margin-top:6pt" class="rl"></div>`;}
+  else if(t==='essay'&&q.ro){h='';}
   else if(t==='essay'){const PP=essayPr(q),L=q.print&&q.print.pages?Math.round(PP.pages*24):(o.lines||6),st=q.print&&q.print.style?PP.style:(o.boxes?'box':'lined');h=onSheet(o)?'<div class="sm" style="margin-top:4pt"><i>Write your response on the answer sheet pages.</i></div>':st==='box'?`<div class="bx" style="margin-top:4pt${q.print&&q.print.pages?';height:'+(PP.pages*8)+'in':''}"></div>`:st==='blank'?`<div style="height:${(q.print&&q.print.pages?PP.pages:.5)*8}in"></div>`:Array.from({length:L},()=>'<div class="rl"></div>').join('');}
   else if(t==='ranking'){const it=shuf((q.items||[]).map((x,i)=>i),'r'+key+(ver||''));h=`<div class="sm">Write the numbers 1 to ${it.length} in the boxes to put these in order.</div><div class="op">${it.map(i=>`<div><span class="bub sq" style="width:18pt;border-radius:2pt"></span><span>${ostem(q.items[i])}</span></div>`).join('')}</div>`;}
   else if(t==='matching'){const p=q.pairs||[],r=shuf(p.map((x,i)=>i),'m'+key+(ver||''));h=`<div class="sm">Write the letter of the matching item on the line.</div><div class="mt"><div>${p.map((x,i)=>`<div class="l" style="margin-bottom:4pt"><i></i><span>${i+1}. ${stem(x.l)}</span></div>`).join('')}</div><div>${r.map((i,k)=>`<div style="margin-bottom:4pt">${LET[k]}. ${stem(p[i].r)}</div>`).join('')}</div></div>`;}
@@ -15001,7 +15019,7 @@ function numCfg(q){const sn=q.sheetNum||{};if(sn.mode==='line')return null;
   return{i:I,d:D,sign:sn.sign!==undefined?!!sn.sign:sg,auto:{i,d,sg}}}
 const essayPr=q=>{const p=q.print||{};return{style:['lined','box','blank'].includes(p.style)?p.style:'lined',pages:+p.pages>0?+p.pages:1}};
 const wItems=(t,o,ver)=>numbered(t,o,ver).filter(x=>x.q.type==='short'||x.q.type==='numeric');
-const eItems=(t,o,ver)=>numbered(t,o,ver).filter(x=>x.q.type==='essay');
+const eItems=(t,o,ver)=>numbered(t,o,ver).filter(x=>x.q.type==='essay'&&!x.q.ro);
 function numCols(p){const cf=p.cf,n0=cf.sign?1:0,n=n0+cf.i+cf.d,xs=[];let x=p.x+.67;for(let c=0;c<n;c++){if(cf.d&&c===n0+cf.i)x+=.1;xs.push(x);x+=.24}return xs}
 const numY=(p,d)=>p.y+.62+.165*d;
 function wPlan(items){const pages=[[]];let y=WY0,shelf=null;const np=()=>{pages.push([]);y=WY0;shelf=null};
@@ -15264,7 +15282,7 @@ function idPanel(){const cl=APP.classes||[],c=cl.find(x=>x.id===PR.o.sheetCls),n
   <label class="checkbox-wrap" style="display:flex;gap:8px;align-items:center;margin:6px 0;${c?'':'opacity:.45'}"><input type="checkbox" ${PR.o.sheetEach?'checked':''} ${c?'':'disabled'} onchange="prSet('sheetEach',this.checked)"><span>One sheet per student with name and student ID pre-printed${c?' ('+n+' sheets)':''}</span></label>
   ${noSid&&PR.o.sheetEach?'<div class="sm" style="color:var(--rust,#b3261e)">'+noSid+' student'+(noSid===1?' has':'s have')+' no ID yet. IDs are created when a student first signs in. Those sheets print with the ID left blank.</div>':''}
   <div class="sm">Every student's ID is on their EdAssess home screen. The version is never pre-printed: students fill in their own.</div></div>`}
-function wqPanel(){const t=curTest();if(!t)return'';const c=ensureCfg(),its=numbered(t,{},0),sh=its.filter(x=>x.q.type==='short'||x.q.type==='numeric'),es=its.filter(x=>x.q.type==='essay');if(!sh.length&&!es.length)return'';
+function wqPanel(){const t=curTest();if(!t)return'';const c=ensureCfg(),its=numbered(t,{},0),sh=its.filter(x=>x.q.type==='short'||x.q.type==='numeric'),es=its.filter(x=>x.q.type==='essay'&&!x.q.ro);if(!sh.length&&!es.length)return'';
   const row=(l,inner)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0"><b style="min-width:34px">${l}</b>${inner}</div>`,S=(key,f,opts,val)=>`<select class="form-control" style="width:auto" onchange="prQ('${e(key)}','${f}',this.value)">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
   let h=`<div class="pr-sec"><b>Written questions on the sheet</b><label class="checkbox-wrap" style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" ${c.written!==false?'checked':''} onchange="prCfg('written',this.checked)"><span>Add pages for short answer, number and essay questions</span></label>`;
   if(c.written!==false){
@@ -16401,7 +16419,10 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.5.7',date:'December 11, 2026',items:[
+const REL={v:'3.6.0',date:'December 12, 2026',items:[
+'The Add a question panel in the test builder is compact now, scrolls on its own, collapses with one click, and can be dragged taller or shorter.',
+'Long question previews in the builder sidebar are cut short with an ellipsis, and the delete X is always visible.',
+'New Read-only graded item: students see it but submit nothing, and you enter the score yourself. Turn any essay into one with the Read only checkbox.',
 'Pictures in printed tests and PDF previews now load from the right address, and a picture that fails once gets a second try before it shows as a broken icon.',
 'Printed test text size is back to the earlier default (11 pt). Pick Large or Extra large in the Print Center if you want bigger.',
 'Fixed printed math coming out blank. Formulas now always show, and the browser\u2019s own math drawing is used only if the math stylesheet truly fails to load.',
@@ -16468,7 +16489,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.5.7';let shown=false;
+const BUILD='3.6.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

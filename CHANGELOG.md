@@ -4,6 +4,15 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.6.0 (2026-12-12)
+
+### Added
+- Read-only graded items. Students see the item and have nothing to answer. The teacher enters the score by hand. Add one from the question picker, or tick Read only on any essay. They are skipped on answer sheets and in peer review.
+
+### Changed
+- The Add a question panel is compact, scrolls on its own, collapses (and remembers it), and can be resized by dragging its bottom edge.
+- Builder sidebar previews are shortened with an ellipsis, and the delete X no longer gets pushed out of view by long text.
+
 ## 3.5.7 (2026-12-11)
 
 ### Fixed
