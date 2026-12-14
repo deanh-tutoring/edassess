@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.9.0 (2026-12-13)
+
+- Half-page bubble sheets use a wide layout made for the shape: header and ID blocks on the left, answer bubbles on the right, readable upright. Two stack on a portrait page with a cut line between them. The scanner recognizes the wide layout on its own. Written pages stay full size.
+- Student photo turn-in takes every page of the sheet, not just the bubble page: short answers, numbers and essays too. A checklist shows which pages are missing, and the student confirms before submitting.
+
 ## 3.8.4 (2026-12-13)
 
 - Two-per-page answer sheets now sit side by side on a landscape page, upright, with a dashed cut line down the middle. This replaces the stacked layout.
