@@ -13112,8 +13112,8 @@ async function fxGateGo(){
 /* ── teacher: classes ── */
 const FXC={open:null,tab:'roster',pre:null};
 function fxMyClasses(){return (APP.classes||[]).filter(c=>!c.archived);}
-let _clsSig='';async function fxClsReload(){const r=await apiPost({action:'listClasses'});if(r&&r.classes){const sg=JSON.stringify(r.classes);const same=sg===_clsSig;_clsSig=sg;APP.classes=r.classes;if(same)return;}const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#page-classes'))return;if(APP.currentPage==='classes')fxRenderClasses();}
-{const o=window.eaFetchServer;window.eaFetchServer=async function(){const r=await o();if(r&&r.classes)APP.classes=r.classes;return r;};}
+let _clsSig='';async function fxClsReload(){const r=await apiPost({action:'listClasses'});if(r&&r.classes){const sg=JSON.stringify(r.classes);const same=sg===_clsSig;_clsSig=sg;APP.classes=r.classes;if(window.gbKeep)gbKeep();if(same)return;}const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#page-classes'))return;if(APP.currentPage==='classes')fxRenderClasses();}
+{const o=window.eaFetchServer;window.eaFetchServer=async function(){const r=await o();if(r&&r.classes){APP.classes=r.classes;if(window.gbKeep)gbKeep()}return r;};}
 {const o=window.showPage;window.showPage=function(p){const r=o(p);if(p==='classes'){document.getElementById('page-classes').classList.remove('hidden');fxClsReload();fxRenderClasses();}return r;};}
 function fxClassStats(c){
   const asg=(APP.assignments||[]).filter(a=>(a.classIds||[]).includes(c.id));
@@ -13784,7 +13784,7 @@ window.stuGrades=function(){
   const secs=(d.classes||[]).map(c=>{const r=all.filter(x=>(x.a.classIds||[]).includes(c.id)).sort((x,y)=>new Date(y.s.submittedAt||0)-new Date(x.s.submittedAt||0));return {c,r,avg:avgOf(r)};});
   const other=all.filter(x=>!(x.a.classIds||[]).some(id=>(d.classes||[]).some(c=>c.id===id)));
   return `<header class="lms-head"><h1>Grades</h1></header>
-  ${secs.map(({c,r,avg})=>`<div class="lms-panel"><div class="lms-gh"><div><div class="lms-gh-n">${E(c.name)}</div><div class="lms-row-m">${E(stuTeachers(c))}</div></div><div class="lms-gh-a">${avg==null?'—':avg+'%'}</div></div>${r.length?`<table class="lms-tbl"><tbody>${lmsGradeRows(r)}</tbody></table>`:'<p class="lms-empty">No submitted work yet.</div>'}</div>`).join('')}
+  ${secs.map(({c,r,avg})=>`<div class="lms-panel"><div class="lms-gh"><div><div class="lms-gh-n">${E(c.name)}</div><div class="lms-row-m">${E(stuTeachers(c))}</div></div><div class="lms-gh-a">${c.gb&&window.gbStuPct&&gbStuPct(c)!=null?Math.round(gbStuPct(c)*10)/10+'% '+gbStuLetter(c):avg==null?'—':avg+'%'}</div></div>${r.length?`<table class="lms-tbl"><tbody>${lmsGradeRows(r)}</tbody></table>`:'<p class="lms-empty">No submitted work yet.</div>'}</div>`).join('')}
   ${other.length?`<div class="lms-panel"><div class="lms-gh"><div><div class="lms-gh-n">Other assignments</div><div class="lms-row-m">Done with your account outside a class</div></div><div class="lms-gh-a">${avgOf(other)==null?'—':avgOf(other)+'%'}</div></div><table class="lms-tbl"><tbody>${lmsGradeRows(other)}</tbody></table></div>`:''}
   ${!secs.length&&!other.length?'<div class="lms-panel lms-empty">Join a class to start seeing grades here.</div>':''}`;
 };
@@ -13811,7 +13811,7 @@ function lmsClassView(){
   }else{
     const r=asg.map(a=>({a,s:stuSubFor(a.id)})).filter(x=>x.s&&x.s.status==='submitted');
     const v=r.filter(x=>stuReleased(x.a,x.s)).map(x=>stuPct(x.a,x.s)).filter(x=>x!=null),avg=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;
-    body=`<div class="lms-panel"><div class="lms-gh"><div class="lms-gh-n">Your grade</div><div class="lms-gh-a">${avg==null?'—':avg+'%'}</div></div>${r.length?`<table class="lms-tbl"><tbody>${lmsGradeRows(r)}</tbody></table>`:'<p class="lms-empty">No submitted work yet.</div>'}</div>`;
+    if(c.gb&&window.gbStu)body=gbStu(c);else body=`<div class="lms-panel"><div class="lms-gh"><div class="lms-gh-n">Your grade</div><div class="lms-gh-a">${avg==null?'—':avg+'%'}</div></div>${r.length?`<table class="lms-tbl"><tbody>${lmsGradeRows(r)}</tbody></table>`:'<p class="lms-empty">No submitted work yet.</div>'}</div>`;
   }
   return `<a class="lms-crumb" onclick="stuGo('home')">← My classes</a>
   <header class="lms-head"><div><h1>${E(c.name)}</h1><p class="lms-sub">${E(stuTeachers(c))}${c.period?' · '+E(c.period):''}${c.subject?' · '+E(c.subject):''}</p></div><button class="lms-btn ghost" onclick="stuLeave('${E(c.id)}')">Leave class</button></header>
@@ -14051,16 +14051,7 @@ window.fxClassDetail=function(c){
   }else if(tab==='classwork'){
     body=lmsClasswork(c,true,asgView);
   }else if(tab==='grades'){
-    const cols=asg.map(a=>({...a,title:a.title||((APP.tests.find(t=>t.id===a.testId)||{}).title)||'Assessment'})).sort((x,y)=>new Date(x.createdAt||0)-new Date(y.createdAt||0));
-    const pctOf=(s)=>{const t=APP.tests.find(t=>t.id===s.testId);if(!t||s.score==null)return null;const tot=calcTotalPoints(t,s);return tot>0?Math.round(s.score/tot*100):null;};
-    const cell=(st,a)=>{const s=(APP.submissions||[]).filter(x=>x.studentKey===st.key&&x.assignmentId===a.id).sort((x,y)=>(y.status==='submitted')-(x.status==='submitted'))[0];
-      if(!s)return {h:'<span class="lms-muted">—</span>',v:null};
-      if(s.status!=='submitted')return {h:'<span class="lms-muted">working</span>',v:null};
-      const t=APP.tests.find(x=>x.id===s.testId),need=!s.graded&&typeof needsGrading==='function'&&needsGrading(s,t),p=pctOf(s);
-      return {h:`<a class="lms-cell ${need?'need':''}" onclick="openGradingStudent('${s.id}')">${p==null?'✓':p+'%'}${need?' · grade':''}</a>`,v:p};};
-    const rows=c.students.map(st=>{const cs=cols.map(a=>cell(st,a));const vs=cs.map(x=>x.v).filter(v=>v!=null);return {st,cs,avg:vs.length?Math.round(vs.reduce((a,b)=>a+b,0)/vs.length):null};});
-    const colAvg=cols.map((a,i)=>{const v=rows.map(r=>r.cs[i].v).filter(v=>v!=null);return v.length?Math.round(v.reduce((x,y)=>x+y,0)/v.length)+'%':'—';});
-    body=`<div class="lms-panel" style="overflow-x:auto;padding:0">${cols.length&&rows.length?`<table class="lms-gb"><thead><tr><th class="s">Student</th>${cols.map(a=>`<th title="${E(a.title)}">${E((a.title||'Assessment').slice(0,18))}</th>`).join('')}<th>Average</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="s">${E(r.st.name)}</td>${r.cs.map(x=>`<td>${x.h}</td>`).join('')}<td><b>${r.avg==null?'—':r.avg+'%'}</b></td></tr>`).join('')}<tr class="avg"><td class="s">Class average</td>${colAvg.map(v=>`<td>${v}</td>`).join('')}<td></td></tr></tbody></table>`:'<div class="fxc-none" style="padding:24px">Add students and assign a test to see the gradebook.</div>'}</div><div class="lms-row-m" style="margin-top:8px">Click a score to open and grade that student’s work. “grade” marks work that still needs grading.</div>`;
+    body=window.gbView?gbView(c):'';
   }else{
     const st=fxClassStats(c);
     body=`<div class="fxc-two"><div class="fxc-panel ro"><div class="ro-h"><span>Student</span><span>Progress</span><span>Average</span><span></span></div>
@@ -16496,7 +16487,9 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.9.0',date:'2026-12-13',items:[
+const REL={v:'4.0.0',date:'2026-12-14',items:[
+'New gradebook in the Grades tab of every class. Weighted categories, per-assignment weights, drop lowest, extra credit, drafts, missing and excused marks, and a letter scale you set. Assignments can be your own, with scores typed in, or EdAssess tests that fill in on their own.',
+'Students see their weighted grade and a breakdown by category on their class Grades tab.',
 'Two-per-page bubble sheets are now a true half-page layout: each sheet is redesigned wide, upright and readable, and two stack on one portrait page with a cut line between them. Short answer, number and essay pages still print full size.',
 'Students turning in a paper sheet by photo now add every page: bubbles, short answers, numbers and essays, with a checklist of missing pages before they can submit.',
 'Two-per-page answer sheets print side by side on a landscape page, upright, with a vertical cut line.',
@@ -16580,7 +16573,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.9.0';let shown=false;
+const BUILD='4.0.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -17293,6 +17286,150 @@ setInterval(()=>{try{if(document.hidden)return;
  if(R.st&&R.st.phase&&R.st.phase.state==='running'&&document.getElementById('gr-ph'))paintTop();
  if(M.st&&M.st.phase&&M.st.phase.state==='running'){const pl=document.getElementById('gr-mon-ph');if(pl){const p=M.st.phase,t=(p.kind==='solo'?'Independent time':'Group time')+' '+fmt(lf(M.st))+' \u00b7 '+(p.idx+1)+'/'+p.total;if(pl.textContent!==t)pl.textContent=t;}}
 }catch(e){}},1000);
+</script>
+<script id="gb-mod">
+/* ───────── 4.0 gradebook: categories, weights, manual and EdAssess items, per student scores ───────── */
+(function(){
+const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const GBD={},GBV={};let GBT=null;
+const gid=()=>'g'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const DEF_SCALE=[['A',90],['B',80],['C',70],['D',60],['F',0]].map(([grade,min])=>({grade,min}));
+const P1=p=>p==null?'—':(Math.round(p*10)/10)+'%';
+const N2=n=>String(Math.round(n*100)/100);
+const cls=id=>(APP.classes||[]).find(x=>x.id===id);
+function letter(gb,p){if(p==null)return'';const sc=(gb.scale&&gb.scale.length?gb.scale:DEF_SCALE).slice().sort((a,b)=>b.min-a.min);for(const x of sc)if(p+1e-9>=x.min)return x.grade;return sc[sc.length-1].grade}
+/* math */
+function catCalc(gb,cat,valOf){let rows=[];
+  gb.items.filter(i=>i.cat===cat.id&&!i.draft).forEach(i=>{const v=valOf(i);if(v===undefined||v===null||v==='X')return;const e=v==='M'?0:+v;if(!isFinite(e))return;rows.push({i,e,p:i.ec?0:i.pts,w:i.w==null?1:i.w})});
+  if(cat.drop>0){const base=rows.filter(r=>!r.i.ec&&r.p>0).sort((a,b)=>a.e/a.p-b.e/b.p),n=Math.min(cat.drop,Math.max(0,base.length-1)),out=new Set(base.slice(0,n));rows=rows.filter(r=>!out.has(r))}
+  let e=0,p=0;rows.forEach(r=>{e+=r.e*r.w;p+=r.p*r.w});return{n:rows.length,earned:e,possible:p,pct:p>0?e/p*100:null}}
+function overall(gb,valOf){const cs=gb.cats.map(k=>({k,r:catCalc(gb,k,valOf)}));
+  const pts=()=>{let e=0,p=0;cs.forEach(x=>{e+=x.r.earned;p+=x.r.possible});return p>0?e/p*100:null};
+  if(gb.mode==='points')return{pct:pts(),cs};
+  let sw=0,s=0;cs.forEach(x=>{if(x.r.pct!=null&&x.k.weight>0){sw+=x.k.weight;s+=x.k.weight*x.r.pct}});
+  return{pct:sw?s/sw:pts(),cs}}
+/* values */
+function linkedT(i,sk){if(!i.aid)return;const s=(APP.submissions||[]).filter(x=>x.studentKey===sk&&x.assignmentId===i.aid).sort((x,y)=>(y.status==='submitted')-(x.status==='submitted'))[0];
+  if(!s||s.status!=='submitted'||s.score==null)return;const t=APP.tests.find(x=>x.id===s.testId),tot=t?calcTotalPoints(t,s):0;return tot>0?Math.round(s.score/tot*i.pts*100)/100:undefined}
+const valT=(gb,sk)=>i=>{const r=gb.scores[i.id]&&gb.scores[i.id][sk];return r!==undefined?r:linkedT(i,sk)};
+const valS=c=>i=>{const r=c.gb.scores[i.id];if(r!==undefined)return r;if(!i.aid)return;const a=(STU.data.assignments||[]).find(x=>x.id===i.aid),s=a&&stuSubFor(a.id);if(!s||s.status!=='submitted'||!stuReleased(a,s))return;const p=stuPct(a,s);return p==null?undefined:Math.round(p/100*i.pts*100)/100};
+/* saving */
+function save(c){GBD[c.id]=c.gb;GBV[c.id]=(GBV[c.id]||0)+1;stat('Saving...');clearTimeout(GBT);GBT=setTimeout(()=>flush(c.id),600)}
+async function flush(id){const c=cls(id),v=GBV[id];if(!c||!GBD[id])return;
+  try{const r=await apiPost({action:'saveGradebook',id,gb:c.gb});if(r&&r.ok){if(GBV[id]===v)delete GBD[id];stat('Saved');return}}catch(x){}
+  stat('Not saved. Retrying...');GBT=setTimeout(()=>flush(id),5000)}
+function stat(t){const el=document.getElementById('gb-st');if(el)el.textContent=t}
+window.gbKeep=function(){Object.keys(GBD).forEach(id=>{const c=cls(id);if(c)c.gb=GBD[id]})};
+/* setup */
+window.gbStart=function(id,imp){const c=cls(id);if(!c)return;
+  const T={id:gid(),name:'Tests',weight:50,drop:0},Q={id:gid(),name:'Quizzes',weight:25,drop:0},H={id:gid(),name:'Homework',weight:25,drop:0};
+  c.gb={v:1,mode:'weighted',cats:[T,Q,H],items:[],scores:{},scale:DEF_SCALE.map(x=>({...x})),share:true};
+  if(imp)(APP.assignments||[]).filter(a=>(a.classIds||[]).includes(id)).forEach(a=>c.gb.items.push(mkLinked(a,T.id)));
+  save(c);fxRenderClasses()};
+function mkLinked(a,cat){const t=(APP.tests||[]).find(x=>x.id===a.testId);let pts=100;try{if(t){const v=calcTotalPoints(t,{});if(v>0)pts=v}}catch(e){}
+  return{id:gid(),name:a.title||(t&&t.title)||'Assessment',cat,pts,w:1,date:String(a.createdAt||new Date().toISOString()).slice(0,10),aid:a.id,ec:false,draft:false}}
+/* the grid */
+const itemsOf=(gb,k)=>gb.items.filter(i=>i.cat===k.id).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+window.gbView=function(c){
+  if(!c.gb){const n=(APP.assignments||[]).filter(a=>(a.classIds||[]).includes(c.id)).length;
+    return `<div class="lms-panel gb-start"><h2>Gradebook</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="gbStart('${E(c.id)}',${n?1:0})">Start gradebook${n?' with my '+n+' assignment'+(n===1?'':'s'):''}</button>${n?`<button class="btn btn-secondary" onclick="gbStart('${E(c.id)}',0)">Start empty</button>`:''}</div></div>`}
+  gbCss();const gb=c.gb,stus=(c.students||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const groups=gb.cats.map(k=>({k,items:itemsOf(gb,k)}));
+  const th1=groups.map(({k,items})=>`<th class="gb-ch" colspan="${items.length+1}"><b>${E(k.name)}</b>${gb.mode==='weighted'?`<small>${N2(k.weight)}%${k.drop?' · drop '+k.drop:''}</small>`:''}</th>`).join('');
+  const th2=groups.map(({k,items})=>items.map(i=>`<th class="gb-ih ${i.draft?'dr':''}" title="${E(i.name)}" onclick="gbItem('${E(c.id)}','${E(i.id)}')"><div class="n">${E(i.name)}</div><div class="p">${i.ec?'+':''}${N2(i.pts)}${i.aid?' · EA':''}</div></th>`).join('')+`<th class="gb-ah">Avg</th>`).join('');
+  const rows=stus.map(st=>`<tr data-sk="${E(st.key)}"><td class="s"><a onclick="gbStudent('${E(c.id)}','${E(st.key)}')">${E(st.name)}</a></td>${groups.map(({k,items})=>items.map(i=>{const raw=gb.scores[i.id]&&gb.scores[i.id][st.key],auto=raw===undefined?linkedT(i,st.key):undefined,v=raw!==undefined?raw:(auto!==undefined?auto:'');
+     return `<td class="${i.draft?'dr':''}"><input class="gb-in${auto!==undefined?' auto':''}${raw==='M'?' miss':''}${raw==='X'?' exc':''}" data-i="${E(i.id)}" value="${E(v)}" autocomplete="off" onchange="gbSet(this,'${E(c.id)}')" onfocus="this.select()"></td>`}).join('')+`<td class="gb-ca" data-cat="${E(k.id)}"></td>`).join('')}<td class="gb-o"></td></tr>`).join('');
+  const avgRow=`<tr class="gb-avg"><td class="s">Class average</td>${groups.map(({k,items})=>items.map(i=>`<td class="gb-ia" data-i="${E(i.id)}"></td>`).join('')+`<td class="gb-cc" data-cat="${E(k.id)}"></td>`).join('')}<td class="gb-oo"></td></tr>`;
+  const html=`<div class="gb"><div class="gb-bar"><button class="btn btn-primary btn-sm" onclick="gbItem('${E(c.id)}','')">Add assignment</button><button class="btn btn-secondary btn-sm" onclick="gbImport('${E(c.id)}')">Add EdAssess tests</button><button class="btn btn-secondary btn-sm" onclick="gbCats('${E(c.id)}')">Categories and scale</button><button class="btn btn-secondary btn-sm" onclick="gbCsv('${E(c.id)}')">Export CSV</button><span id="gb-st" class="gb-st"></span></div>
+  <div class="lms-panel gb-wrap">${stus.length?`<table class="gb-t"><thead><tr><th class="s" rowspan="2">Student</th>${th1}<th class="gb-oh" rowspan="2">Grade</th></tr><tr>${th2}</tr></thead><tbody>${rows}${avgRow}</tbody></table>`:'<div class="fxc-none" style="padding:24px">No students in this class yet.</div>'}</div>
+  <div class="lms-row-m" style="margin-top:8px">M is missing (zero). X is excused. Grey scores come from EdAssess tests and can be overwritten.</div></div>`;
+  setTimeout(()=>gbTotals(c),0);return html};
+window.gbTotals=function(c){const gb=c.gb;if(!gb)return;const wrap=document.querySelector('.gb-t');if(!wrap)return;const colS={};
+  wrap.querySelectorAll('tbody tr[data-sk]').forEach(tr=>{const sk=tr.dataset.sk,o=overall(gb,valT(gb,sk));
+    o.cs.forEach(x=>{const td=tr.querySelector('.gb-ca[data-cat="'+x.k.id+'"]');if(td)td.textContent=x.r.pct==null?'':P1(x.r.pct);(colS['c'+x.k.id]=colS['c'+x.k.id]||[]).push(x.r.pct)});
+    const od=tr.querySelector('.gb-o');if(od)od.innerHTML=o.pct==null?'—':`<b>${P1(o.pct)}</b> <span>${E(letter(gb,o.pct))}</span>`;(colS.o=colS.o||[]).push(o.pct);
+    gb.items.forEach(i=>{const v=valT(gb,sk)(i);if(v!==undefined&&v!=='X'&&i.pts>0)(colS['i'+i.id]=colS['i'+i.id]||[]).push((v==='M'?0:+v)/i.pts*100)})});
+  const av=a=>{a=(a||[]).filter(x=>x!=null&&isFinite(x));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+  wrap.querySelectorAll('.gb-ia').forEach(td=>{td.textContent=P1(av(colS['i'+td.dataset.i])).replace('—','')});
+  wrap.querySelectorAll('.gb-cc').forEach(td=>{td.textContent=P1(av(colS['c'+td.dataset.cat])).replace('—','')});
+  const oo=wrap.querySelector('.gb-oo');if(oo){const a=av(colS.o);oo.innerHTML=a==null?'':`<b>${P1(a)}</b> <span>${E(letter(gb,a))}</span>`}};
+window.gbSet=function(inp,cid){const c=cls(cid),gb=c&&c.gb;if(!gb)return;const id=inp.dataset.i,sk=inp.closest('tr').dataset.sk,t=String(inp.value).trim();
+  const it=gb.items.find(x=>x.id===id);let v;
+  if(t==='')v=undefined;else if(/^m$/i.test(t))v='M';else if(/^x$/i.test(t))v='X';else if(isFinite(+t))v=+t;else{inp.value=gb.scores[id]&&gb.scores[id][sk]!==undefined?gb.scores[id][sk]:'';return}
+  gb.scores[id]=gb.scores[id]||{};if(v===undefined)delete gb.scores[id][sk];else gb.scores[id][sk]=v;if(!Object.keys(gb.scores[id]).length)delete gb.scores[id];
+  const auto=v===undefined&&it?linkedT(it,sk):undefined;inp.classList.toggle('auto',auto!==undefined);inp.classList.toggle('miss',v==='M');inp.classList.toggle('exc',v==='X');
+  if(v===undefined)inp.value=auto!==undefined?auto:'';else if(typeof v==='string')inp.value=v;
+  save(c);gbTotals(c)};
+/* item editor */
+window.gbItem=function(cid,iid){const c=cls(cid),gb=c&&c.gb;if(!gb)return;
+  const it=gb.items.find(x=>x.id===iid)||{id:'',name:'',cat:gb.cats[0]&&gb.cats[0].id,pts:100,w:1,date:new Date().toISOString().slice(0,10),aid:'',ec:false,draft:false};
+  const asg=(APP.assignments||[]).filter(a=>(a.classIds||[]).includes(cid));
+  openModal(`<div class="modal-header"><h2 class="serif" style="font-size:22px">${iid?'Edit assignment':'Add assignment'}</h2><button class="btn btn-ghost btn-icon" onclick="closeModal()">✕</button></div>
+  <div class="modal-body"><div class="form-group"><label class="form-label">Name</label><input class="form-control" id="gbi-n" value="${E(it.name)}" placeholder="Chapter 4 homework"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="form-group"><label class="form-label">Category</label><select class="form-control" id="gbi-c">${gb.cats.map(k=>`<option value="${E(k.id)}" ${k.id===it.cat?'selected':''}>${E(k.name)}</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label">Points</label><input class="form-control" id="gbi-p" type="number" min="0" step="any" value="${E(it.pts)}"></div>
+  <div class="form-group"><label class="form-label">Weight</label><input class="form-control" id="gbi-w" type="number" min="0" step="any" value="${E(it.w==null?1:it.w)}"></div>
+  <div class="form-group"><label class="form-label">Date</label><input class="form-control" id="gbi-d" type="date" value="${E(it.date)}"></div></div>
+  ${asg.length?`<div class="form-group"><label class="form-label">EdAssess test</label><select class="form-control" id="gbi-a"><option value="">None, I enter the scores</option>${asg.map(a=>`<option value="${E(a.id)}" ${a.id===it.aid?'selected':''}>${E(a.title||'Assessment')}</option>`).join('')}</select></div>`:''}
+  <label class="gb-ck"><input type="checkbox" id="gbi-e" ${it.ec?'checked':''}> Extra credit</label><label class="gb-ck"><input type="checkbox" id="gbi-x" ${it.draft?'checked':''}> Draft, hidden from students and not counted</label></div>
+  <div class="modal-footer" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="gbItemSave('${E(cid)}','${E(iid)}')">Save</button>${iid?`<button class="btn btn-secondary" onclick="gbFillMiss('${E(cid)}','${E(iid)}')">Mark blanks as missing</button><button class="btn btn-secondary" style="margin-left:auto;color:var(--danger,#c0392b)" onclick="gbItemDel('${E(cid)}','${E(iid)}')">Delete</button>`:''}</div>`,'560px')};
+window.gbItemSave=function(cid,iid){const c=cls(cid),gb=c.gb;const g=i=>document.getElementById(i);const name=g('gbi-n').value.trim();if(!name){toast('Give the assignment a name.','error');return}
+  const o={name,cat:g('gbi-c').value,pts:Math.max(0,+g('gbi-p').value||0),w:Math.max(0,g('gbi-w').value===''?1:+g('gbi-w').value),date:g('gbi-d').value,aid:g('gbi-a')?g('gbi-a').value:'',ec:g('gbi-e').checked,draft:g('gbi-x').checked};
+  if(iid){Object.assign(gb.items.find(x=>x.id===iid),o)}else gb.items.push({id:gid(),...o});
+  save(c);closeModal();fxRenderClasses()};
+window.gbItemDel=function(cid,iid){const c=cls(cid),gb=c.gb;if(!confirm('Delete this assignment and its scores?'))return;gb.items=gb.items.filter(x=>x.id!==iid);delete gb.scores[iid];save(c);closeModal();fxRenderClasses()};
+window.gbFillMiss=function(cid,iid){const c=cls(cid),gb=c.gb;gb.scores[iid]=gb.scores[iid]||{};const it=gb.items.find(x=>x.id===iid);(c.students||[]).forEach(s=>{if(gb.scores[iid][s.key]===undefined&&linkedT(it,s.key)===undefined)gb.scores[iid][s.key]='M'});save(c);closeModal();fxRenderClasses()};
+window.gbImport=function(cid){const c=cls(cid),gb=c.gb,have=new Set(gb.items.map(i=>i.aid).filter(Boolean));const list=(APP.assignments||[]).filter(a=>(a.classIds||[]).includes(cid)&&!have.has(a.id));
+  openModal(`<div class="modal-header"><h2 class="serif" style="font-size:22px">Add EdAssess tests</h2><button class="btn btn-ghost btn-icon" onclick="closeModal()">✕</button></div><div class="modal-body">${list.length?`<div class="form-group"><label class="form-label">Category</label><select class="form-control" id="gbm-c">${gb.cats.map(k=>`<option value="${E(k.id)}">${E(k.name)}</option>`).join('')}</select></div>${list.map(a=>`<label class="gb-ck"><input type="checkbox" class="gbm-a" value="${E(a.id)}" checked> ${E(a.title||'Assessment')}</label>`).join('')}`:'<p>Every assignment for this class is already in the gradebook.</p>'}</div>${list.length?`<div class="modal-footer"><button class="btn btn-primary" onclick="gbImportGo('${E(cid)}')">Add to gradebook</button></div>`:''}`,'520px')};
+window.gbImportGo=function(cid){const c=cls(cid),gb=c.gb,cat=document.getElementById('gbm-c').value;document.querySelectorAll('.gbm-a:checked').forEach(x=>{const a=(APP.assignments||[]).find(y=>y.id===x.value);if(a)gb.items.push(mkLinked(a,cat))});save(c);closeModal();fxRenderClasses()};
+/* categories, weights, scale */
+window.gbCats=function(cid){const c=cls(cid),gb=c.gb;
+  openModal(`<div class="modal-header"><h2 class="serif" style="font-size:22px">Categories and scale</h2><button class="btn btn-ghost btn-icon" onclick="closeModal()">✕</button></div><div class="modal-body">
+  <div class="form-group"><label class="form-label">How the grade is figured</label><select class="form-control" id="gbc-m"><option value="weighted" ${gb.mode==='weighted'?'selected':''}>Weighted by category</option><option value="points" ${gb.mode==='points'?'selected':''}>Total points</option></select></div>
+  <div class="gb-cr gb-crh"><span>Category</span><span>Weight %</span><span>Drop lowest</span><span></span></div><div id="gbc-l">${gb.cats.map(catRow).join('')}</div>
+  <button class="btn btn-secondary btn-sm" style="margin:8px 0 14px" onclick="gbCatAdd()">Add category</button>
+  <div class="form-group"><label class="form-label">Grading scale, one per line (letter, then lowest percent)</label><textarea class="form-control" id="gbc-s" rows="5">${E((gb.scale&&gb.scale.length?gb.scale:DEF_SCALE).map(x=>x.grade+' '+x.min).join('\n'))}</textarea></div>
+  <label class="gb-ck"><input type="checkbox" id="gbc-h" ${gb.share!==false?'checked':''}> Students can see their grades</label></div>
+  <div class="modal-footer"><button class="btn btn-primary" onclick="gbCatsSave('${E(cid)}')">Save</button></div>`,'600px')};
+const catRow=k=>`<div class="gb-cr" data-id="${E(k.id)}"><input class="form-control" value="${E(k.name)}" data-f="name"><input class="form-control" type="number" min="0" step="any" value="${E(k.weight)}" data-f="weight"><input class="form-control" type="number" min="0" step="1" value="${E(k.drop||0)}" data-f="drop"><button class="btn btn-ghost btn-sm" onclick="this.closest('.gb-cr').remove()">Remove</button></div>`;
+window.gbCatAdd=function(){document.getElementById('gbc-l').insertAdjacentHTML('beforeend',catRow({id:gid(),name:'',weight:0,drop:0}))};
+window.gbCatsSave=function(cid){const c=cls(cid),gb=c.gb;const cats=[...document.querySelectorAll('#gbc-l .gb-cr')].map(r=>({id:r.dataset.id,name:r.querySelector('[data-f=name]').value.trim()||'Category',weight:Math.max(0,+r.querySelector('[data-f=weight]').value||0),drop:Math.max(0,Math.floor(+r.querySelector('[data-f=drop]').value||0))}));
+  if(!cats.length){toast('Keep at least one category.','error');return}
+  const ids=new Set(cats.map(k=>k.id));gb.items.forEach(i=>{if(!ids.has(i.cat))i.cat=cats[0].id});gb.cats=cats;gb.mode=document.getElementById('gbc-m').value;
+  const sc=document.getElementById('gbc-s').value.split('\n').map(l=>l.trim().match(/^(\S{1,4})\s+(\d+(?:\.\d+)?)%?$/)).filter(Boolean).map(m=>({grade:m[1],min:+m[2]}));if(sc.length)gb.scale=sc;
+  gb.share=document.getElementById('gbc-h').checked;save(c);closeModal();fxRenderClasses()};
+/* one student */
+window.gbStudent=function(cid,sk){const c=cls(cid),gb=c.gb,st=(c.students||[]).find(s=>s.key===sk);if(!st)return;const vo=valT(gb,sk),o=overall(gb,vo);
+  const sec=o.cs.map(({k,r})=>{const its=itemsOf(gb,k).filter(i=>!i.draft);return `<div class="gb-sh"><b>${E(k.name)}</b><span>${r.pct==null?'—':P1(r.pct)}${gb.mode==='weighted'?' · '+N2(k.weight)+'% of grade':''}</span></div>${its.length?`<table class="gb-st-t"><tbody>${its.map(i=>{const v=vo(i);return `<tr><td>${E(i.name)}${i.aid?' <small>EdAssess</small>':''}</td><td>${v===undefined?'<span class="muted">—</span>':v==='M'?'Missing':v==='X'?'Excused':N2(v)+' / '+(i.ec?'EC':N2(i.pts))}</td><td>${typeof v==='number'&&i.pts>0?P1(v/i.pts*100):''}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted" style="margin:4px 0 10px">Nothing here yet.</p>'}`}).join('');
+  openModal(`<div class="modal-header"><h2 class="serif" style="font-size:22px">${E(st.name)}</h2><button class="btn btn-ghost btn-icon" onclick="closeModal()">✕</button></div><div class="modal-body"><div class="gb-big">${o.pct==null?'—':P1(o.pct)} <span>${E(letter(gb,o.pct))}</span></div>${sec}</div>`,'600px')};
+/* csv */
+window.gbCsv=function(cid){const c=cls(cid),gb=c.gb;const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const cols=[];gb.cats.forEach(k=>itemsOf(gb,k).forEach(i=>cols.push(i)));
+  const head=['Student',...cols.map(i=>i.name+' ('+N2(i.pts)+')'),...gb.cats.map(k=>k.name+' %'),'Overall %','Letter'];
+  const lines=[head.map(q).join(',')];(c.students||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).forEach(s=>{const vo=valT(gb,s.key),o=overall(gb,vo);lines.push([s.name,...cols.map(i=>{const v=vo(i);return v===undefined?'':v}),...o.cs.map(x=>x.r.pct==null?'':Math.round(x.r.pct*10)/10),o.pct==null?'':Math.round(o.pct*10)/10,letter(gb,o.pct)].map(q).join(','))});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download=(c.name||'gradebook').replace(/[^\w-]+/g,'_')+'_grades.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+/* student side */
+window.gbStu=function(c){gbCss();const gb=c.gb,vo=valS(c),o=overall(gb,vo);
+  return `<div class="lms-panel"><div class="lms-gh"><div class="lms-gh-n">Your grade</div><div class="lms-gh-a">${o.pct==null?'—':P1(o.pct)} ${E(letter(gb,o.pct))}</div></div>${o.cs.map(({k,r})=>{const its=itemsOf(gb,k);return `<div class="gb-sh"><b>${E(k.name)}</b><span>${r.pct==null?'—':P1(r.pct)}${gb.mode==='weighted'?' · '+N2(k.weight)+'% of grade':''}</span></div>${its.length?`<table class="gb-st-t"><tbody>${its.map(i=>{const v=vo(i);return `<tr><td>${E(i.name)}</td><td>${v===undefined?'<span class="muted">—</span>':v==='M'?'Missing':v==='X'?'Excused':N2(v)+' / '+(i.ec?'EC':N2(i.pts))}</td><td>${typeof v==='number'&&i.pts>0?P1(v/i.pts*100):''}</td></tr>`}).join('')}</tbody></table>`:''}`}).join('')}</div>`};
+window.gbStuPct=function(c){if(!c.gb||!window.STU||!STU.data)return null;try{return overall(c.gb,valS(c)).pct}catch(e){return null}};
+window.gbStuLetter=c=>letter(c.gb,gbStuPct(c));
+function gbCss(){if(document.getElementById('gb-css'))return;const s=document.createElement('style');s.id='gb-css';s.textContent=`
+.gb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.gb-st{font-size:12.5px;color:var(--ink-soft,#555);margin-left:auto}
+.gb-wrap{overflow:auto;padding:0;max-height:calc(100vh - 300px)}.gb-t{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+.gb-t th,.gb-t td{border-bottom:1px solid var(--border,#e2e2e2);border-right:1px solid var(--border,#e2e2e2);padding:0;text-align:center;white-space:nowrap}
+.gb-t thead th{position:sticky;background:var(--bg-card,#fff);z-index:2}.gb-t thead tr:first-child th{top:0}.gb-t thead tr:nth-child(2) th{top:34px}
+.gb-t .s{position:sticky;left:0;z-index:3;background:var(--bg-card,#fff);text-align:left;padding:7px 12px;min-width:170px;font-weight:700}.gb-t thead .s{z-index:4}
+.gb-t .s a{cursor:pointer;color:inherit}.gb-t .s a:hover{color:#0B8F47;text-decoration:underline}
+.gb-t .gb-ch{padding:7px 10px!important;background:#0B8F47!important;color:#fff!important;font-size:13px}.gb-t .gb-ch small{display:block;font-weight:500;color:#fff!important;font-size:11px;text-transform:none;letter-spacing:0}.gb-t .gb-ih{text-transform:none;letter-spacing:0}
+.gb-ih{padding:5px 8px!important;cursor:pointer;min-width:84px;max-width:120px}.gb-ih:hover{background:rgba(11,143,71,.1)!important}.gb-ih .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:110px}.gb-ih .p{font-size:11px;color:var(--ink-soft,#666)}.gb-ih.dr .n{font-style:italic;opacity:.7}
+.gb-ah,.gb-oh{padding:7px 10px!important;font-weight:800;background:rgba(11,143,71,.1)!important}
+.gb-in{width:100%;min-width:72px;border:0;background:transparent;text-align:center;padding:8px 4px;font:inherit;color:inherit;outline:none}.gb-in:focus{background:rgba(11,143,71,.12);box-shadow:inset 0 0 0 2px #0B8F47}
+.gb-in.auto{color:var(--ink-soft,#777);font-style:italic}.gb-in.miss{color:#c0392b;font-weight:800}.gb-in.exc{color:#8a6d00;font-weight:800}
+.gb-t td.dr{background:rgba(0,0,0,.03)}.gb-ca{padding:0 10px!important;font-weight:700;background:rgba(11,143,71,.06)}.gb-o{padding:0 12px!important;font-weight:700;min-width:110px}.gb-o span{color:#0B8F47;font-weight:800;margin-left:4px}
+.gb-avg td{background:rgba(11,143,71,.08);font-weight:700;padding:7px 6px!important}.gb-avg .s{background:#e9f5ee}
+.gb-ck{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}.gb-cr{display:grid;grid-template-columns:1fr 100px 100px auto;gap:8px;margin-bottom:6px;align-items:center}.gb-crh{font-size:12px;font-weight:700;color:var(--ink-soft,#666)}
+.gb-sh{display:flex;justify-content:space-between;background:rgba(11,143,71,.1);padding:7px 10px;border-radius:6px;margin-top:12px;font-size:14px}.gb-st-t{width:100%;border-collapse:collapse;font-size:13.5px}.gb-st-t td{padding:6px 10px;border-bottom:1px solid var(--border,#e2e2e2)}.gb-st-t td:nth-child(n+2){text-align:right}
+.gb-big{font-size:34px;font-weight:800}.gb-big span{color:#0B8F47}.gb-start{max-width:560px}.gb-start h2{margin:0 0 8px}.muted{color:var(--ink-soft,#777)}`;document.head.appendChild(s)}
+})();
 </script>
 </body>
 </html>

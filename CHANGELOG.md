@@ -4,6 +4,15 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.0.0 (2026-12-14)
+
+- Skyward-style gradebook in the Grades tab of every class: one grid with a row per student and columns grouped by category, category averages, an overall grade with a letter, and a class average row. Scores are typed into the cells; M marks missing work as zero and X excuses it.
+- Categories carry weights, an optional drop-lowest count, and the grade can be weighted by category or by total points. Each assignment has its own point value, weight multiplier, date, extra credit and draft settings. You set the letter scale.
+- Assignments do not need to exist in EdAssess. Add your own, or add EdAssess tests to link them: linked scores fill in automatically and can be overwritten by hand.
+- Click a student for a full breakdown, and export the whole book to CSV.
+- Students see their own weighted grade and category breakdown on the class Grades tab, unless you turn sharing off.
+- Fixed the release script emptying package.json and version.json in 3.8.1 to 3.9.0.
+
 ## 3.9.0 (2026-12-13)
 
 - Half-page bubble sheets use a wide layout made for the shape: header and ID blocks on the left, answer bubbles on the right, readable upright. Two stack on a portrait page with a cut line between them. The scanner recognizes the wide layout on its own. Written pages stay full size.

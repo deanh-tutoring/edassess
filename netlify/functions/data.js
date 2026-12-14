@@ -703,7 +703,7 @@ function classRole(c, user) {
   if (ownerOf(c) === me) return 'owner';
   return (c.coTeachers || []).map(lc).includes(me) ? 'edit' : null;
 }
-const clsClean = (c) => ({ id: c.id, no: c.no || null, name: c.name, subject: c.subject || '', period: c.period || '', ownerId: ownerOf(c), coTeachers: c.coTeachers || [], joinCode: c.joinCode, archived: !!c.archived, createdAt: c.createdAt, students: c.students || [], invites: c.invites || [], announcements: c.announcements || [], materials: c.materials || [], topics: c.topics || [], groups: c.groups || [], topicAud: c.topicAud || {}, collab: c.collab || null });
+const clsClean = (c) => ({ id: c.id, no: c.no || null, name: c.name, subject: c.subject || '', period: c.period || '', ownerId: ownerOf(c), coTeachers: c.coTeachers || [], joinCode: c.joinCode, archived: !!c.archived, createdAt: c.createdAt, students: c.students || [], invites: c.invites || [], announcements: c.announcements || [], materials: c.materials || [], topics: c.topics || [], groups: c.groups || [], topicAud: c.topicAud || {}, collab: c.collab || null, gb: c.gb || null });
 async function classesForTeacher(user) {
   const mine = (await allClasses()).filter((c) => classRole(c, user));
   const out = [];
@@ -815,7 +815,7 @@ async function studentHome(s) {
   for (const c of [...mine, ...invites]) { set.add(ownerOf(c)); (c.coTeachers || []).forEach((u) => set.add(lc(u))); (c.materials || []).forEach((m) => m.by && set.add(lc(m.by))); }
   assignments.forEach((a) => set.add(a.ownerId));
   subs.forEach((x) => x.gradedBy && set.add(lc(x.gradedBy)));
-  const strip = (c) => ({ id: c.id, name: c.name, subject: c.subject || '', period: c.period || '', ownerId: ownerOf(c), coTeachers: c.coTeachers || [], announcements: (c.announcements || []).slice(-15).reverse(), materials: (c.materials || []).filter(matLive).filter((m) => s.preview || visTo(c, m, s.key)).map((m) => m.pendingPlace ? { ...m, links: [], preparing: true } : m), studentFolderUrl: c.collab && c.collab.studentOpen && c.collab.studentFolderUrl ? c.collab.studentFolderUrl : '', topics: (c.topics || []).filter((t) => s.preview || !(c.topicAud && c.topicAud[t]) || visTo(c, { topic: t }, s.key)), joinedAt: ((c.students || []).find((x) => x.key === s.key) || {}).joinedAt || null, archived: !!c.archived, size: (c.students || []).length });
+  const strip = (c) => ({ id: c.id, name: c.name, subject: c.subject || '', period: c.period || '', ownerId: ownerOf(c), coTeachers: c.coTeachers || [], announcements: (c.announcements || []).slice(-15).reverse(), materials: (c.materials || []).filter(matLive).filter((m) => s.preview || visTo(c, m, s.key)).map((m) => m.pendingPlace ? { ...m, links: [], preparing: true } : m), studentFolderUrl: c.collab && c.collab.studentOpen && c.collab.studentFolderUrl ? c.collab.studentFolderUrl : '', gb: studentGb(c, s.key), topics: (c.topics || []).filter((t) => s.preview || !(c.topicAud && c.topicAud[t]) || visTo(c, { topic: t }, s.key)), joinedAt: ((c.students || []).find((x) => x.key === s.key) || {}).joinedAt || null, archived: !!c.archived, size: (c.students || []).length });
   const peer = await peerSummary(s, subs);
   return { peer, student: pubStudent(s), classes: mine.map(strip), invites: invites.map((c) => ({ id: c.id, name: c.name, ownerId: ownerOf(c), invitedAt: ((c.invites || []).find((i) => i.key === s.key) || {}).at || null })), assignments, submissions: subOut, teachers: await namesFor(set), serverTime: new Date().toISOString() };
 }
@@ -1426,9 +1426,35 @@ async function sweepAll() {
   });
   try { await notifyScheduledAssignments(); } catch (e) { /* next minute */ }
 }
+
+/* ── gradebook: categories, weights, manual and linked items, scores per student ── */
+function cleanGb(g, c) {
+  if (!g || typeof g !== 'object') return null;
+  const str = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const num = (x, d) => { const v = Number(x); return Number.isFinite(v) ? v : d; };
+  const cats = (Array.isArray(g.cats) ? g.cats : []).slice(0, 30).map((k) => ({ id: str(k.id, 24), name: str(k.name, 40) || 'Category', weight: Math.max(0, Math.min(1000, num(k.weight, 0))), drop: Math.max(0, Math.min(20, Math.floor(num(k.drop, 0)))) })).filter((k) => k.id);
+  const catIds = new Set(cats.map((k) => k.id));
+  const items = (Array.isArray(g.items) ? g.items : []).slice(0, 500).map((i) => ({ id: str(i.id, 24), name: str(i.name, 80) || 'Assignment', cat: catIds.has(i.cat) ? i.cat : (cats[0] ? cats[0].id : ''), pts: Math.max(0, Math.min(100000, num(i.pts, 0))), w: Math.max(0, Math.min(100, num(i.w, 1))), date: str(i.date, 10), aid: str(i.aid, 40), ec: !!i.ec, draft: !!i.draft })).filter((i) => i.id);
+  const iid = new Set(items.map((i) => i.id)), keys = new Set((c.students || []).map((x) => x.key));
+  const scores = {};
+  if (g.scores && typeof g.scores === 'object') for (const id of Object.keys(g.scores)) {
+    if (!iid.has(id) || !g.scores[id] || typeof g.scores[id] !== 'object') continue;
+    const row = {};
+    for (const k of Object.keys(g.scores[id])) { if (!keys.has(k)) continue; const v = g.scores[id][k]; if (v === 'M' || v === 'X') row[k] = v; else if (typeof v === 'number' && Number.isFinite(v)) row[k] = Math.max(-100000, Math.min(100000, v)); }
+    if (Object.keys(row).length) scores[id] = row;
+  }
+  const scale = (Array.isArray(g.scale) ? g.scale : []).slice(0, 15).map((x) => ({ grade: str(x.grade, 4), min: Math.max(0, Math.min(1000, num(x.min, 0))) })).filter((x) => x.grade);
+  return { v: 1, mode: g.mode === 'points' ? 'points' : 'weighted', cats, items, scores, scale, share: g.share !== false };
+}
+function studentGb(c, key) {
+  const g = c.gb; if (!g || g.share === false) return null;
+  const items = (g.items || []).filter((i) => !i.draft);
+  const scores = {}; for (const i of items) { const v = g.scores && g.scores[i.id] && g.scores[i.id][key]; if (v !== undefined) scores[i.id] = v; }
+  return { mode: g.mode, cats: g.cats, items, scale: g.scale, scores };
+}
 async function classAction(body, user) {
   const a = body.action;
-  const CA = ['collabForm', 'collabAdopt', 'collabCreate', 'collabUploadStart', 'collabUploadDone', 'collabInstant', 'setGroups', 'setAudience', 'setAsgTopic', 'materialPlaced', 'collabSync', 'collabMoveRequest', 'publishMaterial', 'collabSetup', 'collabAdd', 'collabNote', 'collabNoteDelete', 'collabRemove', 'collabPush', 'shareTestsToClass', 'createClass', 'updateClass', 'deleteClass', 'setClassCoTeachers', 'inviteStudents', 'cancelInvite', 'removeStudent', 'regenClassCode', 'postAnnouncement', 'deleteAnnouncement', 'postMaterial', 'deleteMaterial', 'setClasswork', 'listClasses', 'adminListStudents', 'adminResetStudentPassword', 'adminSetStudentDisabled', 'impersonateStudent'];
+  const CA = ['collabForm', 'collabAdopt', 'collabCreate', 'collabUploadStart', 'collabUploadDone', 'collabInstant', 'setGroups', 'setAudience', 'setAsgTopic', 'materialPlaced', 'collabSync', 'collabMoveRequest', 'publishMaterial', 'collabSetup', 'collabAdd', 'collabNote', 'collabNoteDelete', 'collabRemove', 'collabPush', 'shareTestsToClass', 'createClass', 'updateClass', 'deleteClass', 'setClassCoTeachers', 'inviteStudents', 'cancelInvite', 'removeStudent', 'regenClassCode', 'postAnnouncement', 'deleteAnnouncement', 'postMaterial', 'deleteMaterial', 'setClasswork', 'saveGradebook', 'listClasses', 'adminListStudents', 'adminResetStudentPassword', 'adminSetStudentDisabled', 'impersonateStudent'];
   if (!CA.includes(a)) return null;
   if (!user) return AUTH_ERR();
   if (a === 'listClasses') return reply(200, { classes: await classesForTeacher(user) });
@@ -1482,6 +1508,12 @@ async function classAction(body, user) {
     if (body.period !== undefined) c.period = String(body.period).trim().slice(0, 20);
     if (body.archived !== undefined) c.archived = !!body.archived;
     await saveClass(c); return reply(200, { ok: true, class: clsClean(c) });
+  }
+  if (a === 'saveGradebook') {
+    const g = cleanGb(body.gb, c);
+    if (!g) return bad('That gradebook could not be read.');
+    if (JSON.stringify(g).length > 900000) return bad('The gradebook is too large to save.');
+    c.gb = g; await saveClass(c); return reply(200, { ok: true });
   }
   if (a === 'regenClassCode') { c.joinCode = await newClassCode(); await saveClass(c); return reply(200, { ok: true, joinCode: c.joinCode }); }
   if (a === 'inviteStudents') {
