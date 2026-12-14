@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.8.2 (2026-12-13)
+
+- Paper versions keep every non multiple choice question in the same position. Multiple choice questions shuffle among the multiple choice positions, and their options still shuffle. Locked questions still stay put.
+
 ## 3.8.1 (2026-12-13)
 
 - Scannable rubric sheets print the level descriptions (and option labels) under each fillable bubble, so the sheet reads like the printed rubric.

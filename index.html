@@ -14963,7 +14963,7 @@ function ansText(q,a,s,key){const t=q.type;
 /* ───────── ordering: sections, versions ───────── */
 const secOn=t=>{try{return sxOn(t)}catch(x){return false}};
 function groupShuffle(list,seed,ver,t){
-  if(!ver)return list;const g=[];list.forEach(x=>{const l=g[g.length-1];if(l&&l[0].idx===x.idx)l.push(x);else g.push([x])});return eaLockShuffle(g,gr=>!!(t&&t.questions[gr[0].idx]&&t.questions[gr[0].idx].locked),a=>shuf(a,seed)).flat();}
+  if(!ver)return list;const g=[];list.forEach(x=>{const l=g[g.length-1];if(l&&l[0].idx===x.idx)l.push(x);else g.push([x])});return eaLockShuffle(g,gr=>!!(t&&t.questions[gr[0].idx]&&t.questions[gr[0].idx].locked)||gr.some(x=>['mc','ms','tf'].indexOf(x.q.type)<0),a=>shuf(a,seed)).flat();}
 function blocks(t,o,ver){
   const its=items(t);
   if(secOn(t))return t.sections.map((sec,i)=>({sec,i,items:groupShuffle(its.filter(x=>sxQSection(t,t.questions[x.idx])===sec.id),'g'+ver+t.id+sec.id,ver,t)})).filter(b=>b.items.length);
@@ -15362,7 +15362,7 @@ function panel(){
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
   if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
-    ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}${PR.o.versions>1?'<div class="sm" style="color:var(--ink-soft)">Versions shuffle the question order and the multiple choice options. Each answer key follows its version.</div>':''}`;}
+    ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}`;}
   if(k==='sheet')h+=sheetPanel()+upPanel()+idPanel();
   if(k==='rubsheet')h+=`<div class="pr-sec"><b>Who it is for</b>${sel('pr-rc',[['','Blank sheets (pick the student when scanning)'],...(APP.classes||[]).map(c=>[c.id,c.name+' · one per student'])],PR.o.sheetCls||'',"prSet('sheetCls',this.value)")}${PR.o.sheetCls?'':`<label class="form-label" style="margin-top:8px">Copies of each</label>${sel('pr-rn',[1,2,3,5,10,20,30].map(n=>[n,n]),PR.o.rubCopies||1,"prSet('rubCopies',+this.value)")}`}</div>`;
   if(k==='key'||k==='sheet')h+=`<div class="pr-g"><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>`;
@@ -16481,7 +16481,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'3.8.1',date:'2026-12-13',items:[
+const REL={v:'3.8.2',date:'2026-12-13',items:[
+'Paper versions now keep every written, short answer, numeric and passage question in the same place, so bubble sheets match across versions. Only multiple choice questions shuffle, among the multiple choice slots.',
 'Scannable rubric sheets now print each level description under its bubble, like the printed rubric grid.',
 'New: scannable rubric sheets. Print a sheet per student and question, fill one bubble per criterion by hand, then scan it in the scan center to enter the rubric scores.',
 'Fixed pictures that would not load: images are now served first, without a login or a wait, and retried several times.',
@@ -16558,7 +16559,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='3.8.1';let shown=false;
+const BUILD='3.8.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
