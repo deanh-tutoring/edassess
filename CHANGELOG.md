@@ -4,6 +4,12 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.8.3 (2026-12-13)
+
+- Two-per-page answer sheets use the full width of each half page, turned sideways, so the bubbles are about 40 percent larger. The scanner reads them the same way.
+- Removed stray blank pages: none are added before answer sheets or answer keys, and page breaks only fall between pages, never after the last one.
+- Fixed a style clash from 3.8.0 that hid the ruled answer lines on printed tests.
+
 ## 3.8.2 (2026-12-13)
 
 - Paper versions keep every non multiple choice question in the same position. Multiple choice questions shuffle among the multiple choice positions, and their options still shuffle. Locked questions still stay put.
