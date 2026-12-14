@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 3.8.4 (2026-12-13)
+
+- Two-per-page answer sheets now sit side by side on a landscape page, upright, with a dashed cut line down the middle. This replaces the stacked layout.
+
 ## 3.8.3 (2026-12-13)
 
 - Two-per-page answer sheets use the full width of each half page, turned sideways, so the bubbles are about 40 percent larger. The scanner reads them the same way.
