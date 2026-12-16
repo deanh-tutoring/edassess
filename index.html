@@ -3996,6 +3996,7 @@ const qCtl=(i,q)=>{const b=(f,t,svg,on)=>`<button type="button" class="qctl-b${o
   return `<span class="qctl">${b('toggleQLock('+i+')',q.locked?'Locked: keeps its position when questions are shuffled. Click to unlock.':'Lock this position so it stays put when questions are shuffled','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/>'+(q.locked?'<path d="M8 11V8a4 4 0 018 0v3"/>':'<path d="M8 11V8a4 4 0 017.5-2"/>')+'</svg>',q.locked)}${b('moveQ('+i+',-1)','Move up','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>')}${b('moveQ('+i+',1)','Move down','<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>')}</span>`};
 function qRefresh(sel){const el=document.getElementById('q-sidebar-list');if(el)el.innerHTML=renderQSidebarList();}
 window.toggleQLock=function(i){const q=APP.currentTest.questions[i];if(!q)return;if(q.locked)delete q.locked;else q.locked=true;save();qRefresh();const c=document.getElementById('q-lock-'+i);if(c)c.checked=!!q.locked;};
+window.setQCols=function(i,v){const q=APP.currentTest.questions[i];if(!q)return;q.print=Object.assign({},q.print||{});if(v)q.print.cols=+v;else delete q.print.cols;if(!Object.keys(q.print).length)delete q.print;save();};
 window.setQLock=function(i,v){const q=APP.currentTest.questions[i];if(!q)return;if(v)q.locked=true;else delete q.locked;save();qRefresh();};
 window.moveQTo=function(from,to){const t=APP.currentTest,qs=t.questions;if(from===to||from<0||to<0||from>=qs.length||to>=qs.length)return;const act=qs[activeQIndex];const [m]=qs.splice(from,1);qs.splice(to,0,m);
   try{if(sxOn(t)){const nb=qs[to+(to>from?-1:1)]||qs[to];if(nb&&nb.sectionId)m.sectionId=nb.sectionId}}catch(e){}
@@ -4101,6 +4102,7 @@ function renderStandardQEditor(i,q){
       <button class="btn btn-ghost btn-sm btn-icon" onclick="openLatexInserter(${i},'stem')" title="Insert Math">∑</button>
       <label class="checkbox-wrap sv-hide" title="Bonus questions add to a student's score but not to the total points"><input type="checkbox" ${q.bonus?'checked':''} onchange="APP.currentTest.questions[${i}].bonus=this.checked||undefined;save()"><span>Bonus</span></label>
       <label class="checkbox-wrap sv-hide" title="A locked question keeps its position when questions are shuffled, on screen and on paper"><input type="checkbox" id="q-lock-${i}" ${q.locked?'checked':''} onchange="setQLock(${i},this.checked)"><span>Lock position</span></label>
+      <select class="form-control sv-hide" style="width:auto;padding:4px 8px;font-size:13px" title="Column width on a printed test" onchange="setQCols(${i},this.value)"><option value="">Print: automatic</option><option value="2" ${q.print&&q.print.cols===2?'selected':''}>Print: half width</option><option value="1" ${q.print&&q.print.cols===1?'selected':''}>Print: full width</option></select>
     </div>
   </div>
   <div class="form-group">
@@ -14998,10 +15000,13 @@ function paperBody(t,o,ver){
       if(it.passageQ&&it.idx!==lastP){lastP=it.idx;const p=it.passageQ;const dl=(p.docs||[]).filter(d=>d&&(d.content||d.title)),multi=dl.length>1;let cnt=0;for(let z=b.items.indexOf(it);z<b.items.length&&b.items[z].idx===it.idx;z++)cnt++;const first=n,last=n+cnt-1;
         const ref=o.plain?`<p class="ref">${cnt>1?'Questions '+first+' through '+last+' refer':'Question '+first+' refers'} to the following material.</p>`:'';
         body.push(`<div class="pas${o.plain?' ap':''}">${ref}${dl.map(d=>`${multi&&d.title?`<h3>${e(d.title)}</h3>`:''}${rich(d.content||'')}`).join('')}${p.stem?stem(p.stem):''}</div>`);}
-      body.push(qBody(it.q,n,o,ver,it.key,0));});
+      body.push({h:qBody(it.q,n,o,ver,it.key,0),q:it.q});});
     const allMC=its.every(x=>x.q.type==='mc'||x.q.type==='ms'||x.q.type==='tf');
-    const two=(o.cols||(o.plain&&allMC?2:1))===2;
-    const cols=two?`<div style="column-count:2;column-gap:${o.plain?30:22}pt;${o.plain?'':'column-rule:.5pt solid #ccc'}">${body.join('')}</div>`:body.join('');
+    const mode=o.qcols||(o.plain&&allMC?'2':'1');
+    const short=q=>{if(['mc','ms','tf','short','numeric'].indexOf(q.type)<0)return false;const tx=x=>String(x||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();if(/<img/i.test(q.stem||'')||q.image||q.stemImage)return false;const op=(q.options||q.choices||[]).map(x=>tx(typeof x==='string'?x:x&&(x.text||x.label)));return tx(q.stem).length<=150&&op.every(x=>x.length<=60)&&op.join('').length<=220};
+    const lay=x=>{if(typeof x==='string')return 1;const pc=x.q&&x.q.print&&x.q.print.cols;if(pc===1||pc===2)return pc;if(mode==='2')return 2;if(mode==='auto')return short(x.q)?2:1;return 1};
+    const segs=[];body.forEach(x=>{const L=lay(x),h=typeof x==='string'?x:x.h,last=segs[segs.length-1];if(last&&last.L===L)last.h.push(h);else segs.push({L,h:[h]})});
+    const cols=segs.map(g=>g.L===2&&g.h.length>1?`<div style="column-count:2;column-gap:${o.plain?30:22}pt;${o.plain?'':'column-rule:.5pt solid #ccc'}">${g.h.join('')}</div>`:g.h.join('')).join('');
     if(b.sec){cur+=`<section class="sec">${secHead(b.sec,bi,bl.length,o)}${cols}</section>`;units.push({h:cur,odd:bi>0&&o.stops!==false});cur='';if(o.stops!==false)units.push({h:stopPage(b.sec,bi,bl.length,o),odd:true});}
     else cur+=cols;});
   if(plain&&!bl.some(b=>b.sec))cur+=`<div class="endt">END OF TEST</div>`;
@@ -15357,7 +15362,7 @@ function panel(){
     h+=`<label class="form-label">${k==='survey'?'Survey':'Assessment'}</label>${sel('pr-t',l.map(t=>[t.id,t.title||'Untitled']),PR.tid||(l[0]&&l[0].id),"prPick('tid',this.value)")}`;}
   if(['paper','key','results','summary','rubric','survey','gradebook','roster'].includes(k))h+=fontSel();
   if(needC){const l=APP.classes||[];h+=`<label class="form-label">Class</label>${sel('pr-c',l.map(c=>[c.id,c.name]),PR.cid||(l[0]&&l[0].id),"prPick('cid',this.value)")}`;}
-  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
+  if(k==='paper'){h+=`<div class="pr-g"><div><label class="form-label">Paper</label>${sel('pr-p',[['letter','US Letter'],['A4','A4']],PR.o.paper,"prSet('paper',this.value)")}</div><div><label class="form-label">Columns</label>${sel('pr-qc',[['1','One'],['2','Two'],['auto','Two for short questions']],PR.o.qcols||(PR.o.plain?'2':'1'),"prSet('qcols',this.value)")}</div><div><label class="form-label">Text size</label>${sel('pr-s',[[10,'Small'],[11,'Normal'],[12.5,'Large'],[14,'Extra large']],PR.o.size,"prSet('size',+this.value)")}</div><div><label class="form-label">Answer lines (essay)</label>${sel('pr-l',[2,4,6,8,10,14,18].map(n=>[n,n+' lines']),PR.o.lines,"prSet('lines',+this.value)")}</div><div><label class="form-label">Versions</label>${sel('pr-v',[[1,'One'],[2,'A and B'],[3,'A, B and C'],[4,'A to D']],PR.o.versions,"prSet('versions',+this.value)")}</div></div>
     <label class="form-label" style="margin-top:8px">Instructions (optional)</label><textarea class="form-control" rows="3" placeholder="Use a pen. No calculators." oninput="prSet('instructions',this.value,1)">${e(PR.o.instructions)}</textarea>
     ${secPanel()}${PR.o.sheet?sheetPanel()+upPanel():''}${chk('plain','Plain exam layout (serif, two columns, cover page)')}${PR.o.plain?chk('cover','Cover page with instructions'):''}${chk('points','Show points on each question')}${chk('name','Name, date and class lines')}${chk('boxes','Use a writing box instead of lines for essays')}${chk('sheet','Add a bubble answer sheet after each version')}${chk('key','Add answer key pages at the end')}`;}
   if(k==='sheet')h+=sheetPanel()+upPanel()+idPanel();
@@ -16487,7 +16492,8 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'4.0.0',date:'2026-12-14',items:[
+const REL={v:'4.1.0',date:'2026-12-15',items:[
+'Printed tests can use two columns. Pick One, Two, or Two for short questions in the Print Center, and the layout changes from page to page as questions get longer or shorter. Any single question can be set to half or full width in its editor.',
 'New gradebook in the Grades tab of every class. Weighted categories, per-assignment weights, drop lowest, extra credit, drafts, missing and excused marks, and a letter scale you set. Assignments can be your own, with scores typed in, or EdAssess tests that fill in on their own.',
 'Students see their weighted grade and a breakdown by category on their class Grades tab.',
 'Two-per-page bubble sheets are now a true half-page layout: each sheet is redesigned wide, upright and readable, and two stack on one portrait page with a cut line between them. Short answer, number and essay pages still print full size.',
@@ -16573,7 +16579,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='4.0.0';let shown=false;
+const BUILD='4.1.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{

@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.1.0 (2026-12-15)
+
+- Two-column printed tests. The Print Center has a Columns choice: One, Two, or Two for short questions. In the short-question mode, runs of short questions sit in two columns and long ones, images and essays go full width, so the layout changes from page to page. Each question also has a Print setting in its editor to force half or full width. Passages always span the page.
+
 ## 4.0.0 (2026-12-14)
 
 - Skyward-style gradebook in the Grades tab of every class: one grid with a row per student and columns grouped by category, category averages, an overall grade with a letter, and a class average row. Scores are typed into the cells; M marks missing work as zero and X excuses it.
