@@ -1434,7 +1434,7 @@ function cleanGb(g, c) {
   const num = (x, d) => { const v = Number(x); return Number.isFinite(v) ? v : d; };
   const cats = (Array.isArray(g.cats) ? g.cats : []).slice(0, 30).map((k) => ({ id: str(k.id, 24), name: str(k.name, 40) || 'Category', weight: Math.max(0, Math.min(1000, num(k.weight, 0))), drop: Math.max(0, Math.min(20, Math.floor(num(k.drop, 0)))) })).filter((k) => k.id);
   const catIds = new Set(cats.map((k) => k.id));
-  const items = (Array.isArray(g.items) ? g.items : []).slice(0, 500).map((i) => ({ id: str(i.id, 24), name: str(i.name, 80) || 'Assignment', cat: catIds.has(i.cat) ? i.cat : (cats[0] ? cats[0].id : ''), pts: Math.max(0, Math.min(100000, num(i.pts, 0))), w: Math.max(0, Math.min(100, num(i.w, 1))), date: str(i.date, 10), aid: str(i.aid, 40), ec: !!i.ec, draft: !!i.draft })).filter((i) => i.id);
+  const items = (Array.isArray(g.items) ? g.items : []).slice(0, 500).map((i) => ({ id: str(i.id, 24), name: str(i.name, 80) || 'Assignment', cat: catIds.has(i.cat) ? i.cat : (cats[0] ? cats[0].id : ''), pts: Math.max(0, Math.min(100000, num(i.pts, 0))), w: Math.max(0, Math.min(100, num(i.w, 1))), date: str(i.date, 10), aid: str(i.aid, 40), ec: !!i.ec, draft: !!i.draft, curve: i.curve !== false })).filter((i) => i.id);
   const iid = new Set(items.map((i) => i.id)), keys = new Set((c.students || []).map((x) => x.key));
   const scores = {};
   if (g.scores && typeof g.scores === 'object') for (const id of Object.keys(g.scores)) {
@@ -1444,13 +1444,17 @@ function cleanGb(g, c) {
     if (Object.keys(row).length) scores[id] = row;
   }
   const scale = (Array.isArray(g.scale) ? g.scale : []).slice(0, 15).map((x) => ({ grade: str(x.grade, 4), min: Math.max(0, Math.min(1000, num(x.min, 0))) })).filter((x) => x.grade);
-  return { v: 1, mode: g.mode === 'points' ? 'points' : 'weighted', cats, items, scores, scale, share: g.share !== false };
+  const auto = {}, comments = {};
+  if (g.auto && typeof g.auto === 'object') for (const id of Object.keys(g.auto)) { if (!iid.has(id) || !g.auto[id] || typeof g.auto[id] !== 'object') continue; const row = {}; for (const k of Object.keys(g.auto[id])) if (keys.has(k) && g.auto[id][k] === true) row[k] = true; if (Object.keys(row).length) auto[id] = row; }
+  if (g.comments && typeof g.comments === 'object') for (const id of Object.keys(g.comments)) { if (!iid.has(id) || !g.comments[id] || typeof g.comments[id] !== 'object') continue; const row = {}; for (const k of Object.keys(g.comments[id])) { const t = str(g.comments[id][k], 400).trim(); if (keys.has(k) && t) row[k] = t; } if (Object.keys(row).length) comments[id] = row; }
+  return { v: 1, auto, comments, mode: g.mode === 'points' ? 'points' : 'weighted', cats, items, scores, scale, share: g.share !== false };
 }
 function studentGb(c, key) {
   const g = c.gb; if (!g || g.share === false) return null;
   const items = (g.items || []).filter((i) => !i.draft);
   const scores = {}; for (const i of items) { const v = g.scores && g.scores[i.id] && g.scores[i.id][key]; if (v !== undefined) scores[i.id] = v; }
-  return { mode: g.mode, cats: g.cats, items, scale: g.scale, scores };
+  const comments = {}; for (const i of items) { const t = g.comments && g.comments[i.id] && g.comments[i.id][key]; if (t) comments[i.id] = t; }
+  return { mode: g.mode, cats: g.cats, items, scale: g.scale, scores, comments };
 }
 async function classAction(body, user) {
   const a = body.action;

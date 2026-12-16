@@ -4,6 +4,13 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.2.0 (2026-12-16)
+
+- Gradebook report styled like Skyward: grade header with the overall percent, Calculations, Grading Scale and Print buttons, colored category rows, due dates, points earned and attempts. Teachers see it by clicking a student, and students see it in their Grades tab.
+- Curved scores from EdAssess tests are written directly into the gradebook and refresh when a curve changes. A score entered by hand is never overwritten, and each assignment can opt out of using the curve.
+- Teacher comments on any grade, added from the grid or from a student's report. Students see them under the grade.
+- Bubble sheets use the full printable page. Two per page now fill the entire page instead of shrinking, and sheets automatically tighten spacing so 100 multiple choice questions fit on one sheet.
+
 ## 4.1.0 (2026-12-15)
 
 - Two-column printed tests. The Print Center has a Columns choice: One, Two, or Two for short questions. In the short-question mode, runs of short questions sit in two columns and long ones, images and essays go full width, so the layout changes from page to page. Each question also has a Print setting in its editor to force half or full width. Passages always span the page.
