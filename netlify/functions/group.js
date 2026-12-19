@@ -359,9 +359,9 @@ module.exports = function make(h) {
   let iceCache = null;
   async function ice(body, user, student) {
     const w = await who(body, user, student); if (w.err) return w.err;
-    if (iceCache && iceCache.until > now()) return reply(200, { ok: true, iceServers: iceCache.list, relay: iceCache.relay });
+    if (iceCache && iceCache.until > now()) return reply(200, { ok: true, iceServers: iceCache.list, relay: iceCache.relay, why: iceCache.why });
     const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }];
-    let relay = false;
+    let relay = false, why = '';
     const env = process.env;
     try {
       if (env.EA_TURN_URLS) { list.push({ urls: env.EA_TURN_URLS.split(',').map((x) => x.trim()).filter(Boolean), username: env.EA_TURN_USER || '', credential: env.EA_TURN_CRED || '' }); relay = true; }
@@ -369,13 +369,17 @@ module.exports = function make(h) {
         const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(env.CF_TURN_KEY_ID) + '/credentials/generate', { method: 'POST', headers: { authorization: 'Bearer ' + env.CF_TURN_API_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 43200 }) });
         const j = await r.json(); if (j && j.iceServers) { list.push(...[].concat(j.iceServers)); relay = true; }
       } else if (env.METERED_DOMAIN && env.METERED_API_KEY) {
-        const r = await fetch('https://' + env.METERED_DOMAIN + '/api/v1/turn/credentials?apiKey=' + encodeURIComponent(env.METERED_API_KEY));
-        const j = await r.json(); if (Array.isArray(j)) { list.push(...j); relay = true; }
-      }
-    } catch (e) { /* fall through to the public relay below */ }
+        let dom = String(env.METERED_DOMAIN).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+        if (dom && !dom.includes('.')) dom += '.metered.live';
+        const r = await fetch('https://' + dom + '/api/v1/turn/credentials?apiKey=' + encodeURIComponent(String(env.METERED_API_KEY).trim()));
+        const j = await r.json().catch(() => null);
+        if (Array.isArray(j) && j.length) { list.push(...j); relay = true; }
+        else why = 'Metered answered ' + r.status + (j && j.message ? ': ' + String(j.message).slice(0, 80) : '') + '. Check METERED_DOMAIN and METERED_API_KEY.';
+      } else if (env.METERED_DOMAIN || env.METERED_API_KEY) why = 'Both METERED_DOMAIN and METERED_API_KEY are needed.';
+    } catch (e) { why = 'Could not reach the relay service: ' + String(e && e.message || e).slice(0, 80); }
     if (!relay) list.push({ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' });
-    iceCache = { until: now() + (relay ? 3600 : 600) * 1000, list, relay };
-    return reply(200, { ok: true, iceServers: list, relay });
+    iceCache = { until: now() + (relay ? 3600 : 60) * 1000, list, relay, why };
+    return reply(200, { ok: true, iceServers: list, relay, why });
   }
   const ACTIONS = { grpPoll: poll, grpPick: pick, grpReady: ready, grpChat: chat, grpPen: pen, grpText: text, grpRestore: restore, grpVersion: version, grpSignal: signal, grpIce: ice, grpFinal: final, grpMonitor: monitor, grpCtl: ctl, grpDelChat: delChat };
   async function action(body, user, student) {

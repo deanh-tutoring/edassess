@@ -4,6 +4,10 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.2.2 (2026-12-19)
+
+- Group voice shows the reason when the relay server cannot be used, such as a wrong Metered domain or key. The Metered domain can be entered with or without https:// and .metered.live. A failed relay lookup is retried after one minute instead of ten.
+
 ## 4.2.1 (2026-12-19)
 
 - Group tests use the same layout as regular tests. Passage questions show the passage in the resizable split panel next to the question, with a document tab bar when there is more than one.

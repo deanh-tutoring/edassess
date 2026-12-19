@@ -16493,7 +16493,7 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'4.2.1',date:'2026-12-19',items:['Group tests now use the same layout as regular tests. Passage questions show the passage in the split panel beside the question, and the timer in the header runs continuously for the whole test.',
+const REL={v:'4.2.2',date:'2026-12-19',items:['Group voice now says why the relay server is not working, and accepts a Metered domain typed with https:// or without .metered.live.','Group tests now use the same layout as regular tests. Passage questions show the passage in the split panel beside the question, and the timer in the header runs continuously for the whole test.',
 'Gradebook now looks like Skyward for each student, with a grade header, Calculations, Grading Scale and Print, colored category rows and an Attempts column.',
 'Curved EdAssess scores go straight into the gradebook and update when you change a curve. A score you type yourself always wins.',
 'Teachers can add a comment to any grade. Students see it under that grade.',
@@ -16584,7 +16584,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='4.2.1';let shown=false;
+const BUILD='4.2.2';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -17026,7 +17026,7 @@ async function finish(){
 let ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};let iceAt=0;
 async function iceCfg(force){
   if(!force&&Date.now()-iceAt<25*60*1000)return ICE;
-  try{const r=await call({action:'grpIce'});if(r&&r.ok&&Array.isArray(r.iceServers)){ICE={iceServers:r.iceServers};V.relay=!!r.relay;iceAt=Date.now();}}catch(e){}
+  try{const r=await call({action:'grpIce'});if(r&&r.ok&&Array.isArray(r.iceServers)){ICE={iceServers:r.iceServers};V.relay=!!r.relay;V.why=r.why||'';iceAt=Date.now();}}catch(e){}
   return ICE;
 }
 function vAud(){let c=document.getElementById('ea-vaud');if(!c){c=document.createElement('div');c.id='ea-vaud';c.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';document.body.appendChild(c);}return c;}
@@ -17128,7 +17128,7 @@ function paintVbar(){
     if((V.tries[m.key]||0)>=3)tough++;
     return `<div class="gr-vp ${cls}" data-k="${GE(m.key)}"><span class="gr-chip" style="background:${COLORS[i%COLORS.length]}">${GE(initials(m.name))}</span><span><b>${GE(m.name)}${m.key===me?' (you)':''}</b><small>${st}</small></span></div>`;}).join('');
   setH(vb.querySelector('.gr-vl'),h);
-  const hint=V.blocked?'Your browser is blocking sound. Press “Can’t hear? Fix audio”.':bad?('Some people cannot connect. '+(V.relay?'Try “Fix audio”, or switch to another network.':'Their network is blocking direct audio. Your teacher can fix this for everyone by adding a relay server in the site settings (see the README, “Voice”).')):'';
+  const hint=V.blocked?'Your browser is blocking sound. Press “Can’t hear? Fix audio”.':bad?('Some people cannot connect. '+(V.relay?'Try “Fix audio”, or switch to another network.':'Their network is blocking direct audio. '+(V.why?'The relay server is not working: '+V.why:'Your teacher can fix this for everyone by adding a relay server in the site settings (see the README, “Voice”).'))):'';
   const hd=vb.querySelector('.gr-vh');if(hd.textContent!==hint){hd.textContent=hint;hd.style.display=hint?'':'none';}
 }
 document.addEventListener('keydown',e=>{if(!V.on||e.key.toLowerCase()!=='m'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;e.preventDefault();grpVoice();});
