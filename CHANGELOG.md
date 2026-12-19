@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.3.0 (2026-12-19)
+
+- Live Monitor: new Responses tab for regular tests. By question shows how many students chose each option and who, with correct answers marked, plus each short answer and essay as students write it. By student expands each student's answers. It updates every few seconds.
+- Live Monitor for group tests opens on an All groups view that lists every question with each group's member picks (marked right or wrong) and the group's written answers, live.
+
 ## 4.2.2 (2026-12-19)
 
 - Group voice shows the reason when the relay server cannot be used, such as a wrong Metered domain or key. The Metered domain can be entered with or without https:// and .metered.live. A failed relay lookup is retried after one minute instead of ten.

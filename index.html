@@ -624,6 +624,21 @@ textarea.form-control{resize:vertical;min-height:80px}
 .fx-tab{padding:7px 14px;border-radius:999px;font:700 12px var(--f-body);cursor:pointer;color:var(--ink-soft);border:1px solid transparent}
 .fx-tab.on{background:var(--fill);color:#fff}
 .fx-tab:not(.on):hover{background:var(--paper-aged)}
+
+.lv-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border)}
+.lv-seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}.lv-seg button{border:0;background:transparent;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:inherit}.lv-seg button.on{background:var(--ink,#111);color:#fff}
+.lv-q{padding:16px 20px;border-bottom:1px solid var(--border)}.lv-qh{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.lv-n{flex:none;min-width:26px;height:26px;border-radius:7px;background:var(--ink,#111);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.lv-qs{flex:1;min-width:0;line-height:1.45;font-size:13px}
+.lv-or{display:grid;grid-template-columns:26px minmax(80px,1fr) minmax(70px,170px) 26px;gap:8px;align-items:center;padding:4px 0}.lv-ow{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}
+.lv-let{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border-dark,#bbb);display:grid;place-items:center;font-size:12px;font-weight:700}.lv-let.ok{background:#0B8F47;border-color:#0B8F47;color:#fff}
+.lv-ot{font-size:13px}.lv-ob{height:8px;border-radius:4px;background:var(--border,#e5e5e5);overflow:hidden}.lv-ob div{height:100%;background:#7a8aa8;transition:width .4s}.lv-ob div.ok{background:#0B8F47}.lv-oc{font-weight:700;font-size:13px;text-align:right}
+.lv-chip{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--cream-dark,#eef0f3)}
+.lv-tr{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--border)}.lv-tr:first-of-type{border-top:0}.lv-tn{font-weight:600;font-size:13px}
+.lv-t{white-space:pre-wrap;max-height:200px;overflow:auto;font-size:13.5px;line-height:1.55}.lv-opt{display:inline-block;margin-right:8px}.lv-opt b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-dark,#bbb);font-size:11px;margin-right:4px}
+.lv-mk{font-weight:800}.lv-mk.ok{color:#0B8F47}.lv-mk.no{color:#C0392B}.lv-pend{font-size:12px;color:var(--ink-soft,#666);margin-top:8px}
+.lv-st{border-bottom:1px solid var(--border)}.lv-sh{display:flex;gap:10px;align-items:center;padding:12px 20px;cursor:pointer}.lv-car{width:14px}.lv-sb{padding:0 20px 14px 44px}
+.lv-qr{display:grid;grid-template-columns:26px minmax(100px,1fr) minmax(140px,2fr);gap:10px;padding:7px 0;border-top:1px solid var(--border);align-items:start}.lv-a.no .lv-opt b{border-color:#C0392B}
+@media(max-width:700px){.lv-tr,.lv-qr{grid-template-columns:1fr}.lv-or{grid-template-columns:26px 1fr 28px}.lv-ob{display:none}}
 .fx-srow{display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid var(--border)}
 .fx-srow:last-child{border-bottom:0}
 .fx-srow:hover{background:var(--paper-warm)}
@@ -11517,7 +11532,7 @@ function fxExportCsv(aid){
 }
 
 /* ───────────── 7. LIVE MONITOR / SESSION MANAGEMENT ───────────── */
-let fxLive={tab:'students',q:'',filter:'all'};
+let fxLive={tab:'students',q:'',filter:'all',rv:'q',rq:'',ro:{}};
 let fxPend={};
 function fxSelA(){return APP.assignments.find(a=>a.id===activeAssignmentFilter)||null;}
 function fxSessionStatus(a){
@@ -11560,7 +11575,7 @@ function renderLive(){
 }
 function fxLiveSwitch(id){activeAssignmentFilter=id||null;fxLive.tab='students';renderLive();}
 function fxBuildTabs(){
-  const tabs=[['students','Students'],['questions','Questions & pacing'],['msgs','Messages'],['ann','Announcements']];
+  const _ga=fxSelA();const tabs=[['students','Students'],...(_ga&&_ga.group&&_ga.group.on?[]:[['resp','Responses']]),['questions','Questions & pacing'],['msgs','Messages'],['ann','Announcements']];
   document.getElementById('live-tabs').innerHTML=tabs.map(([k,l])=>`<div data-k="${k}" class="fx-tab ${fxLive.tab===k?'on':''}" onclick="fxLive.tab='${k}';fxBuildTabs();fxLivePaint()">${l}</div>`).join('');
   const tools=document.getElementById('live-tools');
   tools.innerHTML=fxLive.tab==='students'?`<input class="form-control" style="width:180px" placeholder="Search students…" value="${sxA(fxLive.q)}" oninput="fxLive.q=this.value;fxLivePaint()"><select class="form-control" style="width:auto" onchange="fxLive.filter=this.value;fxLivePaint()">${[['all','All'],['active','Active'],['waiting','Waiting'],['paused','Paused'],['submitted','Submitted'],['alerts','Alerts']].map(([k,l])=>`<option value="${k}" ${fxLive.filter===k?'selected':''}>${l}</option>`).join('')}</select>`:'';
@@ -11754,6 +11769,55 @@ function fxQuestionsHtml(subs){
    <td>${r.answered}/${r.N}</td><td>${r.autoN?Math.round(r.correct/r.autoN*100)+'%':'—'}</td>
    <td>${r.avg!==null?`<div class="flex items-center gap-2"><div class="fx-bar" style="flex:1"><div style="width:${r.avg/maxAvg*100}%;background:${r===slow?'#D97706':'var(--slate-blue)'}"></div></div><span style="font-size:12px;font-weight:700;min-width:54px;text-align:right">${fxFmtDur(r.avg)}</span></div>`:'<span class="text-muted">—</span>'}</td></tr>`).join('')}</tbody></table>`;
 }
+
+/* ───────────── LIVE RESPONSES: what every student has answered so far ───────────── */
+function lvPlain(h){const d=document.createElement('div');d.innerHTML=String(h==null?'':h).replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi,'\n');d.querySelectorAll('.math-inline[data-latex]').forEach(m=>m.replaceWith(document.createTextNode(m.dataset.latex)));return (d.textContent||'').replace(/\n{3,}/g,'\n\n').trim();}
+function lvAns(q,ans){
+  const L='ABCDEFGH',opts=q.options||[];
+  const oh=j=>`<span class="lv-opt"><b>${L[j]||(j+1)}</b>${opts[j]!==undefined?' '+sxE(lvPlain(opts[j]).slice(0,70)):''}</span>`;
+  if(ans===undefined||ans===null||ans===''||(Array.isArray(ans)&&!ans.length))return{h:'<span class="text-muted">Nothing yet</span>',ok:null,none:true};
+  let h;
+  if(typeof ans==='number')h=oh(ans);
+  else if(typeof ans==='boolean')h=ans?'True':'False';
+  else if(typeof ans==='string'){const tx=lvPlain(ans);if(!tx)return{h:'<span class="text-muted">Nothing yet</span>',ok:null,none:true};h=`<div class="lv-t">${sxE(tx)}</div>`;}
+  else if(Array.isArray(ans))h=ans.map(x=>typeof x==='number'&&opts.length?oh(x):sxE(typeof x==='object'?JSON.stringify(x):String(x))).join(' ');
+  else if(typeof ans==='object')h=Object.keys(ans).map(k=>`<span class="lv-opt">${sxE(k)} → ${sxE(String(ans[k]))}</span>`).join(' ');
+  else h=sxE(String(ans));
+  let ok=null;try{if(qtAuto(q))ok=!!isAnswerCorrect(q,ans);}catch(e){}
+  return{h,ok};
+}
+function lvItems(t){return flatQuestions(t).filter(it=>it.q&&!it.q.ro);}
+function fxRespHtml(subs){
+  const a=fxSelA();if(!a)return '<div style="padding:40px;text-align:center;color:var(--ink-soft)">Pick one assignment above to see what students have answered.</div>';
+  const t=APP.tests.find(x=>x.id===a.testId);if(!t)return '';
+  const items=lvItems(t),real=subs.filter(x=>x.status!=='waiting').sort((x,y)=>x.studentName.localeCompare(y.studentName));
+  const mode=fxLive.rv;
+  const bar=`<div class="lv-bar"><div class="lv-seg"><button class="${mode==='q'?'on':''}" onclick="fxLive.rv='q';fxLivePaint()">By question</button><button class="${mode==='s'?'on':''}" onclick="fxLive.rv='s';fxLivePaint()">By student</button></div>
+   ${mode==='q'?`<select class="form-control" style="width:auto;max-width:340px" onchange="fxLive.rq=this.value;fxLivePaint()"><option value="">All questions</option>${items.map((it,i)=>`<option value="${it.key}" ${fxLive.rq===it.key?'selected':''}>Q${i+1}. ${sxE(lvPlain(it.q.stem).slice(0,50)||it.q.type)}</option>`).join('')}</select>`:`<button class="btn btn-ghost btn-sm" onclick="fxLive.ro={};${real.map(x=>`fxLive.ro['${x.id}']=1`).join(';')||''};fxLivePaint()">Open all</button><button class="btn btn-ghost btn-sm" onclick="fxLive.ro={};fxLivePaint()">Close all</button>`}
+   <span class="text-xs text-muted" style="margin-left:auto">${real.length} student${real.length!==1?'s':''} · updates live</span></div>`;
+  if(!real.length)return bar+'<div style="padding:40px;text-align:center;color:var(--ink-soft);font-style:italic">No students have started yet</div>';
+  if(mode==='s')return bar+real.map(st=>{
+    const took=items.filter(it=>sxSubTook(t,st,it)),n=took.filter(it=>{const v=st.answers&&st.answers[it.key];return v!==undefined&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length);}).length;
+    const open=!!fxLive.ro[st.id];
+    return `<div class="lv-st"><div class="lv-sh" onclick="fxLive.ro['${st.id}']=${open?0:1};fxLivePaint()"><span class="lv-car">${open?'▾':'▸'}</span><b>${sxE(st.studentName)}</b><span class="text-xs text-muted">${n}/${took.length} answered</span><span class="status-chip" style="margin-left:auto;background:${st.status==='submitted'?'#DCFCE7':'#DDF4EA'};color:${st.status==='submitted'?'#166534':'#0E7490'}">${st.status==='submitted'?'Submitted':'Working'}</span></div>
+     ${open?`<div class="lv-sb">${took.map(it=>{const r=lvAns(it.q,st.answers&&st.answers[it.key]);const i=items.indexOf(it);return `<div class="lv-qr"><span class="lv-n">${i+1}</span><div class="lv-qs">${sxE(lvPlain(it.q.stem).slice(0,110)||it.q.type)}</div><div class="lv-a ${r.ok===true?'ok':r.ok===false?'no':''}">${r.h}${r.ok===true?' <span class="lv-mk ok">✓</span>':r.ok===false?' <span class="lv-mk no">✗</span>':''}</div></div>`;}).join('')}</div>`:''}</div>`;}).join('');
+  const show=fxLive.rq?items.filter(it=>it.key===fxLive.rq):items;
+  return bar+show.map(it=>{
+    const i=items.indexOf(it),q=it.q,who=real.filter(st=>sxSubTook(t,st,it));
+    const rows=who.map(st=>({st,v:st.answers&&st.answers[it.key]}));
+    const ans=rows.filter(r=>!(r.v===undefined||r.v===null||r.v===''||(Array.isArray(r.v)&&!r.v.length)&&true));
+    const pending=rows.filter(r=>ans.indexOf(r)<0);
+    let body='';
+    const optT=(q.type==='mc'||q.type==='ms')&&(q.options||[]).length;
+    if(optT){
+      const L='ABCDEFGH',key=(q.correctAnswers||[]);
+      body=(q.options||[]).map((o,j)=>{const w=ans.filter(r=>Array.isArray(r.v)?r.v.includes(j):r.v===j);const good=key.includes(j);
+        return `<div class="lv-or"><span class="lv-let ${good?'ok':''}">${L[j]}</span><div class="lv-ot">${sxE(lvPlain(o).slice(0,90))}</div><div class="lv-ob"><div style="width:${who.length?w.length/who.length*100:0}%" class="${good?'ok':''}"></div></div><span class="lv-oc">${w.length}</span><div class="lv-ow">${w.map(r=>`<span class="lv-chip">${sxE(r.st.studentName)}</span>`).join('')}</div></div>`;}).join('');
+    }else{
+      body=ans.map(r=>{const x=lvAns(q,r.v);return `<div class="lv-tr"><div class="lv-tn">${sxE(r.st.studentName)}${x.ok===true?' <span class="lv-mk ok">✓</span>':x.ok===false?' <span class="lv-mk no">✗</span>':''}</div><div class="lv-ta">${x.h}</div></div>`;}).join('');
+    }
+    return `<div class="lv-q"><div class="lv-qh"><span class="lv-n">${i+1}</span><div class="lv-qs" style="font-size:14px">${sxE(lvPlain(q.stem).slice(0,200)||'(No text)')}</div><span class="type-chip">${q.type}</span><span class="text-xs text-muted" style="white-space:nowrap">${ans.length}/${who.length} answered</span></div>${body||'<div class="text-muted" style="padding:6px 0">No answers yet</div>'}${pending.length?`<div class="lv-pend">Not yet: ${pending.map(r=>sxE(r.st.studentName)).join(', ')}</div>`:''}</div>`;}).join('');
+}
 function fxAnnHtml(){
   const a=fxSelA();if(!a)return `<div style="padding:40px;text-align:center;color:var(--ink-soft)">Pick one assignment above.</div>`;
   const l=(a.announcements||[]).slice().reverse();
@@ -11777,7 +11841,7 @@ function fxLivePaint(){
   fxPaintControl();
   const list=document.getElementById('live-list');
   const ae=document.activeElement,aid=ae&&ae.id&&list.contains(ae)?ae.id:null,ass=aid?ae.selectionStart:0;
-  const _lh=fxLive.tab==='students'?fxStudentsHtml(subs):fxLive.tab==='questions'?fxQuestionsHtml(subs):fxLive.tab==='msgs'?fxMsgsHtml(subs):fxAnnHtml();
+  const _lh=fxLive.tab==='students'?fxStudentsHtml(subs):fxLive.tab==='resp'?fxRespHtml(subs):fxLive.tab==='questions'?fxQuestionsHtml(subs):fxLive.tab==='msgs'?fxMsgsHtml(subs):fxAnnHtml();
   if(list.__h!==_lh){list.__h=_lh;const _sy=list.scrollTop;list.innerHTML=_lh;list.scrollTop=_sy;}
   if(aid&&list.__h===_lh){const n=document.getElementById(aid);if(n){n.focus();try{n.setSelectionRange(ass,ass);}catch(e){}}}
   fxMsgBadge();
@@ -16493,7 +16557,7 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'4.2.2',date:'2026-12-19',items:['Group voice now says why the relay server is not working, and accepts a Metered domain typed with https:// or without .metered.live.','Group tests now use the same layout as regular tests. Passage questions show the passage in the split panel beside the question, and the timer in the header runs continuously for the whole test.',
+const REL={v:'4.3.0',date:'2026-12-19',items:['Live Monitor shows what students have answered, live. Regular tests get a Responses tab, by question (with how many chose each option and who) or by student, with written answers in full. Group tests open on All groups, showing every group\'s picks and written answers as they happen.','Group voice now says why the relay server is not working, and accepts a Metered domain typed with https:// or without .metered.live.','Group tests now use the same layout as regular tests. Passage questions show the passage in the split panel beside the question, and the timer in the header runs continuously for the whole test.',
 'Gradebook now looks like Skyward for each student, with a grade header, Calculations, Grading Scale and Print, colored category rows and an Attempts column.',
 'Curved EdAssess scores go straight into the gradebook and update when you change a curve. A score you type yourself always wins.',
 'Teachers can add a comment to any grade. Students see it under that grade.',
@@ -16584,7 +16648,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='4.2.2';let shown=false;
+const BUILD='4.3.0';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -17138,7 +17202,7 @@ const M={aid:null,a:null,t:null,st:null,sel:null,tab:'chat',timer:null,chatSince
 const mcall=body=>apiPost(Object.assign({aid:M.aid},body));
 window.grpMonitorOpen=function(aid,host){
   const a=APP.assignments.find(x=>x.id===aid),t=a&&APP.tests.find(x=>x.id===a.testId);if(!a||!t)return;
-  Object.assign(M,{aid,a,t,st:null,sel:null,tab:'chat',chatSince:{},logs:{},listen:null,edit:null});
+  Object.assign(M,{aid,a,t,st:null,sel:'*',tab:'chat',chatSince:{},logs:{},listen:null,edit:null});
   let el=document.getElementById('gr-mon');if(!el){el=document.createElement('div');el.id='gr-mon';el.className='gr-mon'+(host?' emb':'');(host||document.body).appendChild(el);}
   M.emb=!!host;
   el.innerHTML='<div class="gr-center"><h2>Opening the group room…</h2></div>';
@@ -17150,7 +17214,7 @@ window.grpMonitorClose=function(){clearTimeout(M.timer);M.timer=null;mStopListen
 async function mloop(first){
   if(!document.getElementById('gr-mon'))return;
   const r=await mcall({action:'grpMonitor',autoform:false,chatSince:M.chatSince,listen:M.listen});
-  if(r&&r.ok){r.__at=Date.now();M.st=r;if(!M.sel||!r.groups.some(g=>g.id===M.sel))M.sel=r.groups[0]&&r.groups[0].id||null;mPaint(first);(r.signals||[]).forEach(sg=>tSignal(sg).catch(()=>{}));}
+  if(r&&r.ok){r.__at=Date.now();M.st=r;if(!M.sel||(M.sel!=='*'&&!r.groups.some(g=>g.id===M.sel)))M.sel='*';mPaint(first);(r.signals||[]).forEach(sg=>tSignal(sg).catch(()=>{}));}
   else if(r&&r.error&&first){document.getElementById('gr-mon').innerHTML=`<div class="gr-center"><h2>Could not open</h2><p>${GE(r.error)}</p><button class="gr-btn" onclick="grpMonitorClose()">Close</button></div>`;return;}
   M.timer=setTimeout(()=>mloop(false),M.listen?1000:2000);
 }
@@ -17173,13 +17237,37 @@ function mPaint(first){
   const list=s.groups.map(g=>{const on=g.members.filter(m=>m.online).length,rd=g.members.filter(m=>m.ready).length;return `<button class="gr-g ${g.id===M.sel?'on':''}" onclick="grpSel('${g.id}')"><b>${GE(g.name)}</b><small>${on}/${g.members.length} online · ${g.members.filter(m=>m.voice).length} on voice${rd?' · '+rd+' finished':''}</small><small>${g.members.map(m=>GE(m.name.split(' ')[0])).join(', ')}</small></button>`;}).join('')||'<div class="gr-note">No groups yet.</div>';
   const un=s.unplaced.length?`<div class="gr-card"><h3>Not in a group (${s.unplaced.length})</h3><div class="gr-note">${s.unplaced.map(u=>GE(u.name)).join(', ')}</div></div>`:'';
   const left=document.getElementById('gr-mon-left'),setup=p.state==='lobby'?mSetup():'';
-  const ls=setup+list+un;
-  if(left.dataset.sig!==ls&&!(left.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')){left.dataset.sig=ls;left.innerHTML=setup+`<div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:4px 0 8px">Groups</div>${list}${un}`;}
+  const allBtn=s.groups.length?`<button class="gr-g ${M.sel==='*'?'on':''}" onclick="grpSel('*')"><b>All groups</b><small>Every answer, live</small></button>`:'';const ls=setup+allBtn+list+un+M.sel;
+  if(left.dataset.sig!==ls&&!(left.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')){left.dataset.sig=ls;left.innerHTML=setup+`<div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:4px 0 8px">Groups</div>${allBtn}${list}${un}`;}
   const g=gSel(),main=document.getElementById('gr-mon-main');
+  if(M.sel==='*'&&s.groups.length&&p.state!=='lobby'){
+    if(main.dataset.gid!=='*'){main.dataset.gid='*';main.innerHTML='<div id="gr-all"></div>';}
+    const ae=document.getElementById('gr-all'),hh=mAllResp();if(ae.dataset.h!==hh){ae.dataset.h=hh;const sy=main.scrollTop;ae.innerHTML=hh;main.scrollTop=sy;}
+    s.groups.forEach(x=>{const arr=M.logs[x.id]=M.logs[x.id]||[];(x.chat||[]).forEach(m=>{if(!arr.some(y=>y.id===m.id))arr.push(m);});});
+    return;
+  }
   if(!g){main.innerHTML=p.state==='lobby'?'':'<div class="gr-note">Select a group.</div>';delete main.dataset.gid;return;}
   if(main.dataset.gid!==g.id){main.dataset.gid=g.id;main.innerHTML=`<div id="gr-gh"></div><div class="gr-tabs">${['chat','Chat','answers','Answers','voice','Voice'].reduce((h,x,i,a)=>i%2?h:h+`<button class="gr-btn ${M.tab===x?'on':''}" onclick="grpTab('${x}')">${a[i+1]}</button>`,'')}</div><div id="gr-tab"></div>`;document.getElementById('gr-tab').innerHTML=tabHtml(g);mAfter();}
   const gh=document.getElementById('gr-gh'),hh=mHead(g);if(gh.dataset.sig!==hh){gh.dataset.sig=hh;gh.innerHTML=hh;}
   mUpdate(g);
+}
+
+function mAllResp(){
+  const items=keyedItems(M.t),L='ABCDEFGH',gs=M.st.groups;
+  return `<div class="gr-note" style="margin-bottom:8px">Everything every group has answered so far. Updates live.</div>`+items.map((it,i)=>{
+    const q=it.q,key=it.key,good=q.correctAnswers||[];
+    const rows=gs.map(g=>{
+      let b='';
+      if(q.type==='mc'||q.type==='ms'){
+        const per=g.members.map(m=>{const pk=m.picks&&m.picks[key];if(!pk)return null;const arr=Array.isArray(pk.v)?pk.v:[pk.v];const ok=good.length&&arr.length===good.length&&arr.every(j=>good.includes(j));return `<span class="lv-chip" style="margin:0 4px 4px 0">${GE(m.name.split(' ')[0])}: <b>${arr.map(j=>L[j]||'?').join(', ')}</b>${good.length?(ok?' <span class="lv-mk ok">✓</span>':' <span class="lv-mk no">✗</span>'):''}</span>`;}).filter(Boolean);
+        b=per.length?per.join(''):'<span class="text-muted" style="font-size:13px">No picks yet</span>';
+      }else{
+        const r=g.resp&&g.resp[key]||{text:''};
+        b=r.text&&r.text.trim()?`<div class="lv-t">${GE(r.text)}</div>`:'<span class="text-muted" style="font-size:13px">Nothing written yet</span>';
+      }
+      return `<div class="lv-tr" style="grid-template-columns:110px 1fr"><div class="lv-tn">${GE(g.name)}</div><div>${b}</div></div>`;}).join('');
+    const opts=(q.type==='mc'||q.type==='ms')?(q.options||[]).map((o,j)=>`<div class="gr-note" style="padding:1px 0;font-size:12px"><b>${L[j]}</b> ${GE(lvPlain(o).slice(0,80))}${good.includes(j)?' <span class="lv-mk ok">✓</span>':''}</div>`).join(''):'';
+    return `<div class="gr-card" style="margin-bottom:10px"><div style="padding:12px 14px"><div class="lv-qh"><span class="lv-n">${i+1}</span><div class="lv-qs" style="font-size:14px">${GE(lvPlain(q.stem).slice(0,220)||'(No text)')}</div><span class="type-chip">${q.type}</span></div>${opts}${rows}</div></div>`;}).join('');
 }
 function mSetup(){
   const s=M.st,asg=s.cfg.mode==='assigned',all=[];s.groups.forEach((g,gi)=>g.members.forEach(m=>all.push({m,gi})));s.unplaced.forEach(u=>all.push({m:u,gi:-1}));
