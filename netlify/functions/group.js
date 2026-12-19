@@ -58,7 +58,7 @@ module.exports = function make(h) {
     if (m.ended) return { state: 'ended' };
     const ph = m.phases[m.idx]; const end = m.phaseStart + ph.min * 60000 + (m.extra || 0);
     const ref = m.paused ? m.pausedAt : t;
-    return { state: m.paused ? 'paused' : 'running', kind: ph.k, idx: m.idx, total: m.phases.length, left: Math.max(0, end - ref), min: ph.min };
+    return { state: m.paused ? 'paused' : 'running', kind: ph.k, idx: m.idx, total: m.phases.length, left: Math.max(0, end - ref), min: ph.min, after: m.phases.slice(m.idx + 1).reduce((n, x) => n + x.min * 60000, 0) };
   }
   const groupOf = (m, key) => (m.groups || []).find((g) => g.members.some((x) => x.key === key));
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }

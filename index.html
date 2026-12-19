@@ -16493,7 +16493,7 @@ document.addEventListener('keydown',e=>{
 
 /* What's new pop-up: shown once per release */
 (function(){
-const REL={v:'4.2.0',date:'2026-12-16',items:[
+const REL={v:'4.2.1',date:'2026-12-19',items:['Group tests now use the same layout as regular tests. Passage questions show the passage in the split panel beside the question, and the timer in the header runs continuously for the whole test.',
 'Gradebook now looks like Skyward for each student, with a grade header, Calculations, Grading Scale and Print, colored category rows and an Attempts column.',
 'Curved EdAssess scores go straight into the gradebook and update when you change a curve. A score you type yourself always wins.',
 'Teachers can add a comment to any grade. Students see it under that grade.',
@@ -16584,7 +16584,7 @@ document.addEventListener('DOMContentLoaded',()=>{const f=document.querySelector
 
 /* Version guard: when a new release is deployed, ask for a refresh (no nagging pop-ups in between). */
 (function(){
-const BUILD='4.2.0';let shown=false;
+const BUILD='4.2.1';let shown=false;
 async function check(){
   if(shown||document.hidden)return;
   try{
@@ -16745,7 +16745,7 @@ const css=document.createElement('style');css.id='gr-css';css.textContent=`
 .gr-g.on{border-color:var(--accent,#0B8F47);box-shadow:inset 4px 0 0 var(--accent,#0B8F47)}.gr-g small{display:block;color:var(--ink-soft,#555);margin-top:2px}
 .gr-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.gr-tabs button.on{background:var(--accent,#0B8F47);color:#fff}
 .gr-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:14px}
-#student-page.gr-sp .student-content{padding-bottom:90px}.gr-wrap{max-width:880px;margin:0 auto}
+#student-page.gr-sp{height:100vh;height:100dvh;min-height:0}#student-page.gr-sp .student-content{padding-bottom:0}@media(max-width:700px){#student-page.gr-sp{height:auto;min-height:100vh}}.gr-wrap{max-width:880px;margin:0 auto}
 .gr-pop{position:fixed;right:18px;bottom:78px;width:360px;max-width:calc(100vw - 36px);max-height:calc(100vh - 140px);overflow:auto;z-index:60;background:var(--cream,#fff);border:2px solid var(--accent,#0B8F47);border-radius:var(--r-lg,12px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .gr-pop.hidden{display:none}.gr-pop .gr-card{border:0;border-radius:0;margin:0;border-bottom:1px solid var(--border,#ccc)}
 .gr-badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#b91c1c;color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
@@ -16829,7 +16829,7 @@ function shell(){
   const had=document.getElementById('gr-pop');const popOpen=had&&!had.classList.contains('hidden');
   wrap().innerHTML=`<div id="student-page" class="gr-sp">
    <div class="student-header"><div style="min-width:0;display:flex;flex-direction:column;gap:2px"><div class="student-header-title">${title}</div><div style="font-size:12px;opacity:.75">${GE(s.group.name)}</div></div>
-    <div class="student-timer-center"><span class="student-timer-display" id="gr-ph" style="font-family:var(--f-mono,inherit)"></span></div>
+    <div class="student-timer-center"><svg class="timer-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="student-timer-display" id="gr-tm"></span><span id="gr-ph" style="font-size:12px;font-weight:600;opacity:.8"></span></div>
     <div class="student-header-tools">
      ${s.cfg.voice?`<button class="bb-tool-btn" id="gr-mic" onclick="grpVoice()">${ICO.mic} Join voice</button>`:''}
      <button class="bb-tool-btn" id="gr-chatbtn" onclick="grpPanel()">Group <span id="gr-badge"></span></button>
@@ -16853,7 +16853,12 @@ function renderCur(){
   }
   bar.style.display='';if(R.cur>=R.items.length)R.cur=R.items.length-1;if(R.cur<0)R.cur=0;
   const it=R.items[R.cur],last=R.cur===R.items.length-1;
-  host.innerHTML=`<div class="gr-wrap animate-in">${banner(kind)}${qHtml(it)}</div>`;
+  const ds=it.passageQ?getQuestionDocs(it.passageQ).filter(d=>d&&d.content):[];
+  if(ds.length){
+    R.doc=R.doc||{};let ai=R.doc[it.key]||0;if(ai>=ds.length)ai=0;
+    host.innerHTML=`<div class="student-split" id="student-split"><div class="student-passage" id="passage-pane" style="width:${_splitRatio}%">${ds.length>1?`<div class="doc-nav">${ds.map((d,di)=>`<button class="doc-nav-btn${di===ai?' active':''}" onclick="grpDoc('${it.key}',${di})">${GE(d.title||'Document '+(di+1))}</button>`).join('')}</div>`:''}<div>${ds[ai].content}</div></div><div class="student-split-divider" id="split-divider" title="Drag to resize"><div class="split-grip"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="13" height="13"><path d="M8 4l-6 8 6 8M16 4l6 8-6 8"/></svg></div></div><div class="student-question-area animate-in">${banner(kind)}${qHtml(it,true)}</div></div>`;
+    initSplitDivider();
+  }else host.innerHTML=`<div class="student-single animate-in">${banner(kind)}${qHtml(it,true)}</div>`;
   bar.innerHTML=`<div class="student-header-name">${GE(R.st.me.name)}</div><button class="student-nav-btn prev" onclick="grpGo(-1)" ${R.cur===0?'disabled':''}>Back</button><button class="student-qpill" onclick="grpNavPop()">Question ${R.cur+1} of ${R.items.length}</button>${last?`<button class="student-nav-btn next" onclick="grpGo(0)" style="background:var(--sage);border-color:var(--sage)">Review</button>`:`<button class="student-nav-btn next" onclick="grpGo(1)">Next</button>`}`;
   const h=host.querySelector('[id^="gr-x-"]');if(h)h.dataset.m='';
   paintQ(it);
@@ -16865,9 +16870,10 @@ window.grpNavPop=function(){let p=document.getElementById('gr-navp');if(p){p.rem
 window.grpRender=function(){renderCur();window.scrollTo(0,0);};window.R_=R;
 window.grpPanel=function(){const p=document.getElementById('gr-pop');if(!p)return;p.classList.toggle('hidden');if(!p.classList.contains('hidden')){R.unread=0;paintBadge();const l=document.getElementById('gr-log');if(l)l.scrollTop=l.scrollHeight;}};
 function paintBadge(){const b=document.getElementById('gr-badge');if(b)b.innerHTML=R.unread?`<span class="gr-badge">${R.unread}</span>`:'';}
-function qHtml(it){
+window.grpDoc=function(key,i){R.doc=R.doc||{};R.doc[key]=i;renderCur();};
+function qHtml(it,nopas){
   const q=it.q,n=R.items.indexOf(it)+1,key=it.key,L='ABCDEFGH';
-  let pas='';if(it.passageQ){const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);if(ds.length)pas=`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`;}
+  let pas='';if(!nopas&&it.passageQ){const ds=getQuestionDocs(it.passageQ).filter(d=>d&&d.content);if(ds.length)pas=`<div class="gr-pas">${ds.map(d=>`${ds.length>1?`<h4 style="margin:0 0 6px">${GE(d.title||'Document')}</h4>`:''}<div>${d.content}</div>`).join('')}</div>`;}
   let body='';
   if(q.type==='mc'||q.type==='ms'){body=(q.options||[]).map((o,j)=>`<div class="answer-btn gr-ans" data-k="${key}" data-i="${j}" onclick="grpPick('${key}',${j})" style="cursor:pointer"><div class="answer-letter">${L[j]}</div><div class="answer-btn-text" style="font-family:var(--f-body);font-size:17px;line-height:1.5">${renderStem(o)||'(Empty option)'}</div><span class="gr-who" id="gr-w-${key}-${j}"></span></div>`).join('')+`<div class="gr-tally" id="gr-t-${key}"></div>`;}
   else body=`<div id="gr-x-${key}"></div>`;
@@ -16875,10 +16881,12 @@ function qHtml(it){
 }
 function paintTop(){
   const p=R.st.phase,el=document.getElementById('gr-ph');if(!el)return;
-  let t='';
-  if(p.state==='lobby')t='Waiting for start';else if(p.state==='paused')t='Paused';
-  else t=(p.kind==='solo'?'Independent · ':'Group · ')+fmt(lf(R.st))+' · '+(p.idx+1)+'/'+p.total;
+  let t='',tm='';
+  const tmEl=document.getElementById('gr-tm');
+  if(p.state==='lobby'){t='Waiting for start';tm='--:--';}else if(p.state==='paused'){t='Paused';tm=fmt(lf(R.st)+(p.after||0));}
+  else{t=(p.kind==='solo'?'Independent':'Group time')+' · '+fmt(lf(R.st))+' left in this part';tm=fmt(lf(R.st)+(p.after||0));}
   if(el.textContent!==t)el.textContent=t;
+  if(tmEl){if(tmEl.textContent!==tm)tmEl.textContent=tm;tmEl.classList.toggle('warning',p.state==='running'&&lf(R.st)+(p.after||0)<60000);}
   const me=R.st.members.find(m=>m.key===R.st.me.key),rd=document.getElementById('gr-rd');if(rd){rd.classList.toggle('active',!!(me&&me.ready));rd.textContent=me&&me.ready?'Finished (tap to undo)':'We are finished';rd.style.display=p.state==='lobby'?'none':'';}
   const mic=document.getElementById('gr-mic');if(mic){mic.innerHTML=V.on?(V.muted?ICO.off+' Unmute':ICO.mic+' Mute'):ICO.mic+' Join voice';mic.classList.toggle('active',V.on&&!V.muted);mic.title=soloNow()?'Voice opens at group time':'';}
   if(V.on)paintVbar();

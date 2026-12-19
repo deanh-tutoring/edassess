@@ -4,6 +4,11 @@ All notable changes to EdAssess are listed here, newest first. Add new entries u
 
 ## Unreleased
 
+## 4.2.1 (2026-12-19)
+
+- Group tests use the same layout as regular tests. Passage questions show the passage in the resizable split panel next to the question, with a document tab bar when there is more than one.
+- The group test header timer now shows one continuous countdown for the whole test, with the current part and its time shown beside it.
+
 ## 4.2.0 (2026-12-16)
 
 - Gradebook report styled like Skyward: grade header with the overall percent, Calculations, Grading Scale and Print buttons, colored category rows, due dates, points earned and attempts. Teachers see it by clicking a student, and students see it in their Grades tab.
